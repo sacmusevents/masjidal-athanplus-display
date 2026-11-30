@@ -140,11 +140,16 @@ small { color: var(--muted); }
 .jumuah { margin: .8em 1.1em 0; text-align: center; }
 .jumuah .jl { text-transform: uppercase; letter-spacing: .1em; font-size: .85em; margin-bottom: .5em; }
 .jumuah.friday .jl { color: var(--blue); font-weight: 700; }
-.jpills { display: flex; gap: .6em; justify-content: center; flex-wrap: wrap; }
-.jt { background: var(--pill); border-radius: 16px; padding: .4em 1.1em; color: var(--blue); font-weight: 700; font-size: 1.15em; font-variant-numeric: tabular-nums; min-width: 6.5em; line-height: 1.25; }
+/* all Jumu'ah times in one connected box, split by thin dividers */
+.jpills { display: inline-flex; max-width: 100%; background: var(--pill); border-radius: 16px; overflow: hidden; }
+.jt { flex: 1 1 0; padding: .4em 1.1em; color: var(--blue); font-weight: 700; font-size: 1.15em; font-variant-numeric: tabular-nums; min-width: 5.6em; line-height: 1.25; }
+.jt + .jt { border-left: 1px solid var(--line); }
 .jt small { font-size: .55em; font-weight: 500; margin-left: .15em; color: var(--blue); }
 .jt .jn { display: block; font-size: .55em; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.jumuah.friday .jt { background: var(--blue-soft); }
+.jumuah.friday .jpills { background: var(--blue-soft); }
+.jumuah.friday .jt + .jt { border-left-color: rgba(11, 71, 168, .15); }
+.dark .jt + .jt { border-left-color: #34353E; }
+.dark .jumuah.friday .jt + .jt { border-left-color: rgba(122, 167, 255, .2); }
 .jt { position: relative; }
 .jt .bell { position: absolute; top: .15em; right: .15em; font-size: .5em; margin: 0; }
 #iqamahNote { margin: .7em 1.4em 0; }
