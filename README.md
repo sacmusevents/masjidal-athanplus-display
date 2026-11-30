@@ -102,7 +102,9 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 - **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume and a test button. While an Athan plays, a wide, soft **Dismiss Athan ×** button (mostly white and see-through, muted red text, with a round × badge after the words so it clearly reads as a button) floats at the top of the screen, above everything, so anyone can stop it with one tap without it inviting them to. The recording is downloaded once and cached, so it plays even when the internet is down.
 - **Optional title** at the top, set in **Athan settings → Display** or with `?title=`. There is none by default.
 - **Full screen** shows only the display: the help text and footer are hidden and the cards fill the screen. This also applies to the browser's own full screen (F11, View → Enter Full Screen, kiosk mode).
-  - It survives reloads, including the watchdog's. Browsers only allow full screen after a tap or key press, so after a reload the full-screen layout returns at once, and the first tap or key press anywhere (a TV remote's OK works) restores true full screen. Esc cancels it.
+  - It **stays on through the scheduled refreshes and Refresh page**: `index.html` is a thin outer page that holds full screen and never reloads, and those refreshes reload only the app inside it (`app.html`).
+  - If the whole page is reloaded by hand (F5), browsers drop full screen; the full-screen layout returns at once and the first tap or key press anywhere (a TV remote's OK works) restores it. Esc cancels it.
+  - **In full screen, a small × on the prayer-times card hides it**, leaving only the large clock card. It stays hidden through refreshes until full screen is left.
   - For screens nobody touches, the browser's own full screen (F11, or kiosk mode such as `brave --kiosk <url>`) is kept across reloads with no tap.
 - **Status chips appear only when something needs attention:** audio not enabled yet, automatic Athan switched off, or the schedule offline.
 - **Works offline after the first load.** A service worker caches the page files, and about five weeks of times are kept in the browser.
@@ -213,7 +215,8 @@ for f in js/*.js sw.js scripts/*.js; do node --check "$f"; done
 
 | File | Purpose |
 |---|---|
-| `index.html`, `css/style.css` | Page markup and responsive styles (phone → TV) |
+| `index.html` | Thin outer page: holds full screen and never reloads; the app runs inside it |
+| `app.html`, `css/style.css` | The app's markup and responsive styles (phone → TV) |
 | `js/config.js` | **Default masjid**, time zone, Athan URL, refresh timing. Shared with the Action. |
 | `js/masjid.js` | Masjid selection: link parameters, then localStorage and cookie, then the default |
 | `js/core.js` | Parsing and DST-safe time-zone math. Shared with the Action. |

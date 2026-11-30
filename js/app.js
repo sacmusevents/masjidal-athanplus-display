@@ -13,6 +13,16 @@
   var LS_SETTINGS = 'athan.settings.v1';
 
   function $(id) { return document.getElementById(id); }
+
+  /* The outer frame (index.html), when the app runs inside it. It holds full screen and is
+     never reloaded, so full screen survives the watchdog and "Refresh page" (which reload
+     only this app). Full screen, the address bar and the tab title go through it. */
+  var SHELL = (function () {
+    try { if (window.parent !== window && window.parent.ATHAN_SHELL && window.parent.document) return window.parent; } catch (e) { /* other origin */ }
+    return null;
+  })();
+  var TOPWIN = SHELL || window, FSDOC = TOPWIN.document;
+  function setTitle(t) { document.title = t; if (SHELL) SHELL.document.title = t; }
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -710,8 +720,10 @@
     if (!window.history || !history.replaceState) return;
     var keep = location.search.replace(/^\?/, '').split('&').filter(function (kv) { return kv && !OWN_PARAMS.test(kv); });
     var q = pageUrl(false).concat(keep);
-    history.replaceState(null, '', location.pathname + (q.length ? '?' + q.join('&') : '') + location.hash);
-    var link = location.origin + location.pathname + '?' + pageUrl(true).join('&');
+    var qs = q.length ? '?' + q.join('&') : '';
+    history.replaceState(null, '', location.pathname + qs + location.hash);           // kept for inner reloads
+    if (SHELL) SHELL.history.replaceState(null, '', SHELL.location.pathname + qs + SHELL.location.hash);
+    var link = TOPWIN.location.origin + TOPWIN.location.pathname + '?' + pageUrl(true).join('&');
     $('mLink').textContent = link; $('mLink').href = link;
   }
 
@@ -925,7 +937,7 @@
 
   function renderMasjidInfo() {
     var a = M.active();
-    document.title = a.name + ' · Masjidal / AthanPlus Prayer Times & Athan';
+    setTitle(a.name + ' · Masjidal / AthanPlus Prayer Times & Athan');
     $('footId').textContent = a.id;
     $('curMasjid').textContent = a.name + ' (' + a.id + ', ' + a.tz + ')';
     $('curMasjidSrc').textContent = { link: '(from this link, not saved)', saved: '(your saved choice)', 'default': '(default)' }[M.source()] || '';
@@ -1195,9 +1207,9 @@
        the full-screen layout is applied at once, entry is attempted (some kiosk setups allow
        it), and otherwise the first tap or key press anywhere restores real full screen. */
     var FS_KEY = 'athan.fullscreen.v1', leaving = false, fsRestorePending = false;
-    function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function isFs() { return !!(FSDOC.fullscreenElement || FSDOC.webkitFullscreenElement); }
     function enterFs() {
-      var d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
+      var d = FSDOC.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
       if (!rq) return Promise.reject(new Error('unsupported'));
       try { var r = rq.call(d); return r && r.then ? r : Promise.resolve(); } catch (e) { return Promise.reject(e); }
     }
@@ -1206,33 +1218,44 @@
     window.addEventListener('beforeunload', function () { leaving = true; });
     $('btnFullscreen').addEventListener('click', function () {
       fsRestorePending = false;
-      if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      if (isFs()) (FSDOC.exitFullscreen || FSDOC.webkitExitFullscreen).call(FSDOC);
       else enterFs().catch(function () {});
     });
     /** the browser's own full screen (F11, View → Enter Full Screen, kiosk) fires no event for the page */
     function browserFs() {
-      try { if (window.matchMedia && matchMedia('(display-mode: fullscreen)').matches) return true; } catch (e) { /* old browser */ }
+      try { if (TOPWIN.matchMedia && TOPWIN.matchMedia('(display-mode: fullscreen)').matches) return true; } catch (e) { /* old browser */ }
       // window exactly screen-sized (not just larger: a zoomed-out page is larger too)
       return Math.abs(window.innerHeight - screen.height) <= 2 && Math.abs(window.innerWidth - screen.width) <= 2;
+    }
+    /* The prayer-times card can be hidden in full screen (its ×). That lasts while full
+       screen lasts, reloads included, and ends when full screen is left. */
+    var TIMES_KEY = 'athan.timesOff.v1';
+    function setTimesOff(on) {
+      document.documentElement.classList.toggle('times-off', on);
+      try { if (on) sessionStorage.setItem(TIMES_KEY, '1'); else sessionStorage.removeItem(TIMES_KEY); } catch (e) { /* ignore */ }
+    }
+    try { if (sessionStorage.getItem(TIMES_KEY) === '1') document.documentElement.classList.add('times-off'); } catch (e) { /* ignore */ }
+    $('timesClose').addEventListener('click', function () { setTimesOff(true); log('Prayer times card hidden (until full screen ends)'); });
+    /** one place that applies the full-screen look (page button, browser F11/kiosk, or restoring after a reload) */
+    function applyFsLook() {
+      var on = isFs() || fsRestorePending || browserFs();
+      document.documentElement.classList.toggle('is-fullscreen', on);
+      if (!on && !leaving) setTimesOff(false);
+      $('btnFullscreen').textContent = isFs() ? 'Exit full screen' : 'Full screen';
     }
     function onFs() {
       var fs = isFs();
       if (!leaving) rememberFs(fs); // leaving full screen because of a reload does not count
       if (fs) fsRestorePending = false;
-      document.documentElement.classList.toggle('is-fullscreen', fs || fsRestorePending || browserFs());
-      $('btnFullscreen').textContent = fs ? 'Exit full screen' : 'Full screen';
+      applyFsLook();
     }
-    document.addEventListener('fullscreenchange', onFs);
-    window.addEventListener('resize', function () {
-      document.documentElement.classList.toggle('is-fullscreen', isFs() || fsRestorePending || browserFs());
-    });
-    if (browserFs()) document.documentElement.classList.add('is-fullscreen');
-    document.addEventListener('webkitfullscreenchange', onFs);
+    FSDOC.addEventListener('fullscreenchange', onFs);
+    window.addEventListener('resize', applyFsLook);
+    FSDOC.addEventListener('webkitfullscreenchange', onFs);
     var wasFs = false;
     try { wasFs = sessionStorage.getItem(FS_KEY) === '1'; } catch (e) { wasFs = false; }
-    if (wasFs) {
+    if (wasFs && !isFs()) {     // inside the outer frame full screen normally survives, so nothing to restore
       fsRestorePending = true;
-      document.documentElement.classList.add('is-fullscreen');
       enterFs().catch(function () {
         var restore = function (e) {
           document.removeEventListener('pointerup', restore, true);
@@ -1249,7 +1272,8 @@
         document.addEventListener('keydown', restore, true);
       });
     }
-    if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
+    applyFsLook();
+    if (!(FSDOC.documentElement.requestFullscreen || FSDOC.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
 
     $('btnAudio').addEventListener('click', allowAudio);
     $('audioHelpClose').addEventListener('click', function () { $('audioHelp').hidden = true; });

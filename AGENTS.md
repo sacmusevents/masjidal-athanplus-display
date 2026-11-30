@@ -67,14 +67,15 @@ many system fonts misplace them around the Allah ligature.
 ## 3. Hard rules for code changes
 
 - **Never calculate prayer times.** All times must come from the masjid's published schedule. Accuracy matters more than anything else in this project.
-- **No build step, no npm dependencies, no frameworks.** Use classic `<script>` tags in the order shown in `index.html`. Keep ES5-compatible syntax (`var`, `function`, no arrow functions, no `class`, no modules, no optional chaining), because older smart-TV browsers run this page.
+- **No build step, no npm dependencies, no frameworks.** Use classic `<script>` tags in the order shown in `app.html`. Keep ES5-compatible syntax (`var`, `function`, no arrow functions, no `class`, no modules, no optional chaining), because older smart-TV browsers run this page.
 - **No secrets in the frontend.** The Masjidal API is public and needs no key. If that ever changes, put the key only in a GitHub Actions secret used by `scripts/fetch-schedule.js`, and have the page read `data/schedule.json`.
+- **Two pages:** `index.html` is a thin outer frame (sets `window.ATHAN_SHELL`, loads `app.html` + the same query string in a full-size iframe). It holds full screen and is never reloaded; the app's `location.reload()` reloads only the iframe, so full screen survives. In `app.js`, `SHELL` / `TOPWIN` / `FSDOC` route full screen, the address bar (`syncUrl`) and the tab title (`setTitle`) to the outer page. `app.html` still works on its own.
 - **The only self-reload is the watchdog** (`watchdog()` in `app.js`, times in `CFG.WATCHDOG_TIMES`). Keep its guards: never while an Athan plays, never within 15 minutes of an Adhan or Iqamah, never when the page was opened after the slot began (stops reload loops), and once per slot per day. It deliberately does not check audio permission (the page assumes sound is allowed; the user taps Allow audio if their browser needs it). Slots are `CFG.WATCHDOG_TIMES` plus `CFG.WATCHDOG_BEFORE_FAJR_MINUTES` before each day's Fajr Adhan (`watchdogSlots()`); enabled iqamah reminders within 15 minutes also block it. It has three triggers (the clock tick, a separate 60 s interval, and a timer aimed at slot + 2 min) that all call `watchdog()`, so keep every trigger going through it. All other data refreshes happen in the background via `AthanData.refresh()`.
 - **The audio engine is independent of data refresh.** Do not recreate the `<audio>` element. Do not reset the unlocked state. Do not clear the fired-set when data changes. New data only calls `AthanEngine.setEvents()`.
 - **Each Athan plays at most once.** This is guaranteed by the fired-set in localStorage, keyed `YYYY-MM-DD|prayer`. Keep it.
 - **Never disable playback silently.** Failures must surface as a visible banner.
 - **Time math uses the masjid's time zone** (`CFG.TIMEZONE`) via `core.js` helpers, not the device's zone.
-- After changing any file in the app shell, bump `CACHE` in `sw.js` (for example `athan-shell-v10` → `v11`) **and** the `?v=` number on every script and stylesheet link in `index.html` (for example `?v=10` → `?v=11`), so browsers never mix old and new files after an update or a watchdog reload.
+- After changing any file in the app shell, bump `CACHE` in `sw.js` (for example `athan-shell-v10` → `v11`) **and** the `?v=` number on every script and stylesheet link in `app.html` (for example `?v=10` → `?v=11`), so browsers never mix old and new files after an update or a watchdog reload.
 
 ## 4. Architecture map
 
@@ -132,7 +133,7 @@ python3 -m http.server 8765        # open http://localhost:8765/
   - Keep validation (`AthanCore.validDay`) and the cache and fallback chain.
 - **A different Athan recording:** add the MP3 to `assets/athan/` and an entry to `CFG.ATHAN_RECORDINGS` (`ATHAN_DEFAULT` = default id). The chosen one is `settings.athan`; the engine reads it through `opts.athan()` and re-downloads when it changes. A per-prayer recording (e.g. a separate Fajr Athan) would extend `currentRecording()`.
 - **Settings:** add a key to `SCHEMA` in `app.js` (default + validator); bind it with `bindSwitch` / `bindSelect`, or `buildList` for per-prayer maps. Do not hand-write load/save code.
-- **Translations / RTL:** the UI strings are in `index.html` and `app.js`. There is no i18n framework, so keep it simple.
+- **Translations / RTL:** the UI strings are in `app.html` and `app.js`. There is no i18n framework, so keep it simple.
 
 ## 7. Tone when helping end users
 

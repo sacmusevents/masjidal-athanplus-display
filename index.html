@@ -12,232 +12,32 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=23">
+  <!--
+    Masjidal / AthanPlus Prayer Times & Athan Display — https://github.com/sacmusevents/masjidal-athanplus-display
+    index.html is a thin outer frame. It never reloads itself, so it can hold full screen
+    (and the browser's sound permission) while the app inside it (app.html) is reloaded by
+    the watchdog or "Refresh page". The app talks to this frame for full screen, the
+    address bar and the tab title (see SHELL in js/app.js). Opening app.html directly
+    also works, just without full screen surviving reloads.
+  -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #F5F4F8; overflow: hidden; }
+    iframe { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
+  </style>
 </head>
 <body>
-  <!-- Iqamah reminder: last-minute countdown, then "silence your phones" with a chime -->
-  <div id="cue" class="cue" role="alert" aria-live="assertive" hidden>
-    <button id="cueClose" class="cue-x" type="button" aria-label="Close this reminder" data-unlock>×</button>
-    <div class="cue-top"><div id="cueTop1"></div><div id="cueTop2"></div></div>
-    <div class="cue-label" id="cueLabel"></div>
-    <div class="cue-num" id="cueNum"></div>
-    <div class="cue-msg" id="cueMsg"></div>
-  </div>
-
-  <!-- While an Athan plays: a big, wide floating Stop button at the top, above everything -->
-  <button class="stop-float" id="btnStopNow" type="button" hidden aria-label="Dismiss (stop) the Athan">
-    <span>Dismiss Athan</span><span class="stop-x" aria-hidden="true">×</span>
-  </button>
-
-  <!-- Screen care: dhikr over slowly moving colours (prevents burn-in). × dismisses it. -->
-  <div id="dhikr" class="dhikr" hidden role="dialog" aria-label="Zikr">
-    <div class="dhikr-bg"></div>
-    <div class="dhikr-stage" id="dhikrStage"></div>
-    <div class="dhikr-foot" id="dhikrFoot1"></div>
-    <button id="dhikrClose" class="cue-x" type="button" aria-label="Dismiss the zikr screen">×</button>
-    <button id="dhikrSee" class="dhikr-see" type="button" hidden aria-pressed="true">Make solid</button>
-  </div>
-
-  <header class="top">
-    <h1 id="pageTitle" class="page-title" hidden></h1>
-    <div class="chips">
-      <span id="dataChip" class="chip" hidden></span>
-      <button id="audioChip" class="chip chip-btn" type="button" data-unlock hidden></button>
-    </div>
-  </header>
-
-  <div id="banners" class="banners" aria-live="polite"></div>
-
-  <main class="layout">
-    <section class="hero card" aria-label="Current time and next prayer">
-      <div class="hero-row">
-        <div id="clock" class="clock" aria-live="off">--:--</div>
-        <div class="next" id="nextBox">
-          <div class="next-label" id="nextLabel">Next prayer</div>
-          <div class="next-name" id="nextName">—</div>
-          <div class="next-time"><span class="lbl">Adhan</span> <strong id="nextAdhan">—</strong> <span class="sep"></span> <span class="lbl">Iqamah</span> <strong id="nextIqamah">—</strong></div>
-          <div class="countdown" id="countdown" aria-live="off"></div>
-          <div class="next-sub" id="nextSub"></div>
-        </div>
-      </div>
-      <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
-      <div class="dates"><span id="gregDate">—</span><span class="dot">|</span><span id="hijriDate">—</span></div>
-    </section>
-
-    <section class="today card" aria-labelledby="todayTitle">
-      <h2 id="todayTitle" class="sr-only">Today's prayer times</h2>
-      <table class="times" id="timesTable">
-        <thead><tr><th scope="col"><span class="sr-only">Prayer</span></th><th scope="col">Adhan</th><th scope="col" class="bcol"><span class="sr-only">Athan on or off</span></th><th scope="col">Iqamah</th><th scope="col" class="bcol"><span class="sr-only">Iqamah reminder on or off</span></th><th scope="col" class="st-col"><span class="sr-only">Athan status</span></th></tr></thead>
-        <tbody id="timesBody"></tbody>
-      </table>
-      <div class="jumuah" id="jumuahRow"></div>
-      <p class="fine" id="iqamahNote" hidden></p>
-    </section>
-  </main>
-
-  <nav class="actions" aria-label="Page actions">
-    <button class="btn" id="btnMonthly" type="button" aria-expanded="false" aria-controls="monthly">Monthly timetable</button>
-    <button class="btn" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Athan settings</button>
-    <button class="btn" id="btnRefresh" type="button">Refresh times</button>
-    <button class="btn" id="btnFullscreen" type="button">Full screen</button>
-    <button class="btn" id="btnDhikr" type="button" title="Shows the zikr screen until you dismiss it">Zikr screen</button>
-    <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp">Allow audio</button>
-  </nav>
-
-  <section id="audioHelp" class="panel card" hidden aria-labelledby="audioHelpTitle" aria-live="polite">
-    <div class="month-head"><h2 id="audioHelpTitle">Audio</h2><button class="banner-x" id="audioHelpClose" type="button" aria-label="Close">×</button></div>
-    <p id="audioResult"></p>
-    <p class="fine">A web page cannot change the browser's own sound permission by itself. The tap you just made allows sound until
-      the page is reloaded or the browser restarts. To allow it for good, set it once in the browser:</p>
-    <p id="audioSteps"></p>
-  </section>
-
-  <section id="settings" class="panel card" hidden aria-labelledby="settingsTitle">
-    <h2 id="settingsTitle">Athan settings</h2>
-    <div class="settings-grid">
-      <label class="switch-row">
-        <span><strong>Automatic Athan playback</strong><br><small>Master switch for all prayers</small></span>
-        <input type="checkbox" id="masterSwitch" class="switch">
-      </label>
-      <label class="range-row">
-        <span><strong>Volume</strong> <output id="volOut">80%</output></span>
-        <input type="range" id="volume" min="0" max="100" step="1" value="80">
-      </label>
-      <label class="switch-row">
-        <span><strong>Keep screen awake</strong><br><small id="wakeInfo">Uses the Screen Wake Lock API where supported</small></span>
-        <input type="checkbox" id="wakeSwitch" class="switch">
-      </label>
-      <label class="switch-row">
-        <span><strong>Daily page refresh</strong><br><small id="watchdogInfo"></small></span>
-        <input type="checkbox" id="watchdogSwitch" class="switch">
-      </label>
-      <div class="btn-row">
-        <button class="btn" id="btnStop" type="button">Stop Athan</button>
-      </div>
-    </div>
-
-    <h3>Athan for each prayer</h3>
-    <label class="range-row cue-len"><span><strong>Recording</strong> <small id="athanState"></small></span>
-      <select id="athanPick" aria-label="Athan recording"></select>
-    </label>
-    <div id="prayerSwitches" class="prayer-switches"></div>
-    <div class="btn-row"><button class="btn" id="btnTest" type="button">▶ Test Athan</button></div>
-
-    <h3>Iqamah reminders</h3>
-    <p class="fine">Before each selected time, the screen shows a full-screen countdown (1 minute by default; change it below). At zero it shows
-      “Please silence your phones” and plays a short chime. The bells next to the Iqamah, Sunrise and Jumu'ah times in the table switch these too.
-      On Fridays the Jumu'ah reminders replace the Dhuhr one.</p>
-    <div id="cueSwitches" class="prayer-switches"></div>
-    <label class="range-row cue-len"><span><strong>Countdown length</strong><br><small>One length for all, or “Custom for each prayer” to set minutes per prayer (e.g. 20, 18, 13). 1 minute suits a masjid; at home a longer countdown works well. It runs for the full length, even if that starts before the Adhan (the Athan still plays on time).</small></span>
-      <select id="cueMinutes">
-        <option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option>
-        <option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
-        <option value="20">20 minutes</option><option value="30">30 minutes</option>
-        <option value="custom">Custom for each prayer…</option>
-      </select>
-    </label>
-    <div id="cueEach" class="prayer-switches" hidden></div>
-    <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder (10 s)</button></div>
-
-    <h3>Screen care</h3>
-    <p class="fine">To protect the screen from burn-in, a full-screen zikr display with slowly changing colours plays one round of
-      zikr at regular times between prayers, and runs all night (see-through, so the times stay readable) from an hour after
-      Isha until 30 minutes before Fajr. It never appears in the first 5 minutes after the page opens, from 15 minutes before
-      an Adhan until 5 minutes after it, from just before the Iqamah countdown until 10 minutes after the Iqamah, or over an
-      Athan or a reminder. The × closes it: during the day that round only, at night for the rest of the night.</p>
-    <div class="settings-grid">
-      <label class="switch-row"><span><strong>Zikr screen between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
-      <label class="switch-row"><span><strong>All night</strong><br><small>After Isha until before Fajr</small></span><input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
-      <label class="switch-row"><span><strong>Show it</strong></span>
-        <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select>
-        min, one round</span></label>
-    </div>
-    <div class="btn-row" style="margin-top:.7em"><button class="btn" id="btnDhikrNow" type="button">▶ Show zikr screen now</button></div>
-
-    <h3>Display</h3>
-    <label class="masjid-form title-form">Title shown at the top (optional, empty = no title)
-      <input id="titleInput" maxlength="80" placeholder="e.g. your masjid's name">
-    </label>
-
-    <h3>Masjid</h3>
-    <p class="fine">Currently showing <strong id="curMasjid"></strong> <span id="curMasjidSrc"></span>.
-      Enter another masjid's Masjidal ID to switch. It is the <code>masjid_id=…</code> part of the masjid's
-      AthanPlus / Masjidal timetable link. Your choice is saved in this browser (local storage and a cookie).</p>
-    <form id="masjidForm" class="masjid-form" autocomplete="off">
-      <label>Masjidal ID<input id="mId" required maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" spellcheck="false" autocapitalize="off"></label>
-      <label>Name (optional)<input id="mName" maxlength="80"></label>
-      <label>Masjid's time zone<input id="mTz" list="tzList" required spellcheck="false" autocapitalize="off"></label>
-      <datalist id="tzList"></datalist>
-      <div class="btn-row">
-        <button class="btn btn-primary" type="submit" id="mSave">Use this masjid</button>
-        <button class="btn" type="button" id="mReset">Reset to default</button>
-      </div>
-      <p class="fine" id="mMsg" role="status"></p>
-      <p class="fine">Link with your current choices (the address bar also updates, so you can bookmark it): <a id="mLink" href="#"></a></p>
-    </form>
-
-    <h3>Activity log</h3>
-    <ol id="log" class="log" reversed></ol>
-  </section>
-
-  <section id="monthly" class="panel card" hidden aria-labelledby="monthTitle">
-    <div class="month-head">
-      <button class="btn" id="monthPrev" type="button" aria-label="Previous month">‹</button>
-      <h2 id="monthTitle">Month</h2>
-      <button class="btn" id="monthNext" type="button" aria-label="Next month">›</button>
-    </div>
-    <div class="month-src fine" id="monthSrc"></div>
-    <div class="table-scroll">
-      <table class="month" id="monthTable">
-        <thead>
-          <tr><th rowspan="2">Date</th><th rowspan="2">Hijri</th><th colspan="2">Fajr</th><th rowspan="2">Sunrise</th><th colspan="2">Dhuhr</th><th colspan="2">Asr</th><th colspan="2">Maghrib</th><th colspan="2">Isha</th></tr>
-          <tr><th>Adhan</th><th>Iqamah</th><th>Adhan</th><th>Iqamah</th><th>Adhan</th><th>Iqamah</th><th>Adhan</th><th>Iqamah</th><th>Adhan</th><th>Iqamah</th></tr>
-        </thead>
-        <tbody id="monthBody"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section id="help" class="panel card help" aria-labelledby="helpTitle">
-    <h2 id="helpTitle">Important: how automatic Athan works</h2>
-    <ul>
-      <li><strong>Keep this page open and the device awake.</strong> A web page can only play the Athan while it is open.
-        If the browser is closed, the tab is discarded, or the device sleeps, the Athan cannot play.
-        Turn on <em>Keep screen awake</em>, plug the device in, and disable auto-sleep / screen saver for TV or tablet use.</li>
-      <li><strong>Keep the tab in the foreground.</strong> Browsers slow down or freeze background tabs. Phones (especially iPhone/iPad)
-        suspend pages when the screen locks. An Athan that comes due during sleep is played on wake-up if it is at most
-        <span id="lateMin">5</span> minutes late, and otherwise is shown as <em>missed</em>. It is never played twice.</li>
-      <li><strong>Sound.</strong> Some browsers block sound until someone taps the page. The page never interrupts you about it:
-        any tap anywhere on the page allows sound until the next reload, and <em>Allow audio</em> at the bottom does the same,
-        plays a short test chime and shows how to allow sound for good in your browser.
-        Browsers that let this site play sound by itself never need the tap:
-        <em>Brave</em> (allowed by default), <em>Microsoft Edge</em> (Site permissions → Media autoplay → <em>Allow</em>),
-        <em>Safari on Mac</em> (Settings for this website → Auto-Play → <em>Allow All Auto-Play</em>) and
-        <em>Firefox</em> (site permissions → Autoplay → <em>Allow Audio and Video</em>). Chrome and Opera have no such setting;
-        for an unattended screen use one of the others, or start a kiosk browser with
-        <code>--autoplay-policy=no-user-gesture-required</code>. iPhone and iPad always need a tap after a reload.</li>
-      <li><strong>Bells.</strong> In the table, the bell next to an Adhan time switches that prayer's Athan. The bell next to an Iqamah,
-        Sunrise or Jumu'ah time switches its reminder: a one-minute full-screen countdown, then “Please silence your phones” and a chime.</li>
-      <li><strong>Daily refresh.</strong> The page reloads itself at 1:15 AM, 10:00 AM and 30 minutes before Fajr (masjid time), never near a prayer,
-        to stay healthy over weeks. Turn it off under Athan settings.</li>
-      <li><strong>Times come from the selected masjid only.</strong> They are loaded live from that masjid's own Masjidal schedule.
-        Nothing is calculated. Times refresh automatically every ~45 minutes, when the date changes, when the tab becomes visible,
-        and when the connection returns. If the internet drops, the last valid schedule stays in use, and it is retried automatically.</li>
-      <li>The Athan recording is downloaded once and kept in this browser, so it still plays without internet. Volume on iPhone/iPad follows the device's hardware buttons.</li>
-    </ul>
-  </section>
-
-  <footer class="foot">
-    <span id="footSource">Schedule: Masjidal (masjid ID <span id="footId"></span>) · Athan: <span id="footAthan"></span></span>
-    <span id="footUpdated"></span>
-  </footer>
-
-  <script src="js/config.js?v=23"></script>
-  <script src="js/masjid.js?v=23"></script>
-  <script src="js/core.js?v=23"></script>
-  <script src="js/data.js?v=23"></script>
-  <script src="js/audio-store.js?v=23"></script>
-  <script src="js/audio-engine.js?v=23"></script>
-  <script src="js/app.js?v=23"></script>
+  <script>
+    window.ATHAN_SHELL = true;
+    (function () {
+      var f = document.createElement('iframe');
+      f.title = 'Prayer times and Athan';
+      f.setAttribute('allow', 'autoplay; fullscreen; screen-wake-lock');
+      f.setAttribute('allowfullscreen', '');
+      f.src = 'app.html' + location.search + location.hash; // ?masjid=, ?tz=, ?title=, ?now= pass through
+      f.onload = function () { try { f.contentWindow.focus(); } catch (e) { /* ignore */ } }; // keys and TV remotes reach the app
+      document.body.appendChild(f);
+    })();
+  </script>
+  <noscript>This page needs JavaScript to show the prayer times.</noscript>
 </body>
 </html>

@@ -243,14 +243,23 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .cue.done .cue-num { display: none; }
 .cue.done .cue-msg { font-size: min(9vw, 5.5em); font-weight: 800; opacity: 1; line-height: 1.1; margin-top: .3em; max-width: 14em; }
 .cue.done .cue-msg::before { content: "📵"; display: block; font-size: .9em; margin-bottom: .2em; }
-.cue-x { position: absolute; top: .6em; right: .8em; font: inherit; font-size: 2em; line-height: 1; width: 1.6em; height: 1.6em;
-  border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
-.cue-x:hover { background: rgba(255,255,255,.25); }
+.cue-x { position: absolute; top: .5em; right: .7em; font: inherit; font-size: 2.2em; font-weight: 300; line-height: 1; padding: .1em .3em;
+  border: 0; background: none; color: rgba(255,255,255,.55); cursor: pointer; }
+.cue-x:hover, .cue-x:focus-visible { color: #fff; }
 
 /* full screen (the page's button, or the browser's own full screen): the display only, filling the screen */
 .is-fullscreen .help, .is-fullscreen .foot, .is-fullscreen #audioHelp { display: none !important; }
 .is-fullscreen body { min-height: 100vh; display: flex; flex-direction: column; }
 .is-fullscreen .layout { flex: 1; }
+.today { position: relative; }
+.card-x { display: none; position: absolute; top: .35em; right: .55em; z-index: 1; font: inherit; font-size: 1.3em; line-height: 1; padding: .1em .25em;
+  border: 0; background: none; color: var(--faint); cursor: pointer; }
+.card-x:hover, .card-x:focus-visible { color: var(--text2); }
+.is-fullscreen .card-x { display: block; }
+.is-fullscreen.times-off .today { display: none; }
+.is-fullscreen.times-off .layout { grid-template-columns: 1fr; }
+.is-fullscreen.times-off .clock { font-size: min(13em, 20vw); }
+.is-fullscreen.times-off .next-name { font-size: 2.6em; }
 @media (display-mode: fullscreen) {
   .help, .foot, #audioHelp { display: none !important; }
 }
