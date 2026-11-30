@@ -80,7 +80,7 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
   - each prayer's Athan result: played, missed or failed
   - Jumu'ah times
   - the Hijri date
-- **Iqamah reminder:** before each selected Iqamah (and optionally Sunrise and each Jumu'ah), the whole screen turns into a blue countdown. It lasts 1 minute by default; **Athan settings → Iqamah reminders → Countdown length** sets 1–30 minutes (a longer one suits a home). Longer countdowns read like *14m 59s*, the last minute counts down in seconds, and a countdown never starts before that prayer's Adhan.
+- **Iqamah reminder:** before each selected Iqamah (and optionally Sunrise and each Jumu'ah), the whole screen turns into a blue countdown. It lasts 1 minute by default; **Athan settings → Iqamah reminders → Countdown length** sets 1–30 minutes (a longer one suits a home). Longer countdowns read like *14m 59s*, the last minute counts down in seconds. The countdown runs for its full length even when that starts before the Adhan (for example a 15-minute countdown to a Maghrib Iqamah that is 10 minutes after its Adhan); the Athan still plays at its time.
   - A quiet line at the top shows the title (if set), the time, the prayer with its Adhan and Iqamah times, and the date. At zero it shows **“Please silence your phones”** (or “Fajr time has ended” at Sunrise) for a minute and plays a short chime.
   - The chime is generated in the browser, so it needs no file and works offline. It never interrupts an Athan.
   - Each reminder fires once; a reload does not repeat it. Tap **×** to close the screen early.
@@ -165,7 +165,7 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
 - **Settings:** volume, switches, masjid choice and title survive refreshes and restarts. They are stored per browser.
 - **Watchdog reload:** the page reloads itself at **1:15 AM, 10:00 AM and 30 minutes before Fajr** masjid time (`WATCHDOG_TIMES` and `WATCHDOG_BEFORE_FAJR_MINUTES` in `js/config.js`). This clears slow memory growth on screens that run for weeks, and the pre-Fajr reload starts each day freshly loaded.
   - These times never fall near a prayer, and 1:15 AM stays clear of the usual 2 AM daylight-saving switch.
-  - It is skipped while an Athan plays, within 15 minutes of any Adhan or Iqamah, and when the browser needed a tap for sound (a reload would leave the Athan muted until someone taps again).
+  - It is skipped while an Athan plays and within 15 minutes of any Adhan, Iqamah or enabled reminder. It does not check audio permission: the page assumes the browser allows sound (if a browser needs a tap after a reload, that is up to the user).
   - It runs only if the page was already open before the slot time; a page opened after it is already fresh. Each slot runs once a day.
   - Backups: besides the check in the clock loop, a separate once-a-minute check and a timer aimed at 2 minutes after each slot can trigger it, and if the browser ignores the reload it is retried after 30 s and 90 s. All of them share the same guards and the once-a-day record, so the page never reloads twice for one slot.
   - Turn it off under **Athan settings → Daily page refresh**.

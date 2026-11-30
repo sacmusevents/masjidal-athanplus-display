@@ -120,25 +120,21 @@
     var day = D.getDay(ymd), out = [];
     if (!day) return out;
     var fri = C.weekday(ymd) === 5, jt = fri ? jumuahTimes(day) : [];
-    // notBefore: a long countdown never starts before that prayer's Adhan
-    function add(id, hhmm, title, before, msg, info, notBefore) {
+    function add(id, hhmm, title, before, msg, info) {
       if (!hhmm) return;
       out.push({ id: id, key: 'cue|' + ymd + '|' + id, at: C.zonedToEpoch(ymd, hhmm, tz()), title: title, before: before,
-        msg: msg, info: info, notBefore: notBefore || 0 });
+        msg: msg, info: info });
     }
     var SILENT = 'Please silence your phones';
-    add('sunrise', day.adhan.sunrise, 'Sunrise', 'Sunrise in', 'Fajr time has ended', 'Sunrise ' + C.to12h(day.adhan.sunrise),
-      day.adhan.fajr ? C.zonedToEpoch(ymd, day.adhan.fajr, tz()) : 0);
+    add('sunrise', day.adhan.sunrise, 'Sunrise', 'Sunrise in', 'Fajr time has ended', 'Sunrise ' + C.to12h(day.adhan.sunrise));
     C.PRAYERS.forEach(function (p) {
       if (p === 'dhuhr' && jt.length) return; // on Friday Jumu'ah replaces the Dhuhr iqamah
       add(p, day.iqamah[p], LABEL[p] + ' iqamah', LABEL[p] + ' iqamah in', SILENT,
-        LABEL[p] + '  ·  Adhan ' + C.to12h(day.adhan[p]) + '  ·  Iqamah ' + C.to12h(day.iqamah[p]),
-        day.adhan[p] ? C.zonedToEpoch(ymd, day.adhan[p], tz()) : 0);
+        LABEL[p] + '  ·  Adhan ' + C.to12h(day.adhan[p]) + '  ·  Iqamah ' + C.to12h(day.iqamah[p]));
     });
     jt.forEach(function (x, i) {
       var n = jt.length > 1 ? ' ' + (i + 1) : '';
-      add('jumuah' + (i + 1), x, 'Jumu\'ah' + n, 'Jumu\'ah' + n + ' in', SILENT, 'Jumu\'ah' + n + '  ·  ' + C.to12h(x),
-        day.adhan.dhuhr ? C.zonedToEpoch(ymd, day.adhan.dhuhr, tz()) : 0);
+      add('jumuah' + (i + 1), x, 'Jumu\'ah' + n, 'Jumu\'ah' + n + ' in', SILENT, 'Jumu\'ah' + n + '  ·  ' + C.to12h(x));
     });
     return out;
   }
@@ -406,7 +402,7 @@
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       if (!c.test && !settings.cue[c.id]) continue;
-      var d = c.at - n, from = Math.max(c.at - settings.cueMinutes * 60000, c.notBefore || 0);
+      var d = c.at - n, from = c.at - settings.cueMinutes * 60000; // the full length, even if that is before the Adhan
       if (n < from && d > 0) continue;
       if (d > 0) { if (!show) show = { c: c, phase: 'count', secs: Math.ceil(d / 1000) }; continue; }
       if (!cueDone[c.key]) {
@@ -449,9 +445,9 @@
      Clears any slow memory leak or stuck browser state on screens that run for weeks.
      Times are masjid-local (CFG.WATCHDOG_TIMES). It never reloads while an Athan plays, within
      15 minutes of any Adhan or Iqamah, when the page was opened after the slot began (it is already
-     fresh, and this also stops reload loops), or when this browser
-     needed a tap to allow audio (a reload would silently leave the Athan muted until someone taps). */
-  var bootAt = now(), autoplayOk = false; // masjid clock (honours ?now= in test mode)
+     fresh, and this also stops reload loops). Audio permission is not checked: the page assumes the
+     browser allows sound, and allowing it after a reload is up to the user (Allow audio / any tap). */
+  var bootAt = now(); // masjid clock (honours ?now= in test mode)
   var LS_WATCHDOG = 'athan.watchdog.v1' + (offset ? '.test' : '');
   /** reload slots for a date: fixed times plus N minutes before that day's Fajr Adhan */
   function watchdogSlots(ymd) {
@@ -481,7 +477,6 @@
     for (var j = 0; j < cues.length && !reason; j++) {
       if (settings.cue[cues[j].id] && Math.abs(cues[j].at - n) < (Math.max(15, settings.cueMinutes + 5)) * 60000) reason = cues[j].title + ' reminder is within 15 minutes';
     }
-    if (!reason && settings.master && E.isUnlocked() && !autoplayOk) reason = 'this browser needs a tap to allow audio after a reload';
     try { localStorage.setItem(LS_WATCHDOG, key); } catch (e) { return; }
     var what = 'Scheduled page refresh (' + slot.label + ')' + (via ? ' (' + via + ')' : '');
     if (reason) { note(what + ' skipped: ' + reason); return; }
@@ -1042,7 +1037,6 @@
     startWatchdogBackups();
     // some browsers (or sites allowed to autoplay) need no tap at all
     E.probe().then(function (ok) {
-      autoplayOk = !!ok;
       log(ok ? 'Audio permitted by browser without a tap' : 'This browser allows sound after the first tap on the page');
       updateAudioChip();
       updateAudioButton();
