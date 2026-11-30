@@ -1,0 +1,118 @@
+# AGENTS.md: guide for AI assistants and coding agents (Masjidal / AthanPlus prayer display)
+
+This file is for AI agents (Claude, ChatGPT, Copilot, Cursor, Codex, Gemini and others) that are helping a person
+with this project, or with the general problem *"show my masjid's prayer times and play the Athan automatically on
+a screen"*. Human contributors are welcome to read it too.
+
+## 1. What this project is
+
+It is a **static web page**: plain HTML, CSS and ES5-style JavaScript, with no build step and no dependencies.
+- **What it shows:** a masjid's **own** Adhan and Iqamah times from the public **Masjidal / AthanPlus** API, a big clock, a countdown, today's table, Jumu'ah times and a monthly timetable.
+- **What it plays:** the Athan, automatically at each Adhan time.
+- **Where it runs:** on GitHub Pages or any static host, for weeks unattended on a TV or tablet.
+
+Hosted instance: `https://sacmusevents.github.io/masjidal-athanplus-display/`
+
+## 2. Most users do NOT need code changes
+
+If a person asks for a prayer-time or Athan screen for their masjid, first check whether the masjid uses
+**Masjidal / AthanPlus**. If it does, give them a link. Nothing needs to be forked, installed or deployed.
+
+```
+https://sacmusevents.github.io/masjidal-athanplus-display/?masjid=<MasjidalID>&tz=<IANA zone>&name=<URL-encoded name>
+```
+
+How to get the values:
+
+1. **Find the Masjidal ID.** It is the `masjid_id=` value in any AthanPlus or Masjidal URL for that masjid.
+   - Widget links look like `https://timing.athanplus.com/masjid/widgets/monthly?masjid_id=XXXXXXXX`.
+   - Masjid websites often embed this widget in an `<iframe>`, so look in the page source for `masjid_id=`.
+   - IDs are 3–32 characters of `[A-Za-z0-9_-]`.
+2. **Check the ID** with `GET https://masjidal.com/api/v1/time?masjid_id=<ID>`.
+   - It returns `{"status":"success","data":{...}}` for a real masjid.
+   - It returns `{"status":"error","message":["No masjid with masjid_id = X exists"]}` otherwise.
+   - Never guess an ID. If you cannot find it, ask the user for the masjid's AthanPlus or Masjidal link.
+3. **Find the time zone** of the masjid's city as an IANA name, such as `America/New_York` or `Europe/London`. The API does not return it.
+4. **Give the user the link, plus these one-time device steps:**
+   - Tap **Enable Athan audio** once.
+   - Turn on **Athan settings → Keep screen awake**.
+   - Tap **Keep this masjid** on the banner, so the choice is remembered on that device.
+   - Leave the page open, in the foreground, with the device plugged in. Browsers cannot play audio from closed or sleeping pages.
+
+If the masjid **does not** use Masjidal, this project will not work without a new data adapter (see §6). Say so
+plainly. Do not invent times and do not switch to calculated times without telling the user.
+
+## 3. Hard rules for code changes
+
+- **Never calculate prayer times.** All times must come from the masjid's published schedule. Accuracy matters more than anything else in this project.
+- **No build step, no npm dependencies, no frameworks.** Use classic `<script>` tags in the order shown in `index.html`. Keep ES5-compatible syntax (`var`, `function`, no arrow functions, no `class`, no modules, no optional chaining), because older smart-TV browsers run this page.
+- **No secrets in the frontend.** The Masjidal API is public and needs no key. If that ever changes, put the key only in a GitHub Actions secret used by `scripts/fetch-schedule.js`, and have the page read `data/schedule.json`.
+- **The page must never reload itself.** Data refreshes happen in the background via `AthanData.refresh()`.
+- **The audio engine is independent of data refresh.** Do not recreate the `<audio>` element. Do not reset the unlocked state. Do not clear the fired-set when data changes. New data only calls `AthanEngine.setEvents()`.
+- **Each Athan plays at most once.** This is guaranteed by the fired-set in localStorage, keyed `YYYY-MM-DD|prayer`. Keep it.
+- **Never disable playback silently.** Failures must surface as a visible banner.
+- **Time math uses the masjid's time zone** (`CFG.TIMEZONE`) via `core.js` helpers, not the device's zone.
+- After changing any file in the app shell, bump `CACHE` in `sw.js` (for example `athan-shell-v4` → `v5`) so service-worker clients update.
+
+## 4. Architecture map
+
+Scripts load in this order: `config → masjid → core → data → audio-store → audio-engine → app`.
+
+| File | Global | Responsibility |
+|---|---|---|
+| `js/config.js` | `ATHAN_CONFIG` | Defaults (masjid ID, name, time zone), API URLs, Athan URL, refresh timing. UMD, so it is also `require`d by the Node script. |
+| `js/masjid.js` | `AthanMasjid` | Chooses the active masjid: URL params, then `localStorage['athan.masjid.v1']`, then cookie `athan_masjid`, then config. Writes it into `ATHAN_CONFIG`. |
+| `js/core.js` | `AthanCore` | `parseTime`, `parseApiDate`, `normalizeRange`, `validDay`, DST-safe `zonedParts` and `zonedToEpoch`, `to12h`. UMD (shared with Node). |
+| `js/data.js` | `AthanData` | Fetch → validate → cache per masjid. Source chain: live API, then snapshot (default masjid only), then localStorage. Refresh about every 45 min, with back-off of 1/2/5/10 min. Emits `onUpdate(reason)`. |
+| `js/audio-store.js` | `AthanStore` | IndexedDB (`athan-db`/`audio`) holding a cached copy of the Athan MP3. |
+| `js/audio-engine.js` | `AthanEngine` | One persistent `<audio>`, a silent-clip unlock, a 1-second scheduler, a 5-minute late window, the fired-set, health probes. |
+| `js/app.js` | (IIFE) | Rendering: clock, hero, countdown phases, today's table, Jumu'ah, monthly table, settings, banners and chips. |
+| `scripts/fetch-schedule.js` | Node CLI | Builds `data/schedule.json` for the default masjid (used by the GitHub Action). |
+
+Normalized day shape (`AthanCore.normalizeRange`), keyed by `YYYY-MM-DD`:
+
+```js
+{ hijri: "19 Jumada Al-Thani 1448 AH",
+  adhan:  { fajr, sunrise, dhuhr, asr, maghrib, isha },   // "HH:MM" 24h strings
+  iqamah: { fajr, dhuhr, asr, maghrib, isha },
+  jumuah: ["12:15", "13:30"] }
+```
+
+Masjidal API quirks:
+- Times come as `"12:15 PM"` or `"1:30PM"`.
+- Dates come as `"Sunday, Nov 29, 2026"`.
+- `data.salah[]` and `data.iqamah[]` must be joined **by parsed date, not by array index**.
+- The API returns at most 2 Jumu'ah times; the AthanPlus widget may list more.
+
+## 5. How to verify a change
+
+```bash
+for f in js/*.js sw.js scripts/*.js; do node --check "$f" || echo "FAIL $f"; done
+python3 -m http.server 8765        # open http://localhost:8765/
+```
+
+- **Fake the clock** with `?now=YYYY-MM-DDTHH:MM:SS`, in the masjid's local time. Test mode uses separate storage and shows a banner.
+  - About 10 seconds before an Adhan, the Athan should play exactly once and the row should show "✓ played".
+  - A reload must not replay it.
+- **Check the three countdown phases:**
+  - more than 30 minutes before an Adhan: quiet
+  - 30 minutes or less before: large and orange
+  - 30 minutes or less after: large and green, counting to the Iqamah
+- **Try another masjid** with `?masjid=<other ID>&tz=<zone>`, and check that an invalid ID is rejected in **Settings → Masjid**.
+- **Check accuracy.** Compare a few days against the masjid's AthanPlus monthly widget. All times must match exactly.
+- **Check layout** at 390px (phone), 1024px (tablet) and 1920px (TV) widths.
+
+## 6. Extending
+
+- **Another data provider** (a different mosque-timetable service, a Google Sheet, a CSV):
+  - Write an adapter that produces the normalized day shape above.
+  - Plug it into `data.js` next to the Masjidal fetch.
+  - Keep validation (`AthanCore.validDay`) and the cache and fallback chain.
+- **A different Athan recording:** change `ATHAN_URL`. It must be CORS-enabled, or committed to the repo. A per-prayer recording, such as a separate Fajr Athan, would go in `audio-engine.js`'s `athanSource()`.
+- **Translations / RTL:** the UI strings are in `index.html` and `app.js`. There is no i18n framework, so keep it simple.
+
+## 7. Tone when helping end users
+
+Users are often masjid volunteers, not developers. Prefer "here is your link" over "fork and deploy".
+Be explicit about the browser limitations: the page must stay open, the device awake, and audio needs one tap per load.
+Do not promise behaviour the platform cannot deliver, such as background audio on a locked iPhone.

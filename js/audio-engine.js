@@ -1,0 +1,283 @@
+/*
+ * Masjidal / AthanPlus Prayer Times & Athan Display — https://github.com/sacmusevents/masjidal-athanplus-display
+ * audio-engine.js — Athan player + scheduler.
+ *
+ * Created ONCE per page load and never recreated. It owns a single <audio>
+ * element; after the one-time unlock gesture that element stays authorised
+ * for the life of the page. Schedule refreshes only call setEvents() with a
+ * new plain list of {key, at, prayer, label}; they never touch the element,
+ * the unlock state or the settings.
+ *
+ * Duplicate protection: every event key ("YYYY-MM-DD|prayer") is recorded in
+ * localStorage the moment it fires, so refreshes, recalculations and page
+ * reloads can never play the same Athan twice.
+ */
+(function (root) {
+  'use strict';
+  var LS_FIRED = 'athan.fired.v1';
+  var PROBE_EVERY_MS = 30 * 60000;
+
+  var el = null;
+  var opts = null;
+  var events = [];
+  var fired = {};
+  var unlocked = false;
+  var playingKey = null;
+  var lastError = '';
+  var startedAt = 0;
+  var lastTickReal = 0;
+  var lastProbe = 0;
+  var silentUrl = null;
+  var tickTimer = null;
+
+  /* ---------- helpers ---------- */
+  function now() { return opts.clock(); }
+  function status(kind, msg) {
+    if (kind === 'error') lastError = msg;
+    if (kind === 'ok') lastError = '';
+    try { opts.onStatus(kind, msg); } catch (e) { /* ui errors must not break engine */ }
+  }
+  function loadFired() {
+    try { fired = JSON.parse(localStorage.getItem(LS_FIRED) || '{}') || {}; } catch (e) { fired = {}; }
+  }
+  function saveFired() {
+    // prune entries older than 3 days
+    var cutoff = Date.now() - 3 * 86400000;
+    Object.keys(fired).forEach(function (k) { if (fired[k].t < cutoff) delete fired[k]; });
+    try { localStorage.setItem(LS_FIRED, JSON.stringify(fired)); } catch (e) { /* memory only */ }
+  }
+  function mark(key, st, detail) {
+    fired[key] = { status: st, t: Date.now(), detail: detail || '' };
+    saveFired();
+    try { opts.onFired(key, fired[key]); } catch (e) { /* ignore */ }
+  }
+
+  /** a tiny silent WAV built in memory (no network) used for unlocking/probing */
+  function makeSilentWav() {
+    var rate = 8000, n = 2000, buf = new ArrayBuffer(44 + n), v = new DataView(buf), i;
+    function str(o, s) { for (var j = 0; j < s.length; j++) v.setUint8(o + j, s.charCodeAt(j)); }
+    str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    str(36, 'data'); v.setUint32(40, n, true);
+    for (i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  function describe(err) {
+    var name = err && err.name;
+    if (name === 'NotAllowedError') return 'the browser blocked audio until you tap the page';
+    if (name === 'NotSupportedError') return 'this browser cannot play that audio format';
+    if (name === 'AbortError') return 'playback was interrupted';
+    return (err && err.message) || String(err);
+  }
+
+  /** play the silent clip on the shared element; concurrent callers share one attempt */
+  var silentP = null;
+  function playSilent() {
+    if (playingKey) return Promise.resolve(true); // already playing an Athan: clearly allowed
+    if (silentP) return silentP;
+    el.muted = false;
+    el.src = silentUrl;
+    var p = el.play();
+    if (!p || !p.then) return Promise.resolve(true); // very old browsers: no promise, assume ok
+    silentP = p.then(function () { silentP = null; return true; }, function (err) {
+      silentP = null;
+      // AbortError = something else (e.g. a Test or an Athan) took over the element: not a block
+      if (err && err.name === 'AbortError') return true;
+      throw err;
+    });
+    return silentP;
+  }
+
+  /*
+   * The Athan recording is fixed (config ATHAN_URL). It is downloaded once and kept in
+   * IndexedDB so it still plays when the audio host or the internet is down. If caching
+   * is impossible, the file is streamed straight from its URL instead.
+   */
+  var athanSrc = null, athanP = null, athanMode = '';
+  function athanSource() {
+    if (athanSrc) return Promise.resolve(athanSrc);
+    if (athanP) return athanP;
+    var src = opts.athanUrl;
+    athanP = opts.store.get('athan').then(function (rec) {
+      if (rec && rec.src === src && rec.data && rec.data.byteLength > 1000) return rec;
+      return fetch(src, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        var fresh = { src: src, type: 'audio/mpeg', data: buf, savedAt: Date.now() };
+        return opts.store.put('athan', fresh).then(function () { return fresh; }, function () { return fresh; });
+      });
+    }).then(function (rec) {
+      athanSrc = URL.createObjectURL(new Blob([rec.data], { type: rec.type }));
+      athanMode = 'cached';
+      status('info', 'Athan recording ready (saved in this browser)');
+      return athanSrc;
+    }, function (err) {
+      athanP = null;          // try caching again next time
+      athanMode = 'stream';
+      status('info', 'Athan recording will stream from ' + src + ' (could not save a copy: ' + ((err && err.message) || err) + ')');
+      return src;
+    });
+    return athanP;
+  }
+
+  /* ---------- playback ---------- */
+  function play(prayer, label, eventKey) {
+    return athanSource().then(function (url) {
+      el.pause();
+      el.src = url;
+      el.currentTime = 0;
+      el.volume = Math.max(0, Math.min(1, opts.getSettings().volume));
+      el.muted = false;
+      playingKey = eventKey || ('test|' + prayer);
+      var p = el.play();
+      return (p && p.then ? p : Promise.resolve()).then(function () {
+        unlocked = true;
+        status('playing', label + ' Athan playing (' + opts.athanName + ')');
+      });
+    }).catch(function (err) {
+      playingKey = null;
+      if (err && err.name === 'NotAllowedError') unlocked = false;
+      var msg = 'Athan for ' + label + ' could not play: ' + describe(err);
+      status('error', msg);
+      throw new Error(msg);
+    });
+  }
+
+  function fire(ev) {
+    loadFired();                        // another tab may have played it already
+    if (fired[ev.key]) return;
+    var s = opts.getSettings();
+    if (!s.master) { mark(ev.key, 'skipped', 'automatic playback off'); return; }
+    if (!s.enabled[ev.prayer]) { mark(ev.key, 'skipped', ev.label + ' disabled'); return; }
+    mark(ev.key, 'playing');           // recorded BEFORE playing: no double-fire
+    play(ev.prayer, ev.label, ev.key).then(function () {
+      mark(ev.key, 'played');
+    }, function (err) {
+      mark(ev.key, 'failed', err.message);
+    });
+  }
+
+  /* ---------- scheduler ---------- */
+  function tick() {
+    var real = Date.now();
+    var gap = lastTickReal ? real - lastTickReal : 0;
+    lastTickReal = real;
+    var t = now();
+    var lateMs = opts.lateMinutes * 60000;
+
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i];
+      if (fired[ev.key] || t < ev.at) continue;
+      var late = t - ev.at;
+      if (late <= lateMs) {
+        fire(ev);
+        break; // at most one Athan per tick
+      }
+      // Too late to play. If it fell due while this page was running (device slept,
+      // tab frozen), record it as missed so the UI can say so. Events that were
+      // already past when the page opened are simply ignored.
+      if (ev.at >= startedAt) mark(ev.key, 'missed', 'device asleep or tab suspended (' + Math.round(late / 60000) + ' min late)');
+    }
+
+    if (gap > 5000 && opts.onWake) opts.onWake(gap);
+
+    if (unlocked && !playingKey && real - lastProbe > PROBE_EVERY_MS) {
+      lastProbe = real;
+      playSilent().then(function () {
+        if (lastError && /blocked/.test(lastError)) status('ok', 'Audio available');
+      }, function (err) {
+        if (err && err.name !== 'NotAllowedError') return;
+        unlocked = false;
+        status('error', 'Scheduled Athan is at risk: ' + describe(err) + '. Tap “Enable Athan audio”.');
+      });
+    }
+  }
+
+  root.AthanEngine = {
+    /**
+     * opts: { clock(), getSettings() -> {master, enabled:{}, volume}, store,
+     *         onStatus(kind,msg), onFired(key,rec), onWake(gapMs), lateMinutes }
+     */
+    init: function (o) {
+      if (el) return; // never re-create
+      opts = o;
+      if (o.storageSuffix) LS_FIRED += o.storageSuffix;
+      el = document.createElement('audio');
+      el.setAttribute('preload', 'auto');
+      el.setAttribute('playsinline', '');
+      el.style.display = 'none';
+      document.body.appendChild(el);
+      silentUrl = makeSilentWav();
+      loadFired();
+      startedAt = now();
+      el.addEventListener('ended', function () {
+        if (playingKey) status('idle', 'Athan finished');
+        playingKey = null;
+      });
+      el.addEventListener('error', function () {
+        if (!playingKey) return;
+        var code = el.error ? el.error.code : 0;
+        var msg = code === 4 ? 'file format not supported by this browser' : 'media error ' + code;
+        status('error', 'Athan could not play: ' + msg);
+        if (fired[playingKey]) mark(playingKey, 'failed', msg);
+        playingKey = null;
+      });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+      window.addEventListener('storage', function (e) { if (e.key === LS_FIRED) loadFired(); });
+      tickTimer = setInterval(tick, 1000);
+    },
+
+    /** Try to start audio without a gesture (allowed by some browsers/settings). */
+    probe: function () {
+      return playSilent().then(function () { unlocked = true; lastProbe = Date.now(); return true; },
+        function () { unlocked = false; return false; });
+    },
+
+    /** Call synchronously from a click/tap handler. */
+    unlock: function () {
+      return playSilent().then(function () {
+        unlocked = true; lastProbe = Date.now();
+        status('ok', 'Athan audio enabled');
+        return true;
+      }, function (err) {
+        unlocked = false;
+        status('error', 'Audio could not be enabled: ' + describe(err));
+        return false;
+      });
+    },
+
+    /** Replace upcoming events (from a schedule refresh). Keys already fired stay fired. */
+    setEvents: function (list) {
+      events = list.slice().sort(function (a, b) { return a.at - b.at; });
+      tick();
+    },
+
+    /** After the user re-enables audio: replay an Athan that failed within the late window. */
+    retryRecentFailed: function () {
+      var t = now(), lateMs = opts.lateMinutes * 60000;
+      for (var i = events.length - 1; i >= 0; i--) {
+        var ev = events[i], f = fired[ev.key];
+        if (f && f.status === 'failed' && t >= ev.at && t - ev.at <= lateMs) {
+          delete fired[ev.key];
+          saveFired();               // persist, since fire() re-reads storage
+          fire(ev);
+          return true;
+        }
+      }
+      return false;
+    },
+
+    testPlay: function (label) { return play('test', label || 'Test', null); },
+    stop: function () { el.pause(); playingKey = null; status('idle', 'Stopped'); },
+    setVolume: function (v) { el.volume = Math.max(0, Math.min(1, v)); },
+    athanMode: function () { return athanMode; },
+    firedStatus: function (key) { return fired[key] || null; },
+    isUnlocked: function () { return unlocked; },
+    isPlaying: function () { return !!playingKey; },
+    lastError: function () { return lastError; },
+    preload: function () { return athanSource(); }
+  };
+})(this);

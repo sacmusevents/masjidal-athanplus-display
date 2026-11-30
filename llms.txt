@@ -1,0 +1,17 @@
+# Masjidal / AthanPlus Prayer Times & Athan Display
+
+> Free static web page that shows any Masjidal / AthanPlus masjid's own Adhan and Iqamah times (never calculated), a large clock and countdown, and plays the Athan automatically at each Adhan time. No install, no account, no API key. Runs on phones, tablets and TVs.
+
+## Use
+
+- Page: https://sacmusevents.github.io/masjidal-athanplus-display/
+- Any masjid: https://sacmusevents.github.io/masjidal-athanplus-display/?masjid=<MasjidalID>&tz=<IANA time zone>&name=<URL-encoded name>
+- The Masjidal ID is the `masjid_id=` value in the masjid's AthanPlus/Masjidal timetable link (e.g. https://timing.athanplus.com/masjid/widgets/monthly?masjid_id=XXXXXXXX).
+- Check an ID: https://masjidal.com/api/v1/time?masjid_id=<ID> (status "success" = valid).
+- On each device: tap "Enable Athan audio" once, tap "Keep this masjid", turn on "Keep screen awake", and keep the page open in the foreground.
+- Testing: add &now=YYYY-MM-DDTHH:MM:SS to fake the clock (masjid local time).
+
+## Docs
+
+- [README](https://github.com/sacmusevents/masjidal-athanplus-display#readme): features, deployment, limitations
+- [AGENTS.md](https://github.com/sacmusevents/masjidal-athanplus-display/blob/main/AGENTS.md): guide for AI agents (rules, architecture, verification)

@@ -1,0 +1,656 @@
+/*
+ * Masjidal / AthanPlus Prayer Times & Athan Display — https://github.com/sacmusevents/masjidal-athanplus-display
+ * app.js — UI glue. Wires AthanData (schedule) and AthanEngine (audio) together
+ * without coupling them: schedule updates are turned into a plain event list
+ * and handed to the engine with setEvents().
+ */
+(function () {
+  'use strict';
+  var C = window.AthanCore, CFG = window.ATHAN_CONFIG, D = window.AthanData,
+      E = window.AthanEngine, S = window.AthanStore, M = window.AthanMasjid;
+  function tz() { return CFG.TIMEZONE; } // active masjid's zone (can change at runtime)
+  var LABEL = { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' };
+  var LS_SETTINGS = 'athan.settings.v1';
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- clock (with ?now=YYYY-MM-DDTHH:MM[:SS] masjid-time override for testing) ---------- */
+  var offset = 0;
+  (function () {
+    var m = /[?&]now=([^&]+)/.exec(location.search);
+    if (!m) return;
+    var v = decodeURIComponent(m[1]).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (!v) return;
+    offset = C.zonedToEpoch(v[1], v[2] + ':' + v[3], tz()) + (+(v[4] || 0)) * 1000 - Date.now();
+  })();
+  function now() { return Date.now() + offset; }
+  function masjidNow() { return C.zonedParts(now(), tz()); }
+
+  /* ---------- settings (localStorage; survive reloads and browser restarts) ---------- */
+  var settings = { master: true, enabled: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, volume: 0.8, wakeLock: false };
+  try {
+    var saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null');
+    if (saved) {
+      if (typeof saved.master === 'boolean') settings.master = saved.master;
+      if (typeof saved.volume === 'number') settings.volume = saved.volume;
+      if (typeof saved.wakeLock === 'boolean') settings.wakeLock = saved.wakeLock;
+      if (saved.enabled) C.PRAYERS.forEach(function (p) { if (typeof saved.enabled[p] === 'boolean') settings.enabled[p] = saved.enabled[p]; });
+    }
+  } catch (e) { /* defaults */ }
+  function saveSettings() { try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ } }
+
+  /* ---------- activity log ---------- */
+  var logCount = 0;
+  function log(msg, isErr) {
+    var p = masjidNow();
+    var li = el('li', isErr ? 'err' : '', C.pad(p.m) + '/' + C.pad(p.d) + ' ' + C.to12h(C.pad(p.h) + ':' + C.pad(p.mi)) + ' — ' + msg);
+    var ol = $('log');
+    ol.insertBefore(li, ol.firstChild);
+    if (++logCount > 60) { ol.removeChild(ol.lastChild); logCount--; }
+  }
+  window.addEventListener('error', function (e) { log('Script error: ' + (e.message || e), true); });
+
+  /* ---------- banners ---------- */
+  function setBanner(id, kind, text, btnText, onBtn) {
+    var box = $('banners'), b = document.getElementById('banner-' + id);
+    if (!text) { if (b) box.removeChild(b); return; }
+    if (!b) { b = el('div'); b.id = 'banner-' + id; box.appendChild(b); }
+    b.className = 'banner ' + kind;
+    b.innerHTML = '';
+    b.appendChild(el('span', '', text));
+    if (btnText) {
+      var btn = el('button', 'btn btn-primary btn-sm', btnText);
+      btn.type = 'button';
+      btn.setAttribute('data-unlock', '');
+      btn.addEventListener('click', onBtn);
+      b.appendChild(btn);
+    }
+  }
+
+  /* ---------- schedule -> events ---------- */
+  function dayEvents(ymd) {
+    var day = D.getDay(ymd), out = [];
+    if (!day) return out;
+    C.PRAYERS.forEach(function (p) {
+      if (!day.adhan[p]) return;
+      out.push({ key: ymd + '|' + p, prayer: p, label: LABEL[p], date: ymd,
+        at: C.zonedToEpoch(ymd, day.adhan[p], tz()),
+        iqamahAt: day.iqamah[p] ? C.zonedToEpoch(ymd, day.iqamah[p], tz()) : null,
+        adhan: day.adhan[p], iqamah: day.iqamah[p] });
+    });
+    return out;
+  }
+  var upcoming = []; // yesterday..+2 days, for countdown & scheduler
+  function rebuildEvents() {
+    var t = D.todayYmd(), list = [];
+    for (var k = -1; k <= 2; k++) list = list.concat(dayEvents(C.addDays(t, k)));
+    upcoming = list;
+    E.setEvents(list.map(function (e) { return { key: e.key, prayer: e.prayer, label: e.label, at: e.at }; }));
+  }
+
+  /* ---------- rendering ---------- */
+  var renderedYmd = '';
+
+  /* API gives Jumu'ah 1-2 per day; the masjid widget may list more (e.g. Jumu'ah 3).
+     Extra widget times are added only when the widget's first entries agree with the
+     API for that day, so a stale widget list can never add wrong times. */
+  function jumuahTimes(day) {
+    var api = (day && day.jumuah ? day.jumuah.slice() : []), w = D.jumuahWidget();
+    if (!api.length) return w;
+    for (var i = 0; i < api.length; i++) if (w[i] !== api[i]) return api;
+    return api.concat(w.slice(api.length));
+  }
+
+  /** "18:03" -> <tag>6:03<small>PM</small></tag> (small AM/PM, like the AthanPlus app) */
+  function timeCell(tag, cls, hhmm) {
+    var c = el(tag, cls), t = hhmm ? C.to12h(hhmm) : '';
+    var m = /^(.*\S)\s*(AM|PM)$/.exec(t);
+    if (!t) c.textContent = hhmm === '' ? '' : '—';
+    else if (m) { c.appendChild(document.createTextNode(m[1])); c.appendChild(el('small', '', m[2])); }
+    else c.textContent = t;
+    return c;
+  }
+
+  function renderToday() {
+    var t = D.todayYmd(), day = D.getDay(t);
+    renderedYmd = t;
+    var p = C.ymdToUTC(t);
+    $('gregDate').textContent = new Date(p).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    $('hijriDate').textContent = day && day.hijri ? day.hijri : '—';
+
+    var body = $('timesBody');
+    body.innerHTML = '';
+    var flagged = false;
+    ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
+      var tr = el('tr', k === 'sunrise' ? 'sunrise' : '');
+      tr.id = 'row-' + k;
+      tr.appendChild(el('td', 'pn', LABEL[k]));
+      tr.appendChild(timeCell('td', 'ad', day ? day.adhan[k] : null));
+      var iq = timeCell('td', 'iq', k === 'sunrise' ? '' : (day ? day.iqamah[k] : null));
+      if (day && k !== 'sunrise' && k !== 'fajr' && day.iqamah[k] && day.adhan[k] && day.iqamah[k] < day.adhan[k]) {
+        iq.appendChild(el('span', 'flag', ' *')); flagged = true;
+      }
+      tr.appendChild(iq);
+      var st = el('td', 'st-col');
+      if (k !== 'sunrise') st.appendChild(el('span', 'st', ''));
+      tr.appendChild(st);
+      body.appendChild(tr);
+    });
+    var note = $('iqamahNote');
+    note.hidden = !flagged;
+    note.textContent = flagged ? '* This iqamah is earlier than its adhan in the masjid\'s schedule. The masjid has probably not updated it yet. Shown exactly as published.' : '';
+
+    var jt = jumuahTimes(day), jr = $('jumuahRow');
+    jr.innerHTML = '';
+    var isFri = C.weekday(t) === 5;
+    jr.className = 'jumuah' + (isFri ? ' friday' : '');
+    jr.hidden = !jt.length;
+    if (jt.length) {
+      jr.appendChild(el('div', 'jl', isFri ? 'Jumu\'ah today' : 'Jumu\'ah'));
+      var pills = el('div', 'jpills');
+      jt.forEach(function (x, i) {
+        var pill = timeCell('div', 'jt', x);
+        pill.appendChild(el('span', 'jn', 'Jumu\'ah' + (jt.length > 1 ? ' ' + (i + 1) : '')));
+        pills.appendChild(pill);
+      });
+      jr.appendChild(pills);
+    }
+    renderStatuses();
+  }
+
+  function renderStatuses() {
+    var t = D.todayYmd(), n = now();
+    var next = featured(n).ev;
+    C.PRAYERS.forEach(function (p) {
+      var row = $('row-' + p);
+      if (!row) return;
+      var key = t + '|' + p, f = E.firedStatus(key), span = row.querySelector('.st');
+      var ev = null;
+      for (var i = 0; i < upcoming.length; i++) if (upcoming[i].key === key) ev = upcoming[i];
+      row.className = (next && next.key === key ? ' is-next' : (ev && ev.at <= n ? ' is-past' : ''));
+      if (!span) return;
+      var txt = '', cls = 'st';
+      if (f) {
+        txt = { played: '✓ played', playing: '♪ playing', missed: 'missed', failed: 'failed', skipped: 'off' }[f.status] || f.status;
+        cls += ' ' + (f.status === 'skipped' ? 'off' : f.status);
+        span.title = f.detail || '';
+      } else if (ev && ev.at <= n) {
+        txt = ''; span.title = '';
+      } else if (!settings.master || !settings.enabled[p]) {
+        txt = 'off'; cls += ' off'; span.title = 'Athan disabled';
+      } else {
+        txt = '🔔'; span.title = 'Athan scheduled';
+      }
+      span.textContent = txt;
+      span.className = cls;
+    });
+  }
+
+  function nextEvent(n) {
+    for (var i = 0; i < upcoming.length; i++) if (upcoming[i].at > n) return upcoming[i];
+    return null;
+  }
+  function currentEvent(n) { // the prayer whose adhan passed and iqamah has not
+    for (var i = upcoming.length - 1; i >= 0; i--) {
+      var e = upcoming[i];
+      if (e.at <= n) return (e.iqamahAt && e.iqamahAt > n) ? e : null;
+    }
+    return null;
+  }
+
+  var WINDOW = 30 * 60000; // ±30 minutes around an Adhan gets the prominent countdown
+
+  /** which prayer the hero shows: one whose Adhan was ≤30 min ago ('now'), else the next one */
+  function featured(n) {
+    for (var i = upcoming.length - 1; i >= 0; i--) {
+      var e = upcoming[i];
+      if (e.at <= n) { if (n - e.at <= WINDOW) return { ev: e, phase: 'now' }; break; }
+    }
+    var nx = nextEvent(n);
+    if (!nx) return { ev: null, phase: '' };
+    return { ev: nx, phase: nx.at - n <= WINDOW ? 'soon' : 'later' };
+  }
+
+  /** 9045000 ms -> "2H 30M 45S" (leading zero units dropped), wrapped in <b> per number */
+  function fmtDur(ms, html) {
+    var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    var parts = [];
+    if (h) parts.push([h, 'H']);
+    if (h || m) parts.push([m, 'M']);
+    parts.push([x, 'S']);
+    return parts.map(function (p) { return html ? '<b>' + p[0] + '</b>' + p[1] : p[0] + p[1]; }).join(' ');
+  }
+
+  var lastMinute = -1;
+  function renderClock() {
+    var n = now(), p = C.zonedParts(n, tz());
+    var h12 = p.h % 12 === 0 ? 12 : p.h % 12;
+    $('clock').innerHTML = '';
+    $('clock').appendChild(document.createTextNode(h12 + ':' + C.pad(p.mi) + ':' + C.pad(p.s)));
+    $('clock').appendChild(el('small', '', p.h >= 12 ? 'PM' : 'AM'));
+
+    // date rollover (masjid time zone) — re-render and refresh, no page reload
+    if (p.ymd !== renderedYmd) {
+      log('New day: ' + p.ymd);
+      rebuildEvents();
+      renderToday();
+      D.refresh('date-change');
+      if (!$('monthly').hidden) renderMonth(true);
+    }
+
+    var f = featured(n), ev = f.ev, cd = $('countdown');
+    if (ev) {
+      var when = ev.date === p.ymd ? '' : ev.date === C.addDays(p.ymd, 1) ? ' (tomorrow)' :
+        ' (' + new Date(C.ymdToUTC(ev.date)).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ')';
+      $('nextLabel').textContent = f.phase === 'now' ? 'Current prayer' : 'Next prayer';
+      $('nextName').textContent = ev.label + when;
+      $('nextAdhan').textContent = C.to12h(ev.adhan);
+      $('nextIqamah').textContent = C.to12h(ev.iqamah);
+      if (f.phase === 'now' && ev.iqamahAt && ev.iqamahAt > n) cd.innerHTML = fmtDur(ev.iqamahAt - n, true) + ' to iqamah';
+      else if (f.phase === 'now') cd.innerHTML = 'Adhan ' + fmtDur(n - ev.at, true) + ' ago';
+      else cd.innerHTML = fmtDur(ev.at - n, true) + ' remaining';
+      cd.className = 'countdown' + (f.phase === 'now' ? ' now' : f.phase === 'soon' ? ' soon' : '');
+    } else {
+      $('nextLabel').textContent = 'Next prayer';
+      $('nextName').textContent = (D.meta().source === 'none' && !D.meta().lastError) ? 'Loading…' : 'No schedule';
+      $('nextAdhan').textContent = $('nextIqamah').textContent = '—';
+      cd.textContent = ''; cd.className = 'countdown';
+    }
+    var bar = $('progressBar'), from = 0, to = 0;
+    if (ev && f.phase === 'now' && ev.iqamahAt && ev.iqamahAt > ev.at) { from = ev.at; to = ev.iqamahAt; }
+    else if (ev && f.phase !== 'now') {
+      for (var i = upcoming.length - 1; i >= 0; i--) if (upcoming[i].at <= n) { from = upcoming[i].at; break; }
+      to = ev.at;
+    }
+    bar.style.width = (from && to > from ? Math.min(100, Math.max(0, (n - from) / (to - from) * 100)) : 0).toFixed(2) + '%';
+    bar.parentNode.className = 'progress' + (f.phase === 'now' ? ' now' : f.phase === 'soon' ? ' soon' : '');
+
+    var cur = currentEvent(n);
+    if (ev && f.phase === 'now') $('nextSub').innerHTML = 'Adhan was ' + fmtDur(n - ev.at, true) + ' ago';
+    else $('nextSub').innerHTML = cur ? cur.label + ' iqamah in ' + fmtDur(cur.iqamahAt - n, true) : '';
+
+    if (p.mi !== lastMinute) {
+      lastMinute = p.mi; renderStatuses(); renderDataStatus();
+      if (settings.wakeLock && !wakeLock && !document.hidden) applyWakeLock(); // re-acquire if the OS released it
+    }
+  }
+
+  function fmtAgo(ms) {
+    if (!ms) return 'never';
+    var m = Math.round((Date.now() - ms) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    var h = Math.round(m / 60);
+    return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago';
+  }
+
+  var firstRefreshDone = false, probeDone = false;
+  function renderDataStatus() {
+    var m = D.meta(), chip = $('dataChip'), today = D.getDay(D.todayYmd());
+    var txt, cls;
+    if (m.source === 'live') { txt = ''; cls = ''; }
+    else if (m.source === 'snapshot') { txt = 'Offline · using published snapshot'; cls = 'warn'; }
+    else if (m.source === 'cache') { txt = 'Offline · using saved schedule (live ' + fmtAgo(m.lastLiveOk) + ')'; cls = 'warn'; }
+    else { txt = 'No schedule loaded'; cls = 'err'; }
+    chip.textContent = txt;
+    chip.className = 'chip ' + cls;
+    chip.hidden = !txt || !firstRefreshDone; // no 'offline' flash before the first live attempt finishes
+    $('footUpdated').textContent = 'Last live update: ' + fmtAgo(m.lastLiveOk) + (m.lastError ? ' · last error: ' + m.lastError : '');
+
+    if (!today) {
+      setBanner('data', 'err', 'No prayer times are available for today yet. Check the internet connection; the page retries automatically.', 'Retry now', function () { D.refresh('manual'); });
+    } else if (m.lastLiveOk && Date.now() - m.lastLiveOk > CFG.STALE_HOURS * 3600000) {
+      setBanner('data', 'warn', 'Could not reach Masjidal for ' + fmtAgo(m.lastLiveOk).replace(' ago', '') + '. Showing the last saved times. Iqamah changes may be missing.', 'Retry now', function () { D.refresh('manual'); });
+    } else {
+      setBanner('data', '', '');
+    }
+  }
+
+  /* ---------- monthly timetable ---------- */
+  var monthY, monthM;
+  function renderMonth(resetToCurrent) {
+    var p = masjidNow();
+    if (resetToCurrent || !monthY) { monthY = p.y; monthM = p.m; }
+    var y = monthY, m = monthM;
+    $('monthTitle').textContent = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    $('monthSrc').textContent = 'Loading…';
+    D.getMonth(y, m).then(function (res) {
+      if (y !== monthY || m !== monthM) return; // user navigated meanwhile
+      var body = $('monthBody'), today = D.todayYmd();
+      body.innerHTML = '';
+      var keys = Object.keys(res.days).sort();
+      keys.forEach(function (d) {
+        var day = res.days[d], wd = C.weekday(d);
+        var tr = el('tr', (d === today ? 'today ' : '') + (wd === 5 ? 'fri' : ''));
+        var label = new Date(C.ymdToUTC(d)).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+        tr.appendChild(el('td', 'd', label));
+        tr.appendChild(el('td', '', day.hijri ? day.hijri.replace(/ \d{4} AH$/, '') : ''));
+        ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
+          tr.appendChild(el('td', '', C.to12h(day.adhan[k], false)));
+          if (k !== 'sunrise') tr.appendChild(el('td', 'iq', C.to12h(day.iqamah[k], false)));
+        });
+        body.appendChild(tr);
+      });
+      if (!keys.length) {
+        var tr = el('tr'), td = el('td', '', 'No data for this month (offline and not cached).');
+        td.colSpan = 13; tr.appendChild(td); body.appendChild(tr);
+      }
+      var jt = jumuahTimes(D.getDay(today));
+      $('monthSrc').textContent = (res.source === 'live' ? 'Live from Masjidal' : 'Offline: showing saved days only') +
+        (jt.length ? ' · Jumu\'ah: ' + jt.map(function (x) { return C.to12h(x); }).join(', ') : '');
+    });
+  }
+
+  /* ---------- per-prayer switches + test (recording itself is fixed in config) ---------- */
+  function buildPrayerSwitches() {
+    var box = $('prayerSwitches');
+    C.PRAYERS.forEach(function (k) {
+      var row = el('label', 'switch-row');
+      row.appendChild(el('strong', '', LABEL[k]));
+      var sw = document.createElement('input');
+      sw.type = 'checkbox'; sw.className = 'switch'; sw.checked = settings.enabled[k];
+      sw.setAttribute('aria-label', 'Play Athan at ' + LABEL[k]);
+      sw.addEventListener('change', function () {
+        settings.enabled[k] = sw.checked; saveSettings(); renderStatuses();
+        log(LABEL[k] + ' Athan ' + (sw.checked ? 'enabled' : 'disabled'));
+      });
+      row.appendChild(sw);
+      box.appendChild(row);
+    });
+    $('athanName').textContent = CFG.ATHAN_NAME;
+    $('btnTest').setAttribute('data-unlock', '');
+    $('btnTest').addEventListener('click', function () {
+      // a tap is a user gesture: this also unlocks audio if needed
+      E.testPlay('Test').then(function () { hideUnlock(); }, function () {});
+    });
+  }
+
+  /* ---------- masjid selection ---------- */
+  var LS_TITLE = 'athan.title.v1';
+  function renderTitle() {
+    var t = '';
+    try { t = localStorage.getItem(LS_TITLE) || ''; } catch (e) { t = ''; }
+    $('pageTitle').textContent = t;
+    $('pageTitle').hidden = !t;
+    $('titleInput').value = t;
+  }
+  function wireTitle() {
+    $('titleInput').addEventListener('change', function () {
+      var v = $('titleInput').value.replace(/[<>]/g, '').trim().slice(0, 80);
+      try { if (v) localStorage.setItem(LS_TITLE, v); else localStorage.removeItem(LS_TITLE); } catch (e) { /* ignore */ }
+      renderTitle();
+    });
+  }
+
+  function renderMasjidInfo() {
+    var a = M.active();
+    document.title = a.name + ' · Masjidal / AthanPlus Prayer Times & Athan';
+    $('footId').textContent = a.id;
+    $('curMasjid').textContent = a.name + ' (' + a.id + ', ' + a.tz + ')';
+    $('curMasjidSrc').textContent = { link: '(from this link, not saved)', saved: '(your saved choice)', 'default': '(default)' }[M.source()] || '';
+    $('mId').value = a.id; $('mName').value = a.name; $('mTz').value = a.tz;
+    var link = M.shareUrl(a);
+    $('mLink').textContent = link; $('mLink').href = link;
+    if (M.source() === 'link') {
+      setBanner('masjid', 'warn', 'Showing ' + a.name + ' from this link (not saved on this device).', 'Keep this masjid', function () {
+        M.save(a);
+        log('Masjid saved: ' + a.name + ' (' + a.id + ')');
+        renderMasjidInfo();
+      });
+    } else {
+      setBanner('masjid', '', '');
+    }
+  }
+
+  function wireMasjidForm() {
+    var list = $('tzList'), zones = [];
+    try { zones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []; } catch (e) { zones = []; }
+    zones.forEach(function (z) { var o = document.createElement('option'); o.value = z; list.appendChild(o); });
+    var msg = $('mMsg');
+    function say(text, cls) { msg.textContent = text; msg.className = 'fine ' + (cls || ''); }
+
+    // typing a different ID suggests this device's zone (the default masjid keeps its own)
+    $('mId').addEventListener('change', function () {
+      var id = $('mId').value.trim();
+      if (id === CFG.DEFAULT_MASJID_ID) { $('mTz').value = CFG.DEFAULT_TIMEZONE; if (!$('mName').value || /^Masjid /.test($('mName').value)) $('mName').value = CFG.DEFAULT_MASJID_NAME; }
+      else if (id !== M.active().id) { $('mTz').value = M.deviceTz() || $('mTz').value; if ($('mName').value === M.active().name) $('mName').value = ''; }
+    });
+
+    function switchTo(rec) {
+      M.save(rec);
+      renderMasjidInfo();
+      log('Masjid changed to ' + M.active().name + ' (' + M.active().id + ')');
+      if (!$('monthly').hidden) renderMonth(true);
+      return D.useMasjid();
+    }
+
+    $('masjidForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var id = $('mId').value.trim(), zone = $('mTz').value.trim(), name = $('mName').value.trim();
+      if (!M.validId(id)) { say('That does not look like a Masjidal ID (letters and digits, e.g. ' + CFG.DEFAULT_MASJID_ID + ').', 'err'); return; }
+      if (!M.validTz(zone)) { say('Unknown time zone "' + zone + '". Use a name like America/New_York or Europe/London.', 'err'); return; }
+      say('Checking ' + id + ' with Masjidal…');
+      $('mSave').disabled = true;
+      D.probeMasjid(id).then(function (info) {
+        var theirDate = info.date, ourDate = C.zonedParts(Date.now(), zone).ymd;
+        return switchTo({ id: id, tz: zone, name: name }).then(function () {
+          if (theirDate && theirDate !== ourDate) {
+            say('Switched. Note: Masjidal says today is ' + theirDate + ' for this masjid, but in ' + zone + ' it is ' + ourDate + '. If times look shifted, check the time zone.', 'err');
+          } else {
+            say('Switched to ' + M.active().name + '. Saved in this browser.', 'ok');
+          }
+        });
+      }, function (err) {
+        say('Could not use "' + id + '": ' + err.message + '. Nothing was changed.', 'err');
+      }).then(function () { $('mSave').disabled = false; });
+    });
+
+    $('mReset').addEventListener('click', function () {
+      M.resetToDefault();
+      renderMasjidInfo();
+      log('Masjid reset to default (' + CFG.DEFAULT_MASJID_NAME + ')');
+      if (!$('monthly').hidden) renderMonth(true);
+      D.useMasjid();
+      say('Back to the default masjid.', 'ok');
+    });
+  }
+
+  function wireSettings() {
+    var ms = $('masterSwitch'); ms.checked = settings.master;
+    ms.addEventListener('change', function () {
+      settings.master = ms.checked; saveSettings(); renderStatuses(); updateAudioChip();
+      log('Automatic playback ' + (ms.checked ? 'ON' : 'OFF'));
+    });
+    var vol = $('volume'); vol.value = Math.round(settings.volume * 100); $('volOut').textContent = vol.value + '%';
+    vol.addEventListener('input', function () {
+      settings.volume = vol.value / 100; $('volOut').textContent = vol.value + '%'; E.setVolume(settings.volume);
+    });
+    vol.addEventListener('change', saveSettings);
+    var ws = $('wakeSwitch'); ws.checked = settings.wakeLock;
+    if (!('wakeLock' in navigator)) $('wakeInfo').textContent = 'Not supported by this browser: disable sleep in the device settings instead';
+    ws.addEventListener('change', function () { settings.wakeLock = ws.checked; saveSettings(); applyWakeLock(); });
+    $('btnStop').addEventListener('click', function () { E.stop(); });
+  }
+
+  function toggle(btn, panel, onOpen) {
+    btn.addEventListener('click', function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) { if (onOpen) onOpen(); panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  }
+
+  /* ---------- wake lock ---------- */
+  var wakeLock = null;
+  function applyWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    if (settings.wakeLock && !wakeLock && !document.hidden) {
+      navigator.wakeLock.request('screen').then(function (l) {
+        wakeLock = l;
+        $('wakeInfo').textContent = 'Screen will stay on while this page is visible';
+        l.addEventListener('release', function () { wakeLock = null; });
+      }, function (err) { $('wakeInfo').textContent = 'Wake lock refused: ' + err.message; });
+    } else if (!settings.wakeLock && wakeLock) {
+      wakeLock.release(); wakeLock = null;
+      $('wakeInfo').textContent = 'Uses the Screen Wake Lock API where supported';
+    }
+  }
+
+  /* ---------- audio unlock ---------- */
+  var skippedUnlock = false;
+  function showUnlock() { if (!skippedUnlock) { $('unlock').hidden = false; $('unlockBtn').focus(); } }
+  function hideUnlock() { $('unlock').hidden = true; updateAudioChip(); }
+  function doUnlock() {
+    E.unlock().then(function (ok) {
+      if (ok) {
+        hideUnlock();
+        setBanner('audio', '', '');
+        log('Athan audio enabled');
+        if (E.retryRecentFailed()) log('Playing the Athan that was blocked a moment ago');
+      }
+      updateAudioChip();
+    });
+  }
+  function updateAudioChip() {
+    var c = $('audioChip');
+    c.hidden = false;
+    if (!probeDone) { c.hidden = true; return; } // wait until we know whether audio is allowed
+    if (!settings.master) { c.textContent = 'Automatic Athan is off'; c.className = 'chip chip-btn warn'; }
+    else if (E.isUnlocked()) { c.hidden = true; }
+    else { c.textContent = '🔇 Tap to enable Athan audio'; c.className = 'chip chip-btn err'; }
+  }
+
+  /* ---------- boot ---------- */
+  function boot() {
+    $('lateMin').textContent = CFG.LATE_PLAY_MINUTES;
+    if (!C.tzSupported(tz())) {
+      setBanner('tz', 'warn', 'This browser cannot convert time zones; times assume this device is set to the masjid\'s time zone (' + tz() + ').');
+    }
+    if (offset) setBanner('debug', 'warn', 'Test mode: clock overridden with ?now= parameter (uses separate test storage).');
+
+    E.init({
+      clock: now,
+      storageSuffix: offset ? '.test' : '',
+      store: S,
+      lateMinutes: CFG.LATE_PLAY_MINUTES,
+      athanUrl: CFG.ATHAN_URL,
+      athanName: CFG.ATHAN_NAME,
+      getSettings: function () { return settings; },
+      onStatus: function (kind, msg) {
+        if (kind === 'error') {
+          log(msg, true);
+          setBanner('audio', 'err', msg, 'Enable audio', doUnlock);
+        } else if (kind === 'playing') {
+          log(msg);
+          setBanner('audio', '', '');
+        } else if (kind === 'ok') {
+          setBanner('audio', '', '');
+        } else if (kind === 'info') {
+          $('athanState').textContent = '· ' + msg;
+        }
+        updateAudioChip();
+      },
+      onFired: function (key, rec) {
+        if (rec.status === 'missed') log(LABEL[key.split('|')[1]] + ' Athan missed: ' + rec.detail, true);
+        if (rec.status === 'skipped') log(LABEL[key.split('|')[1]] + ' Athan not played: ' + rec.detail);
+        renderStatuses();
+      },
+      onWake: function (gap) {
+        log('Resumed after ' + Math.round(gap / 1000) + ' s pause (sleep or background)');
+        D.refresh('wake');
+      }
+    });
+
+    wireSettings();
+    buildPrayerSwitches();
+    wireMasjidForm();
+    renderMasjidInfo();
+    wireTitle();
+    renderTitle();
+    S.requestPersistence();
+    E.preload(); // download + keep the Athan recording now, not at prayer time
+
+    D.onUpdate(function (reason) {
+      // The schedule changed: rebuild events and re-render. The audio engine and its
+      // permission are untouched; already-played prayers stay recorded.
+      if (reason !== 'masjid-change') firstRefreshDone = true;
+      rebuildEvents();
+      renderToday();
+      renderDataStatus();
+      if (!$('monthly').hidden) renderMonth(false);
+      var m = D.meta();
+      if (reason === 'masjid-change') return; // cache shown; the live result logs next
+      if (reason !== 'init' || m.source !== 'live') log('Schedule ' + (m.source === 'live' ? 'refreshed (live)' : 'refresh failed: ' + m.lastError + ' (using ' + m.source + ')'), m.source !== 'live');
+    });
+
+    // load the saved schedule synchronously and render it instantly; the live fetch follows
+    D.init({ clock: now, storageSuffix: offset ? '.test' : '' });
+    rebuildEvents();
+    renderToday();
+    renderClock();
+    renderDataStatus();
+
+    // clock aligned to the second boundary
+    (function loop() {
+      renderClock();
+      setTimeout(loop, 1000 - (Date.now() % 1000) + 5);
+    })();
+
+    var lastVis = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      applyWakeLock();
+      if (Date.now() - lastVis > 60000) { lastVis = Date.now(); D.refresh('visible'); }
+      renderClock();
+    });
+    window.addEventListener('online', function () { log('Connection restored'); D.refresh('online'); });
+    window.addEventListener('offline', function () { log('Connection lost; keeping saved schedule', true); });
+
+    toggle($('btnSettings'), $('settings'));
+    toggle($('btnMonthly'), $('monthly'), function () { renderMonth(true); });
+    $('monthPrev').addEventListener('click', function () { if (--monthM < 1) { monthM = 12; monthY--; } renderMonth(false); });
+    $('monthNext').addEventListener('click', function () { if (++monthM > 12) { monthM = 1; monthY++; } renderMonth(false); });
+    $('btnRefresh').addEventListener('click', function () { D.refresh('manual'); });
+    $('btnFullscreen').addEventListener('click', function () {
+      var d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else if (rq) { rq.call(d); }
+    });
+    if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
+
+    $('unlockBtn').addEventListener('click', doUnlock);
+    $('unlockSkip').addEventListener('click', function () { skippedUnlock = true; hideUnlock(); });
+    $('audioChip').addEventListener('click', function () { if (!E.isUnlocked()) doUnlock(); else $('btnSettings').click(); });
+    // any tap anywhere re-enables audio while it is blocked (a TV remote "OK" on any button works),
+    // and replays an Athan that was blocked within the last few minutes
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.hasAttribute && t.hasAttribute('data-unlock')) return; // that button unlocks itself
+      if (!E.isUnlocked() && !skippedUnlock) doUnlock();
+    }, true);
+
+    applyWakeLock();
+    // some browsers (or sites allowed to autoplay) need no tap at all
+    E.probe().then(function (ok) {
+      probeDone = true;
+      if (ok) { log('Audio permitted by browser without a tap'); hideUnlock(); }
+      else showUnlock();
+      updateAudioChip();
+    });
+
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* optional */ });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
