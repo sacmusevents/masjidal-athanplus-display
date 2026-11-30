@@ -68,7 +68,8 @@
     dhikrNight:[true, isBool],
     dhikrEvery:[CFG.DHIKR_EVERY_MIN || 30, oneOf([15, 30, 60])],
     dhikrSeeThrough: [true, isBool],                 // night and manual display: see-through
-    brightness:[80, oneOf([0, 40, 60, 80, 100])],    // Fully Kiosk Browser only; 0 = leave as the device sets it
+    brightness:[80, oneOf([0, 40, 60, 80, 100])],
+    clockMode: [0, oneOf([0, 1, 2, 3])],             // tap the clock: 0 big + seconds, 1 big, 2 small, 3 small + seconds    // Fully Kiosk Browser only; 0 = leave as the device sets it
     cueDefaults: [2, oneOf([2])]                     // version of the reminder defaults (2: Sunrise/Jumu'ah off)
   };
   function readSettings(saved) {
@@ -397,11 +398,25 @@
   }
 
   var lastMinute = -1;
+  /* Tapping the clock cycles four looks (saved): big with seconds, big, small, small with
+     seconds. "Small" shrinks the clock and enlarges the next-prayer details beside it. */
+  var CLOCK_MODES = ['big, with seconds', 'big, no seconds', 'small, no seconds', 'small, with seconds'];
+  function clockSecs() { return settings.clockMode === 0 || settings.clockMode === 3; }
+  function applyClockMode() {
+    document.documentElement.classList.toggle('clock-small', settings.clockMode >= 2);
+    document.documentElement.classList.toggle('no-secs', !clockSecs());
+  }
+  function cycleClock() {
+    settings.clockMode = (settings.clockMode + 1) % 4; saveSettings();
+    applyClockMode(); renderClock();
+    log('Clock: ' + CLOCK_MODES[settings.clockMode]);
+  }
+
   function renderClock() {
     var n = now(), p = C.zonedParts(n, tz());
     var h12 = p.h % 12 === 0 ? 12 : p.h % 12;
     $('clock').innerHTML = '';
-    $('clock').appendChild(document.createTextNode(h12 + ':' + C.pad(p.mi) + ':' + C.pad(p.s)));
+    $('clock').appendChild(document.createTextNode(h12 + ':' + C.pad(p.mi) + (clockSecs() ? ':' + C.pad(p.s) : '')));
     $('clock').appendChild(el('small', '', p.h >= 12 ? 'PM' : 'AM'));
 
     // date rollover (masjid time zone) — re-render and refresh, no page reload
@@ -924,6 +939,9 @@
     bindSwitch('dhikrSwitch', 'dhikr', 'Zikr screen');
     bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Zikr screen all night');
     bindSelect('dhikrEvery', 'dhikrEvery');
+    applyClockMode();
+    $('clock').addEventListener('click', cycleClock);
+    $('clock').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycleClock(); } });
     if (kiosk()) {
       $('brightRow').hidden = false;
       bindSelect('brightness', 'brightness', function () {

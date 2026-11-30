@@ -317,3 +317,15 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .fs-hint { position: fixed; left: 50%; bottom: .8em; transform: translateX(-50%); margin: 0; z-index: 5;
   padding: .3em .9em; border-radius: 999px; background: rgba(0,0,0,.45); color: rgba(255,255,255,.85);
   font-size: .85em; pointer-events: none; }
+
+/* clock looks (tap the clock to cycle): "small" shrinks the clock and enlarges the next-prayer details */
+.clock { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+.clock-small .clock { font-size: min(3.6em, 9vw); }
+.clock-small .next { font-size: 1.45em; }
+.is-fullscreen.times-off.clock-small .clock { font-size: min(7em, 11vw); }
+.is-fullscreen.times-off.clock-small .next { font-size: 1.8em; }
+@media (min-width: 1000px) { .clock-small .clock { font-size: min(4em, 5vw); } }
+@media (max-width: 600px) {
+  .clock-small .clock { font-size: min(2.6em, 12vw); }
+  .clock-small .next { font-size: 1.2em; }
+}
