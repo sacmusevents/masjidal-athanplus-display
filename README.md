@@ -13,11 +13,15 @@ masjid TV display, mosque prayer-time screen, digital signage, GitHub Pages.
 - **Built to run for weeks unattended.** Times refresh in the background, a watchdog reloads the page twice a day at prayer-free times, and each Athan plays once.
 - **Runs on phones, tablets, laptops and TVs.** The layout scales from a 4-inch phone to a 4K screen.
 
-![TV view right after an Adhan: big clock, current prayer, countdown to iqamah, today's times](docs/screenshot-tv.png)
+![TV view: big clock, next prayer, countdown, today's times with Athan and Iqamah bells](docs/screenshot-tv.png)
 
 | Within 30 minutes of an Adhan | Phone |
 |---|---|
 | ![Countdown turns large and orange before an Adhan](docs/screenshot-soon.png) | ![Phone layout](docs/screenshot-phone.png) |
+
+| Last minute before an Iqamah |
+|---|
+| ![Full-screen blue countdown before the Iqamah](docs/screenshot-iqamah.png) |
 
 ---
 
@@ -71,10 +75,16 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 - **Today's table:**
   - Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha
   - the next prayer highlighted, and past prayers dimmed
-  - a bell per prayer that shows whether its Athan is on, and **tap the bell to turn that prayer's Athan on or off**
+  - **two bells per prayer, both tappable switches:** the one next to the Adhan time turns that prayer's Athan on or off; the one next to the Iqamah time turns its Iqamah reminder on or off
+  - Sunrise and each Jumu'ah time have their own reminder bell
   - each prayer's Athan result: played, missed or failed
   - Jumu'ah times
   - the Hijri date
+- **Iqamah reminder:** one minute before each selected Iqamah (and optionally Sunrise and each Jumu'ah), the whole screen turns into a blue countdown from 60 to 1. At zero it shows **“Please silence your phones”** (or “Fajr time has ended” at Sunrise) for a minute and plays a short chime.
+  - The chime is generated in the browser, so it needs no file and works offline. It never interrupts an Athan.
+  - Each reminder fires once; a reload does not repeat it. Tap **×** to close the screen early.
+  - On Fridays the Jumu'ah reminders replace the Dhuhr one.
+  - Defaults: on for the five Iqamahs and every Jumu'ah, off for Sunrise. Change them with the bells or under **Athan settings → Iqamah reminders**, which also has a 10-second **Test reminder** button.
 - **Monthly timetable** for any month, read from the same schedule.
 - **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume and a test button. While an Athan plays, a red **Stop Athan** button appears next to the other buttons. The recording is downloaded once and cached, so it plays even when the internet is down.
 - **Optional title** at the top, set in **Athan settings → Display** or with `?title=`. There is none by default.
@@ -150,7 +160,7 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
 - **Background refresh:** times refresh every ~45 minutes. They also refresh when the masjid's date changes at midnight, when the tab becomes visible, when the network returns and after the device wakes. The monthly view refreshes too.
 - **Outages:** if Masjidal is unreachable, the last valid schedule stays in use and the page retries after 1, 2, 5 and 10 minutes. New data replaces saved data only after it passes validation.
 - **Settings:** volume, switches, masjid choice and title survive refreshes and restarts. They are stored per browser.
-- **Watchdog reload:** the page reloads itself at **1:15 AM and 10:00 AM** masjid time (`WATCHDOG_TIMES` in `js/config.js`), which clears slow memory growth on screens that run for weeks.
+- **Watchdog reload:** the page reloads itself at **1:15 AM, 10:00 AM and 30 minutes before Fajr** masjid time (`WATCHDOG_TIMES` and `WATCHDOG_BEFORE_FAJR_MINUTES` in `js/config.js`). This clears slow memory growth on screens that run for weeks, and the pre-Fajr reload starts each day freshly loaded.
   - These times never fall near a prayer, and 1:15 AM stays clear of the usual 2 AM daylight-saving switch.
   - It is skipped while an Athan plays, within 15 minutes of any Adhan or Iqamah, and when the browser needed a tap for sound (a reload would leave the Athan muted until someone taps again).
   - It runs only if the page was already open before the slot time; a page opened after it is already fresh. Each slot runs once a day.

@@ -40,5 +40,8 @@
   // Watchdog: full page reload at these masjid-local times (24 h "HH:MM"). Pick times that
   // can never be near a prayer anywhere you use it (1:15 AM avoids the 2 AM DST switch).
   // Users can turn it off under Athan settings.
-  WATCHDOG_TIMES: ['01:15', '10:00']
+  WATCHDOG_TIMES: ['01:15', '10:00'],
+  // ...and one more reload this many minutes before each day's Fajr Adhan, so the page
+  // starts the day freshly loaded (0 = off).
+  WATCHDOG_BEFORE_FAJR_MINUTES: 30
 });

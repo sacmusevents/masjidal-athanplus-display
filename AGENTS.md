@@ -43,17 +43,25 @@ How to get the values:
 If the masjid **does not** use Masjidal, this project will not work without a new data adapter (see §6). Say so
 plainly. Do not invent times and do not switch to calculated times without telling the user.
 
+### Iqamah reminders (cues)
+
+`dayCues()` in `app.js` builds reminders from the masjid's own Iqamah, Sunrise and Jumu'ah times (Friday: Jumu'ah replaces Dhuhr).
+`cueTick()` runs every second from the clock: last 60 s shows the full-screen `#cue` countdown, at zero it calls
+`AthanEngine.chime()` (an in-memory WAV on the same unlocked `<audio>` element; it never interrupts an Athan) and shows the
+message for 60 s. Each reminder is recorded in localStorage (`athan.cues.v1`) so it fires once, and it is skipped if the
+moment passed more than a minute ago (device asleep). Per-reminder switches live in `settings.cue`.
+
 ## 3. Hard rules for code changes
 
 - **Never calculate prayer times.** All times must come from the masjid's published schedule. Accuracy matters more than anything else in this project.
 - **No build step, no npm dependencies, no frameworks.** Use classic `<script>` tags in the order shown in `index.html`. Keep ES5-compatible syntax (`var`, `function`, no arrow functions, no `class`, no modules, no optional chaining), because older smart-TV browsers run this page.
 - **No secrets in the frontend.** The Masjidal API is public and needs no key. If that ever changes, put the key only in a GitHub Actions secret used by `scripts/fetch-schedule.js`, and have the page read `data/schedule.json`.
-- **The only self-reload is the watchdog** (`watchdog()` in `app.js`, times in `CFG.WATCHDOG_TIMES`). Keep its guards: never while an Athan plays, never within 15 minutes of an Adhan or Iqamah, never when the page was opened after the slot began (stops reload loops), once per slot per day, and never when the browser needed a tap for sound. It has three triggers (the clock tick, a separate 60 s interval, and a timer aimed at slot + 2 min) that all call `watchdog()`, so keep every trigger going through it. All other data refreshes happen in the background via `AthanData.refresh()`.
+- **The only self-reload is the watchdog** (`watchdog()` in `app.js`, times in `CFG.WATCHDOG_TIMES`). Keep its guards: never while an Athan plays, never within 15 minutes of an Adhan or Iqamah, never when the page was opened after the slot began (stops reload loops), once per slot per day, and never when the browser needed a tap for sound. Slots are `CFG.WATCHDOG_TIMES` plus `CFG.WATCHDOG_BEFORE_FAJR_MINUTES` before each day's Fajr Adhan (`watchdogSlots()`); enabled iqamah reminders within 15 minutes also block it. It has three triggers (the clock tick, a separate 60 s interval, and a timer aimed at slot + 2 min) that all call `watchdog()`, so keep every trigger going through it. All other data refreshes happen in the background via `AthanData.refresh()`.
 - **The audio engine is independent of data refresh.** Do not recreate the `<audio>` element. Do not reset the unlocked state. Do not clear the fired-set when data changes. New data only calls `AthanEngine.setEvents()`.
 - **Each Athan plays at most once.** This is guaranteed by the fired-set in localStorage, keyed `YYYY-MM-DD|prayer`. Keep it.
 - **Never disable playback silently.** Failures must surface as a visible banner.
 - **Time math uses the masjid's time zone** (`CFG.TIMEZONE`) via `core.js` helpers, not the device's zone.
-- After changing any file in the app shell, bump `CACHE` in `sw.js` (for example `athan-shell-v4` → `v5`) so service-worker clients update.
+- After changing any file in the app shell, bump `CACHE` in `sw.js` (for example `athan-shell-v10` → `v11`) **and** the `?v=` number on every script and stylesheet link in `index.html` (for example `?v=10` → `?v=11`), so browsers never mix old and new files after an update or a watchdog reload.
 
 ## 4. Architecture map
 

@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
   <!-- One-time audio permission (browsers block sound until the page is tapped) -->
@@ -26,6 +26,14 @@
       <button id="unlockBtn" class="btn btn-primary btn-xl" type="button" data-unlock autofocus>Enable Athan audio</button>
       <button id="unlockSkip" class="btn btn-ghost" type="button">Continue without audio</button>
     </div>
+  </div>
+
+  <!-- Iqamah reminder: last-minute countdown, then "silence your phones" with a chime -->
+  <div id="cue" class="cue" role="alert" aria-live="assertive" hidden>
+    <button id="cueClose" class="cue-x" type="button" aria-label="Close this reminder" data-unlock>×</button>
+    <div class="cue-label" id="cueLabel"></div>
+    <div class="cue-num" id="cueNum"></div>
+    <div class="cue-msg" id="cueMsg"></div>
   </div>
 
   <header class="top">
@@ -57,7 +65,7 @@
     <section class="today card" aria-labelledby="todayTitle">
       <h2 id="todayTitle" class="sr-only">Today's prayer times</h2>
       <table class="times" id="timesTable">
-        <thead><tr><th scope="col"><span class="sr-only">Prayer</span></th><th scope="col">Adhan</th><th scope="col">Iqamah</th><th scope="col" class="st-col"><span class="sr-only">Athan status</span></th></tr></thead>
+        <thead><tr><th scope="col"><span class="sr-only">Prayer</span></th><th scope="col">Adhan</th><th scope="col" class="bcol"><span class="sr-only">Athan on or off</span></th><th scope="col">Iqamah</th><th scope="col" class="bcol"><span class="sr-only">Iqamah reminder on or off</span></th><th scope="col" class="st-col"><span class="sr-only">Athan status</span></th></tr></thead>
         <tbody id="timesBody"></tbody>
       </table>
       <div class="jumuah" id="jumuahRow"></div>
@@ -101,6 +109,13 @@
     <p class="fine">Recording: <strong id="athanName">Al-Hussaini</strong> <span id="athanState"></span></p>
     <div id="prayerSwitches" class="prayer-switches"></div>
     <div class="btn-row"><button class="btn" id="btnTest" type="button">▶ Test Athan</button></div>
+
+    <h3>Iqamah reminders</h3>
+    <p class="fine">One minute before each selected time, the screen shows a full-screen countdown from 60. At zero it shows
+      “Please silence your phones” and plays a short chime. The bells next to the Iqamah, Sunrise and Jumu'ah times in the table switch these too.
+      On Fridays the Jumu'ah reminders replace the Dhuhr one.</p>
+    <div id="cueSwitches" class="prayer-switches"></div>
+    <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder (10 s)</button></div>
 
     <h3>Display</h3>
     <label class="masjid-form title-form">Title shown at the top (optional, empty = no title)
@@ -165,7 +180,9 @@
         <em>Firefox</em> (site permissions → Autoplay → <em>Allow Audio and Video</em>), or a kiosk browser started with
         <code>--autoplay-policy=no-user-gesture-required</code>. Chrome has no such setting and may ask again after a restart.
         iPhone and iPad always need the tap after a reload.</li>
-      <li><strong>Daily refresh.</strong> The page reloads itself at 1:15 AM and 10:00 AM (masjid time), never near a prayer,
+      <li><strong>Bells.</strong> In the table, the bell next to an Adhan time switches that prayer's Athan. The bell next to an Iqamah,
+        Sunrise or Jumu'ah time switches its reminder: a one-minute full-screen countdown, then “Please silence your phones” and a chime.</li>
+      <li><strong>Daily refresh.</strong> The page reloads itself at 1:15 AM, 10:00 AM and 30 minutes before Fajr (masjid time), never near a prayer,
         to stay healthy over weeks. It skips this when the browser would need a new tap for sound. Turn it off under Athan settings.</li>
       <li><strong>Times come from the selected masjid only.</strong> They are loaded live from that masjid's own Masjidal schedule.
         Nothing is calculated. Times refresh automatically every ~45 minutes, when the date changes, when the tab becomes visible,
@@ -179,12 +196,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js"></script>
-  <script src="js/masjid.js"></script>
-  <script src="js/core.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/audio-store.js"></script>
-  <script src="js/audio-engine.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/config.js?v=10"></script>
+  <script src="js/masjid.js?v=10"></script>
+  <script src="js/core.js?v=10"></script>
+  <script src="js/data.js?v=10"></script>
+  <script src="js/audio-store.js?v=10"></script>
+  <script src="js/audio-engine.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>

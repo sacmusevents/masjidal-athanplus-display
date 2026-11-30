@@ -64,6 +64,31 @@
     return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
   }
 
+  /** a soft two-tone "ding-dong" chime (played twice), synthesised in memory: no file, works offline */
+  function makeChimeWav() {
+    var rate = 22050, secs = 3.2, n = Math.floor(rate * secs), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), i;
+    function str(o, s) { for (var j = 0; j < s.length; j++) v.setUint8(o + j, s.charCodeAt(j)); }
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, n * 2, true);
+    // [start s, frequency Hz]: ding (A5) dong (E5), twice
+    var notes = [[0, 880], [0.55, 659.25], [1.6, 880], [2.15, 659.25]];
+    for (i = 0; i < n; i++) {
+      var t = i / rate, x = 0;
+      for (var k = 0; k < notes.length; k++) {
+        var dt = t - notes[k][0];
+        if (dt < 0) continue;
+        var env = Math.exp(-dt * 3.2) * Math.min(1, dt * 200);   // quick attack, bell-like decay
+        var f = notes[k][1];
+        x += env * (Math.sin(2 * Math.PI * f * dt) + 0.35 * Math.sin(2 * Math.PI * f * 2.01 * dt) + 0.12 * Math.sin(2 * Math.PI * f * 3.02 * dt));
+      }
+      v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x * 0.33)) * 32767, true);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  var chimeUrl = null;
+
   function describe(err) {
     var name = err && err.name;
     if (name === 'NotAllowedError') return 'the browser blocked audio until you tap the page';
@@ -271,6 +296,26 @@
     },
 
     testPlay: function (label) { return play('test', label || 'Test', null); },
+    /** Short chime (iqamah / sunrise reminder) on the same unlocked element.
+        Never interrupts an Athan. Resolves true if it played. */
+    chime: function () {
+      if (playingKey) return Promise.resolve(false);
+      if (!chimeUrl) chimeUrl = makeChimeWav();
+      el.pause();
+      el.src = chimeUrl;
+      el.currentTime = 0;
+      el.volume = Math.max(0, Math.min(1, opts.getSettings().volume));
+      el.muted = false;
+      var p = el.play();
+      if (!p || !p.then) return Promise.resolve(true);
+      return p.then(function () { unlocked = true; return true; }, function (err) {
+        if (err && err.name === 'NotAllowedError') {
+          unlocked = false;
+          status('error', 'Reminder chime could not play: ' + describe(err) + '. Tap “Enable Athan audio”.');
+        }
+        return false;
+      });
+    },
     stop: function () { el.pause(); playingKey = null; status('idle', 'Stopped'); },
     setVolume: function (v) { el.volume = Math.max(0, Math.min(1, v)); },
     athanMode: function () { return athanMode; },

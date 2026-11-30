@@ -123,6 +123,8 @@ small { color: var(--muted); }
 .times tr.is-next td.pn { font-weight: 700; }
 .times tr.is-next td.ad { font-weight: 500; }
 .times .flag { color: var(--soon); }
+.times td.bcol, .times th.bcol { width: 1%; padding-left: 0; padding-right: .2em; }
+.times td.bcol .bell { margin-left: 0; }
 .st-col { width: 1%; text-align: right; }
 .st { font-size: .55em; white-space: nowrap; padding: .2em .6em; border-radius: 99px; background: var(--pill); color: var(--muted); }
 .st:empty { display: none; }
@@ -143,6 +145,8 @@ small { color: var(--muted); }
 .jt small { font-size: .55em; font-weight: 500; margin-left: .15em; color: var(--blue); }
 .jt .jn { display: block; font-size: .55em; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .jumuah.friday .jt { background: var(--blue-soft); }
+.jt { position: relative; }
+.jt .bell { position: absolute; top: .15em; right: .15em; font-size: .5em; margin: 0; }
 #iqamahNote { margin: .7em 1.4em 0; }
 
 /* ---------- actions ---------- */
@@ -207,6 +211,21 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .help code, .panel code { font-size: .85em; background: var(--pill); padding: .1em .4em; border-radius: 6px; word-break: break-all; }
 
 .foot { margin-top: 1em; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5em; color: var(--muted); font-size: .75em; }
+
+/* iqamah reminder: full-screen blue countdown */
+.cue { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; color: #fff; padding: 1em;
+  background: radial-gradient(120% 90% at 50% 10%, #2F6FE4 0%, #0B47A8 45%, #06275E 100%); }
+.cue-label { font-size: 2.2em; font-weight: 600; opacity: .92; letter-spacing: -.01em; }
+.cue-num { font-size: min(38vh, 34vw); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.cue-msg { font-size: 1.6em; opacity: .85; }
+.cue.done .cue-label { font-size: 2.6em; opacity: 1; }
+.cue.done .cue-num { display: none; }
+.cue.done .cue-msg { font-size: min(9vw, 5.5em); font-weight: 800; opacity: 1; line-height: 1.1; margin-top: .3em; max-width: 14em; }
+.cue.done .cue-msg::before { content: "📵"; display: block; font-size: .9em; margin-bottom: .2em; }
+.cue-x { position: absolute; top: .6em; right: .8em; font: inherit; font-size: 2em; line-height: 1; width: 1.6em; height: 1.6em;
+  border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
+.cue-x:hover { background: rgba(255,255,255,.25); }
 
 /* unlock overlay */
 .unlock { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; background: rgba(28, 28, 30, .45); display: flex; align-items: center; justify-content: center; padding: 1em; }

@@ -33,7 +33,9 @@
   function masjidNow() { return C.zonedParts(now(), tz()); }
 
   /* ---------- settings (localStorage; survive reloads and browser restarts) ---------- */
-  var settings = { master: true, enabled: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, volume: 0.8, wakeLock: false, watchdog: true };
+  var settings = { master: true, enabled: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, volume: 0.8, wakeLock: false, watchdog: true,
+    // iqamah reminder (last-minute countdown + chime) per prayer, plus sunrise and each Jumu'ah
+    cue: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: true, jumuah2: true, jumuah3: true } };
   try {
     var saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null');
     if (saved) {
@@ -41,6 +43,7 @@
       if (typeof saved.volume === 'number') settings.volume = saved.volume;
       if (typeof saved.wakeLock === 'boolean') settings.wakeLock = saved.wakeLock;
       if (typeof saved.watchdog === 'boolean') settings.watchdog = saved.watchdog;
+      if (saved.cue) Object.keys(settings.cue).forEach(function (k) { if (typeof saved.cue[k] === 'boolean') settings.cue[k] = saved.cue[k]; });
       if (saved.enabled) C.PRAYERS.forEach(function (p) { if (typeof saved.enabled[p] === 'boolean') settings.enabled[p] = saved.enabled[p]; });
     }
   } catch (e) { /* defaults */ }
@@ -106,10 +109,38 @@
     return out;
   }
   var upcoming = []; // yesterday..+2 days, for countdown & scheduler
+  var cues = [];     // iqamah / sunrise / Jumu'ah reminders, yesterday..tomorrow
+
+  var CUE_LABEL = { fajr: 'Fajr iqamah', sunrise: 'Sunrise', dhuhr: 'Dhuhr iqamah', asr: 'Asr iqamah', maghrib: 'Maghrib iqamah',
+    isha: 'Isha iqamah', jumuah1: 'Jumu\'ah 1', jumuah2: 'Jumu\'ah 2', jumuah3: 'Jumu\'ah 3' };
+  /** reminders for one day; times are the masjid's own (iqamah, sunrise, Jumu'ah) */
+  function dayCues(ymd) {
+    var day = D.getDay(ymd), out = [];
+    if (!day) return out;
+    var fri = C.weekday(ymd) === 5, jt = fri ? jumuahTimes(day) : [];
+    function add(id, hhmm, title, before, msg) {
+      if (!hhmm) return;
+      out.push({ id: id, key: 'cue|' + ymd + '|' + id, at: C.zonedToEpoch(ymd, hhmm, tz()), title: title, before: before, msg: msg });
+    }
+    var SILENT = 'Please silence your phones';
+    add('sunrise', day.adhan.sunrise, 'Sunrise', 'Sunrise in', 'Fajr time has ended');
+    C.PRAYERS.forEach(function (p) {
+      if (p === 'dhuhr' && jt.length) return; // on Friday Jumu'ah replaces the Dhuhr iqamah
+      add(p, day.iqamah[p], LABEL[p] + ' iqamah', LABEL[p] + ' iqamah in', SILENT);
+    });
+    jt.forEach(function (x, i) {
+      var n = jt.length > 1 ? ' ' + (i + 1) : '';
+      add('jumuah' + (i + 1), x, 'Jumu\'ah' + n, 'Jumu\'ah' + n + ' in', SILENT);
+    });
+    return out;
+  }
   function rebuildEvents() {
     var t = D.todayYmd(), list = [];
     for (var k = -1; k <= 2; k++) list = list.concat(dayEvents(C.addDays(t, k)));
     upcoming = list;
+    var cl = [];
+    for (var j = -1; j <= 1; j++) cl = cl.concat(dayCues(C.addDays(t, j)));
+    cues = cl.sort(function (a, b) { return a.at - b.at; });
     E.setEvents(list.map(function (e) { return { key: e.key, prayer: e.prayer, label: e.label, at: e.at }; }));
   }
 
@@ -151,20 +182,19 @@
       tr.id = 'row-' + k;
       tr.appendChild(el('td', 'pn', LABEL[k]));
       tr.appendChild(timeCell('td', 'ad', day ? day.adhan[k] : null));
+      var ab = el('td', 'bcol');
+      ab.appendChild(k === 'sunrise' ? mkBell('cue', 'sunrise') : mkBell('adhan', k));
+      tr.appendChild(ab);
       var iq = timeCell('td', 'iq', k === 'sunrise' ? '' : (day ? day.iqamah[k] : null));
       if (day && k !== 'sunrise' && k !== 'fajr' && day.iqamah[k] && day.adhan[k] && day.iqamah[k] < day.adhan[k]) {
         iq.appendChild(el('span', 'flag', ' *')); flagged = true;
       }
       tr.appendChild(iq);
+      var ib = el('td', 'bcol');
+      if (k !== 'sunrise') ib.appendChild(mkBell('cue', k));
+      tr.appendChild(ib);
       var st = el('td', 'st-col');
-      if (k !== 'sunrise') {
-        st.appendChild(el('span', 'st', ''));
-        var bell = el('button', 'bell');
-        bell.type = 'button';
-        bell.setAttribute('data-prayer', k);
-        bell.addEventListener('click', function () { toggleBell(k); });
-        st.appendChild(bell);
-      }
+      if (k !== 'sunrise') st.appendChild(el('span', 'st', ''));
       tr.appendChild(st);
       body.appendChild(tr);
     });
@@ -183,6 +213,7 @@
       jt.forEach(function (x, i) {
         var pill = timeCell('div', 'jt', x);
         pill.appendChild(el('span', 'jn', 'Jumu\'ah' + (jt.length > 1 ? ' ' + (i + 1) : '')));
+        if (i < 3) pill.appendChild(mkBell('cue', 'jumuah' + (i + 1)));
         pills.appendChild(pill);
       });
       jr.appendChild(pills);
@@ -209,15 +240,40 @@
       } else { span.title = ''; }
       span.textContent = txt;
       span.className = cls;
-      // the bell is the per-prayer Athan switch: tap to turn it on or off
-      var bell = row.querySelector('.bell'), on = settings.master && settings.enabled[p];
-      bell.innerHTML = on ? BELL_ON : BELL_OFF;
-      bell.className = 'bell' + (on ? ' on' : '');
-      bell.setAttribute('aria-pressed', String(on));
-      bell.title = !settings.master ? 'Automatic Athan is off (tap to open Athan settings)' :
-        LABEL[p] + ' Athan ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
-      bell.setAttribute('aria-label', bell.title);
     });
+    renderBells();
+  }
+
+  /* Bells are switches. Next to an Adhan time: that prayer's Athan. Next to an Iqamah,
+     Sunrise or Jumu'ah time: the last-minute countdown + chime reminder for it. */
+  function mkBell(kind, id) {
+    var b = el('button', 'bell');
+    b.type = 'button';
+    b.setAttribute('data-kind', kind);
+    b.setAttribute('data-id', id);
+    b.addEventListener('click', function () { if (kind === 'adhan') toggleBell(id); else toggleCue(id); });
+    return b;
+  }
+  function renderBells() {
+    var bells = document.querySelectorAll('.bell[data-kind]');
+    for (var i = 0; i < bells.length; i++) {
+      var b = bells[i], id = b.getAttribute('data-id'), adhan = b.getAttribute('data-kind') === 'adhan';
+      var on = adhan ? settings.master && settings.enabled[id] : !!settings.cue[id];
+      b.innerHTML = on ? BELL_ON : BELL_OFF;
+      b.className = 'bell' + (on ? ' on' : '');
+      b.setAttribute('aria-pressed', String(on));
+      if (adhan) b.title = !settings.master ? 'Automatic Athan is off (tap to open Athan settings)' :
+        LABEL[id] + ' Athan ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
+      else b.title = CUE_LABEL[id] + ' reminder (1-minute countdown and chime) ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
+      b.setAttribute('aria-label', b.title);
+    }
+  }
+  function toggleCue(id) {
+    settings.cue[id] = !settings.cue[id];
+    saveSettings();
+    var sw = $('sw-cue-' + id); if (sw) sw.checked = settings.cue[id];
+    renderBells();
+    log(CUE_LABEL[id] + ' reminder ' + (settings.cue[id] ? 'enabled' : 'disabled'));
   }
 
   var BELL_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z" fill="currentColor"/></svg>';
@@ -319,11 +375,56 @@
     else $('nextSub').innerHTML = cur ? cur.label + ' iqamah in ' + fmtDur(cur.iqamahAt - n, true) : '';
 
     $('btnStopNow').hidden = !E.isPlaying();
+    cueTick(n);
 
     if (p.mi !== lastMinute) {
       lastMinute = p.mi; renderStatuses(); renderDataStatus(); watchdog(n, p);
       if (settings.wakeLock && !wakeLock && !document.hidden) applyWakeLock(); // re-acquire if the OS released it
     }
+  }
+
+  /* ---------- iqamah reminder: last-minute full-screen countdown, then a chime ----------
+     Each reminder fires once (recorded in localStorage, so a reload never repeats it).
+     If the device was asleep and the moment passed more than a minute ago, it is skipped. */
+  var LS_CUES = 'athan.cues.v1' + (offset ? '.test' : ''), cueDone = {}, cueHidden = {}, testCue = null;
+  try { cueDone = JSON.parse(localStorage.getItem(LS_CUES) || '{}') || {}; } catch (e) { cueDone = {}; }
+  function saveCues() {
+    var cut = Date.now() - 3 * 86400000;
+    Object.keys(cueDone).forEach(function (k) { if (cueDone[k] < cut) delete cueDone[k]; });
+    try { localStorage.setItem(LS_CUES, JSON.stringify(cueDone)); } catch (e) { /* memory only */ }
+  }
+  function cueTick(n) {
+    var list = testCue ? [testCue] : cues, show = null;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!c.test && !settings.cue[c.id]) continue;
+      var d = c.at - n;
+      if (d > 60000) continue;
+      if (d > 0) { if (!show) show = { c: c, phase: 'count', secs: Math.ceil(d / 1000) }; continue; }
+      if (!cueDone[c.key]) {
+        cueDone[c.key] = Date.now();
+        if (!c.test) saveCues();
+        if (-d < 60000) {
+          try { if (E.chime) E.chime(); } catch (e) { /* the visual reminder still shows */ }
+          if (!c.test) log(c.title + ' reminder' + (c.msg ? ': ' + c.msg : ''));
+        }
+      }
+      if (-d < 60000 && !show) show = { c: c, phase: 'done' };   // message stays up for one minute
+    }
+    if (testCue && n - testCue.at > 60000) testCue = null;
+    var box = $('cue');
+    if (!show || cueHidden[show.c.key]) { if (!box.hidden) box.hidden = true; return; }
+    box.hidden = false;
+    box.className = 'cue ' + show.phase;
+    box.setAttribute('data-key', show.c.key);
+    $('cueLabel').textContent = show.phase === 'count' ? show.c.before : show.c.title;
+    $('cueNum').textContent = show.phase === 'count' ? String(show.secs) : '';
+    $('cueMsg').textContent = show.phase === 'count' ? 'seconds' : show.c.msg;
+  }
+  function testReminder() {
+    testCue = { test: true, id: 'test', key: 'cue|test|' + Date.now(), at: now() + 10000,
+      title: 'Test iqamah', before: 'Test iqamah in', msg: 'Please silence your phones' };
+    renderClock();
   }
 
   /* ---------- watchdog: a full page reload twice a day at fixed, prayer-free times ----------
@@ -334,27 +435,37 @@
      needed a tap to allow audio (a reload would silently leave the Athan muted until someone taps). */
   var bootAt = now(), autoplayOk = false; // masjid clock (honours ?now= in test mode)
   var LS_WATCHDOG = 'athan.watchdog.v1' + (offset ? '.test' : '');
+  /** reload slots for a date: fixed times plus N minutes before that day's Fajr Adhan */
+  function watchdogSlots(ymd) {
+    var out = [];
+    (CFG.WATCHDOG_TIMES || []).forEach(function (t) { out.push({ id: t, label: C.to12h(t), at: C.zonedToEpoch(ymd, t, tz()) }); });
+    var before = CFG.WATCHDOG_BEFORE_FAJR_MINUTES, day = D.getDay(ymd);
+    if (before && day && day.adhan.fajr) {
+      out.push({ id: 'fajr-' + before, label: before + ' min before Fajr', at: C.zonedToEpoch(ymd, day.adhan.fajr, tz()) - before * 60000 });
+    }
+    return out;
+  }
   function watchdog(n, p, via) {
-    if (!settings.watchdog || !CFG.WATCHDOG_TIMES) return;
+    if (!settings.watchdog) return;
     if (!n) { n = now(); p = C.zonedParts(n, tz()); }
-    var mins = p.h * 60 + p.mi, slot = null;
-    CFG.WATCHDOG_TIMES.forEach(function (t) {
-      var a = t.split(':'), s = +a[0] * 60 + +a[1];
-      if (mins >= s && mins < s + 20) slot = t;
-    });
+    var slot = null;
+    watchdogSlots(p.ymd).forEach(function (s) { if (n >= s.at && n < s.at + 20 * 60000) slot = s; });
     if (!slot) return;
-    var key = p.ymd + '|' + slot, done = '';
+    var key = p.ymd + '|' + slot.id, done = '';
     try { done = localStorage.getItem(LS_WATCHDOG) || ''; } catch (e) { return; }
-    if (done === key || bootAt >= C.zonedToEpoch(p.ymd, slot, tz())) return;
+    if (done === key || bootAt >= slot.at) return;
     var reason = '';
     if (E.isPlaying()) reason = 'Athan is playing';
     for (var i = 0; i < upcoming.length && !reason; i++) {
       var e = upcoming[i];
       if (Math.abs(e.at - n) < 15 * 60000 || (e.iqamahAt && Math.abs(e.iqamahAt - n) < 15 * 60000)) reason = e.label + ' is within 15 minutes';
     }
+    for (var j = 0; j < cues.length && !reason; j++) {
+      if (settings.cue[cues[j].id] && Math.abs(cues[j].at - n) < 15 * 60000) reason = cues[j].title + ' reminder is within 15 minutes';
+    }
     if (!reason && settings.master && E.isUnlocked() && !autoplayOk) reason = 'this browser needs a tap to allow audio after a reload';
     try { localStorage.setItem(LS_WATCHDOG, key); } catch (e) { return; }
-    var what = 'Scheduled ' + C.to12h(slot) + ' page refresh' + (via ? ' (' + via + ')' : '');
+    var what = 'Scheduled page refresh (' + slot.label + ')' + (via ? ' (' + via + ')' : '');
     if (reason) { note(what + ' skipped: ' + reason); return; }
     note(what);
     doReload();
@@ -380,8 +491,8 @@
     (function arm() {
       var n = now(), p = C.zonedParts(n, tz()), best = 0;
       for (var d = 0; d <= 1; d++) {
-        (CFG.WATCHDOG_TIMES || []).forEach(function (t) {
-          var at = C.zonedToEpoch(C.addDays(p.ymd, d), t, tz()) + 2 * 60000;
+        watchdogSlots(C.addDays(p.ymd, d)).forEach(function (s) {
+          var at = s.at + 2 * 60000;
           if (at > n && (!best || at < best)) best = at;
         });
       }
@@ -495,6 +606,25 @@
       });
       row.appendChild(sw);
       box.appendChild(row);
+    });
+    var cbox = $('cueSwitches');
+    Object.keys(CUE_LABEL).forEach(function (k) {
+      var row = el('label', 'switch-row');
+      row.appendChild(el('strong', '', CUE_LABEL[k]));
+      var sw = document.createElement('input');
+      sw.type = 'checkbox'; sw.className = 'switch'; sw.checked = settings.cue[k]; sw.id = 'sw-cue-' + k;
+      sw.setAttribute('aria-label', CUE_LABEL[k] + ' reminder');
+      sw.addEventListener('change', function () {
+        settings.cue[k] = sw.checked; saveSettings(); renderBells();
+        log(CUE_LABEL[k] + ' reminder ' + (sw.checked ? 'enabled' : 'disabled'));
+      });
+      row.appendChild(sw);
+      cbox.appendChild(row);
+    });
+    $('btnTestCue').setAttribute('data-unlock', '');
+    $('btnTestCue').addEventListener('click', function () { if (!E.isUnlocked()) doUnlock(); testReminder(); });
+    $('cueClose').addEventListener('click', function () {
+      var k = $('cue').getAttribute('data-key'); if (k) cueHidden[k] = true; $('cue').hidden = true;
     });
     $('athanName').textContent = CFG.ATHAN_NAME;
     $('btnTest').setAttribute('data-unlock', '');
@@ -618,7 +748,8 @@
     if (!('wakeLock' in navigator)) $('wakeInfo').textContent = 'Not supported by this browser: disable sleep in the device settings instead';
     ws.addEventListener('change', function () { settings.wakeLock = ws.checked; saveSettings(); applyWakeLock(); });
     var wd = $('watchdogSwitch'); wd.checked = settings.watchdog;
-    $('watchdogInfo').textContent = 'Reloads the page at ' + CFG.WATCHDOG_TIMES.map(function (t) { return C.to12h(t); }).join(' and ') + ' (masjid time), never near a prayer';
+    $('watchdogInfo').textContent = 'Reloads the page at ' + CFG.WATCHDOG_TIMES.map(function (t) { return C.to12h(t); }).join(', ') +
+      (CFG.WATCHDOG_BEFORE_FAJR_MINUTES ? ' and ' + CFG.WATCHDOG_BEFORE_FAJR_MINUTES + ' minutes before Fajr' : '') + ' (masjid time), never near a prayer';
     wd.addEventListener('change', function () { settings.watchdog = wd.checked; saveSettings(); log('Daily page refresh ' + (wd.checked ? 'ON' : 'OFF')); });
     $('btnStop').addEventListener('click', function () { E.stop(); });
     $('btnStopNow').addEventListener('click', function () { E.stop(); $('btnStopNow').hidden = true; log('Athan stopped'); });
