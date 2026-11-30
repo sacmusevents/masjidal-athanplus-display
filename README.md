@@ -23,6 +23,10 @@ masjid TV display, mosque prayer-time screen, digital signage, GitHub Pages.
 |---|
 | ![Full-screen blue countdown before the Iqamah](docs/screenshot-iqamah.png) |
 
+| Screen care: dhikr over moving colours |
+|---|
+| ![Full-screen dhikr display with a moving blue-teal gradient](docs/screenshot-dhikr.png) |
+
 ---
 
 ## Use it right now (no install)
@@ -80,14 +84,20 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
   - each prayer's Athan result: played, missed or failed
   - Jumu'ah times
   - the Hijri date
-- **Iqamah reminder:** before each selected Iqamah (and optionally Sunrise and each Jumu'ah), the whole screen turns into a blue countdown. It lasts 1 minute by default; **Athan settings → Iqamah reminders → Countdown length** sets 1–30 minutes (a longer one suits a home). Longer countdowns read like *14m 59s*, the last minute counts down in seconds. The countdown runs for its full length even when that starts before the Adhan (for example a 15-minute countdown to a Maghrib Iqamah that is 10 minutes after its Adhan); the Athan still plays at its time.
+- **Iqamah reminder:** before each selected Iqamah (and optionally Sunrise and each Jumu'ah), the whole screen turns into a blue countdown. It lasts 1 minute by default; **Athan settings → Iqamah reminders → Countdown length** sets one length for all (1–30 minutes; a longer one suits a home), or **Custom for each prayer…** opens a minutes box per reminder (1–120, e.g. Fajr 20, Maghrib 13). Longer countdowns read like *14m 59s*, the last minute counts down in seconds. The countdown runs for its full length even when that starts before the Adhan (for example a 15-minute countdown to a Maghrib Iqamah that is 10 minutes after its Adhan); the Athan still plays at its time.
   - A quiet line at the top shows the title (if set), the time, the prayer with its Adhan and Iqamah times, and the date. At zero it shows **“Please silence your phones”** (or “Fajr time has ended” at Sunrise) for a minute and plays a short chime.
   - The chime is generated in the browser, so it needs no file and works offline. It never interrupts an Athan.
   - Each reminder fires once; a reload does not repeat it. Tap **×** to close the screen early.
   - On Fridays the Jumu'ah reminders replace the Dhuhr one.
-  - Defaults: on for the five Iqamahs and every Jumu'ah, off for Sunrise. Change them with the bells or under **Athan settings → Iqamah reminders**, which also has a 10-second **Test reminder** button.
+  - Defaults: on for the five Iqamahs, off for Sunrise and every Jumu'ah. Change them with the bells or under **Athan settings → Iqamah reminders**, which also has a 10-second **Test reminder** button.
+- **Screen care (burn-in protection):** a full-screen display of dhikr (Subhan Allah, Alhamdulillah, La ilaha illa Allah, Allahu Akbar, La hawla wa la quwwata illa billah), one phrase at a time with a soft fade, in Arabic and transliteration, over slowly moving theme colours.
+  - Shown every 30 minutes for 3 minutes between prayers (aligned to the clock: :00 and :30), and all night from 1 hour after Isha's Iqamah until 30 minutes before Fajr.
+  - Never shown from 15 minutes before an Adhan until 10 minutes after its Iqamah (Jumu'ah too), never over an Athan or a reminder countdown.
+  - Each phrase lands in a slightly different spot and the colours never stop moving, so no pixel holds the same image.
+  - Tap it (or press a key) to see the times again for 30 minutes. A dim line at the bottom shows the title, the time and the next prayer.
+  - **Athan settings → Screen care:** on/off, all night on/off, every 15/30/60 minutes for 1/3/5 minutes, and a 30-second preview. Defaults and quiet windows are in `js/config.js` (`DHIKR_*`).
 - **Monthly timetable** for any month, read from the same schedule.
-- **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume and a test button. While an Athan plays, a red **Stop Athan** button appears next to the other buttons. The recording is downloaded once and cached, so it plays even when the internet is down.
+- **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume and a test button. While an Athan plays, a big, wide red **Stop Athan** button floats at the top of the screen (above everything, including the dhikr and countdown screens), so anyone passing by can stop it with one tap. The recording is downloaded once and cached, so it plays even when the internet is down.
 - **Optional title** at the top, set in **Athan settings → Display** or with `?title=`. There is none by default.
 - **Full screen** shows only the display: the help text and footer are hidden and the cards fill the screen. This also applies to the browser's own full screen (F11, View → Enter Full Screen, kiosk mode).
   - It survives reloads, including the watchdog's. Browsers only allow full screen after a tap or key press, so after a reload the full-screen layout returns at once, and the first tap or key press anywhere (a TV remote's OK works) restores true full screen. Esc cancels it.

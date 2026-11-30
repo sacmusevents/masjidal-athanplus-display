@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
   <!-- Iqamah reminder: last-minute countdown, then "silence your phones" with a chime -->
@@ -22,6 +22,18 @@
     <div class="cue-label" id="cueLabel"></div>
     <div class="cue-num" id="cueNum"></div>
     <div class="cue-msg" id="cueMsg"></div>
+  </div>
+
+  <!-- While an Athan plays: a big, wide floating Stop button at the top, above everything -->
+  <button class="stop-float" id="btnStopNow" type="button" hidden aria-label="Stop the Athan">
+    <span class="stop-ico" aria-hidden="true"></span><span>Stop Athan</span>
+  </button>
+
+  <!-- Screen care: dhikr over slowly moving colours (prevents burn-in). Tap to close. -->
+  <div id="dhikr" class="dhikr" hidden role="dialog" aria-label="Dhikr (tap to return to the prayer times)">
+    <div class="dhikr-bg"></div>
+    <div class="dhikr-stage" id="dhikrStage"></div>
+    <div class="dhikr-foot" id="dhikrFoot"></div>
   </div>
 
   <header class="top">
@@ -62,7 +74,6 @@
   </main>
 
   <nav class="actions" aria-label="Page actions">
-    <button class="btn btn-stop" id="btnStopNow" type="button" hidden>■ Stop Athan</button>
     <button class="btn" id="btnMonthly" type="button" aria-expanded="false" aria-controls="monthly">Monthly timetable</button>
     <button class="btn" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Athan settings</button>
     <button class="btn" id="btnRefresh" type="button">Refresh times</button>
@@ -112,14 +123,29 @@
       “Please silence your phones” and plays a short chime. The bells next to the Iqamah, Sunrise and Jumu'ah times in the table switch these too.
       On Fridays the Jumu'ah reminders replace the Dhuhr one.</p>
     <div id="cueSwitches" class="prayer-switches"></div>
-    <label class="range-row cue-len"><span><strong>Countdown length</strong><br><small>1 minute suits a masjid; at home a longer countdown (e.g. 15 minutes) works well. It runs for the full length, even if that starts before the Adhan (the Athan still plays on time).</small></span>
+    <label class="range-row cue-len"><span><strong>Countdown length</strong><br><small>One length for all, or “Custom for each prayer” to set minutes per prayer (e.g. 20, 18, 13). 1 minute suits a masjid; at home a longer countdown works well. It runs for the full length, even if that starts before the Adhan (the Athan still plays on time).</small></span>
       <select id="cueMinutes">
         <option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option>
         <option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
         <option value="20">20 minutes</option><option value="30">30 minutes</option>
+        <option value="custom">Custom for each prayer…</option>
       </select>
     </label>
+    <div id="cueEach" class="prayer-switches" hidden></div>
     <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder (10 s)</button></div>
+
+    <h3>Screen care</h3>
+    <p class="fine">To protect the screen from burn-in, a full-screen dhikr display with slowly changing colours appears
+      between prayers, and all night from an hour after Isha until 30 minutes before Fajr. It never appears from 15 minutes
+      before an Adhan until 10 minutes after its Iqamah, and never over an Athan or a reminder. Tap it to go back to the times for 30 minutes.</p>
+    <div class="settings-grid">
+      <label class="switch-row"><span><strong>Dhikr screen between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
+      <label class="switch-row"><span><strong>All night</strong><br><small>After Isha until before Fajr</small></span><input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
+      <label class="switch-row"><span><strong>Show it</strong></span>
+        <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select>
+        min for <select id="dhikrFor"><option value="1">1</option><option value="3">3</option><option value="5">5</option></select> min</span></label>
+    </div>
+    <div class="btn-row" style="margin-top:.7em"><button class="btn" id="btnDhikrPreview" type="button">▶ Preview (30 s)</button></div>
 
     <h3>Display</h3>
     <label class="masjid-form title-form">Title shown at the top (optional, empty = no title)
@@ -199,12 +225,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=14"></script>
-  <script src="js/masjid.js?v=14"></script>
-  <script src="js/core.js?v=14"></script>
-  <script src="js/data.js?v=14"></script>
-  <script src="js/audio-store.js?v=14"></script>
-  <script src="js/audio-engine.js?v=14"></script>
-  <script src="js/app.js?v=14"></script>
+  <script src="js/config.js?v=16"></script>
+  <script src="js/masjid.js?v=16"></script>
+  <script src="js/core.js?v=16"></script>
+  <script src="js/data.js?v=16"></script>
+  <script src="js/audio-store.js?v=16"></script>
+  <script src="js/audio-engine.js?v=16"></script>
+  <script src="js/app.js?v=16"></script>
 </body>
 </html>

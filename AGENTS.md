@@ -46,10 +46,18 @@ plainly. Do not invent times and do not switch to calculated times without telli
 ### Iqamah reminders (cues)
 
 `dayCues()` in `app.js` builds reminders from the masjid's own Iqamah, Sunrise and Jumu'ah times (Friday: Jumu'ah replaces Dhuhr).
-`cueTick()` runs every second from the clock: the last `settings.cueMinutes` (default 1; it may start before the Adhan) shows the full-screen `#cue` countdown, at zero it calls
+`cueTick()` runs every second from the clock: the last `cueLen(id)` minutes (`settings.cueMinutes` for all, or `settings.cueEach[id]` when `settings.cueMode === 'custom'`; default 1; it may start before the Adhan) shows the full-screen `#cue` countdown, at zero it calls
 `AthanEngine.chime()` (an in-memory WAV on the same unlocked `<audio>` element; it never interrupts an Athan) and shows the
 message for 60 s. Each reminder is recorded in localStorage (`athan.cues.v1`) so it fires once, and it is skipped if the
 moment passed more than a minute ago (device asleep). Per-reminder switches live in `settings.cue`.
+
+### Screen care (dhikr display)
+
+`dhikrTick(n, p)` runs every second from the clock. `dhikrShouldShow()` decides: never while an Athan plays or the
+reminder `#cue` is visible; never inside `dhikrQuiet()` (Adhan − 15 min … max(Adhan, Iqamah) + 10 min, and around
+each Jumu'ah); otherwise all night (`dhikrNight()`: Isha Iqamah + 60 min … next Fajr − 30 min) or on clock-aligned slots
+(`minutes % settings.dhikrEvery < settings.dhikrFor`). Phrases advance on `animationend`, with a 10 s clock backup.
+Arabic is written without full vowel marks on purpose: many system fonts misplace them around the Allah ligature.
 
 ## 3. Hard rules for code changes
 
