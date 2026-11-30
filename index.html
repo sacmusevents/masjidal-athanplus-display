@@ -19,9 +19,10 @@
   <div id="unlock" class="unlock" role="dialog" aria-modal="true" aria-labelledby="unlockTitle" hidden>
     <div class="unlock-card">
       <h2 id="unlockTitle">Enable Athan audio</h2>
-      <p>Your browser needs one tap before it can play the Athan automatically.
-         After this, schedule refreshes keep audio enabled. Reloading the page or restarting the browser asks again
-         unless your browser is set to allow autoplay for this site (see <a href="#help">Important</a>).</p>
+      <p>This browser blocked automatic sound, so the page cannot play the Athan by itself yet.
+         Tap the button once to allow it for this visit.</p>
+      <p>To avoid this tap after every restart, use a browser that lets this site play sound on its own
+         (Brave works out of the box; Edge, Safari and Firefox can be set to allow it). See <a href="#help">Important</a>.</p>
       <button id="unlockBtn" class="btn btn-primary btn-xl" type="button" data-unlock autofocus>Enable Athan audio</button>
       <button id="unlockSkip" class="btn btn-ghost" type="button">Continue without audio</button>
     </div>
@@ -65,6 +66,7 @@
   </main>
 
   <nav class="actions" aria-label="Page actions">
+    <button class="btn btn-stop" id="btnStopNow" type="button" hidden>■ Stop Athan</button>
     <button class="btn" id="btnMonthly" type="button" aria-expanded="false" aria-controls="monthly">Monthly timetable</button>
     <button class="btn" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Athan settings</button>
     <button class="btn" id="btnRefresh" type="button">Refresh times</button>
@@ -85,6 +87,10 @@
       <label class="switch-row">
         <span><strong>Keep screen awake</strong><br><small id="wakeInfo">Uses the Screen Wake Lock API where supported</small></span>
         <input type="checkbox" id="wakeSwitch" class="switch">
+      </label>
+      <label class="switch-row">
+        <span><strong>Daily page refresh</strong><br><small id="watchdogInfo"></small></span>
+        <input type="checkbox" id="watchdogSwitch" class="switch">
       </label>
       <div class="btn-row">
         <button class="btn" id="btnStop" type="button">Stop Athan</button>
@@ -115,7 +121,7 @@
         <button class="btn" type="button" id="mReset">Reset to default</button>
       </div>
       <p class="fine" id="mMsg" role="status"></p>
-      <p class="fine">Link for the current masjid: <a id="mLink" href="#"></a></p>
+      <p class="fine">Link with your current choices (the address bar also updates, so you can bookmark it): <a id="mLink" href="#"></a></p>
     </form>
 
     <h3>Activity log</h3>
@@ -149,12 +155,18 @@
       <li><strong>Keep the tab in the foreground.</strong> Browsers slow down or freeze background tabs. Phones (especially iPhone/iPad)
         suspend pages when the screen locks. An Athan that comes due during sleep is played on wake-up if it is at most
         <span id="lateMin">5</span> minutes late, and otherwise is shown as <em>missed</em>. It is never played twice.</li>
-      <li><strong>One tap enables audio.</strong> Browsers forbid sound until you interact with the page. Tap
-        <em>Enable Athan audio</em> once after the page opens. Prayer-time refreshes never undo this, and this page never reloads itself.
-        To skip the tap after a restart, allow autoplay for this site where the browser offers it:
-        Firefox (site permissions → Autoplay → <em>Allow Audio and Video</em>), Safari on Mac
-        (Settings for this website → Auto-Play → <em>Allow All Auto-Play</em>), or Chrome/Chromium kiosk setups started with
-        <code>--autoplay-policy=no-user-gesture-required</code>. iPhone and iPad always need the tap after a reload.</li>
+      <li><strong>Sound needs the browser's permission.</strong> Browsers block sound until a site is allowed to play it.
+        The page checks this when it opens: if sound is allowed, it plays the Athan with no tap at all. If not, it asks for one tap,
+        and that tap only counts until the page is reloaded or the browser restarts. To skip the tap for good, use a browser
+        that lets this site play sound by itself:
+        <em>Brave</em> (allowed by default; check <code>brave://settings/content/autoplay</code>),
+        <em>Microsoft Edge</em> (Site permissions → Media autoplay → <em>Allow</em>),
+        <em>Safari on Mac</em> (Settings for this website → Auto-Play → <em>Allow All Auto-Play</em>),
+        <em>Firefox</em> (site permissions → Autoplay → <em>Allow Audio and Video</em>), or a kiosk browser started with
+        <code>--autoplay-policy=no-user-gesture-required</code>. Chrome has no such setting and may ask again after a restart.
+        iPhone and iPad always need the tap after a reload.</li>
+      <li><strong>Daily refresh.</strong> The page reloads itself at 1:15 AM and 10:00 AM (masjid time), never near a prayer,
+        to stay healthy over weeks. It skips this when the browser would need a new tap for sound. Turn it off under Athan settings.</li>
       <li><strong>Times come from the selected masjid only.</strong> They are loaded live from that masjid's own Masjidal schedule.
         Nothing is calculated. Times refresh automatically every ~45 minutes, when the date changes, when the tab becomes visible,
         and when the connection returns. If the internet drops, the last valid schedule stays in use, and it is retried automatically.</li>

@@ -33,13 +33,14 @@
   function masjidNow() { return C.zonedParts(now(), tz()); }
 
   /* ---------- settings (localStorage; survive reloads and browser restarts) ---------- */
-  var settings = { master: true, enabled: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, volume: 0.8, wakeLock: false };
+  var settings = { master: true, enabled: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, volume: 0.8, wakeLock: false, watchdog: true };
   try {
     var saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null');
     if (saved) {
       if (typeof saved.master === 'boolean') settings.master = saved.master;
       if (typeof saved.volume === 'number') settings.volume = saved.volume;
       if (typeof saved.wakeLock === 'boolean') settings.wakeLock = saved.wakeLock;
+      if (typeof saved.watchdog === 'boolean') settings.watchdog = saved.watchdog;
       if (saved.enabled) C.PRAYERS.forEach(function (p) { if (typeof saved.enabled[p] === 'boolean') settings.enabled[p] = saved.enabled[p]; });
     }
   } catch (e) { /* defaults */ }
@@ -57,20 +58,38 @@
   window.addEventListener('error', function (e) { log('Script error: ' + (e.message || e), true); });
 
   /* ---------- banners ---------- */
+  /* Every banner has a × button. A dismissed banner stays hidden until its message
+     changes (a new, different problem shows again) or the page reloads. */
+  var dismissed = {};
   function setBanner(id, kind, text, btnText, onBtn) {
     var box = $('banners'), b = document.getElementById('banner-' + id);
-    if (!text) { if (b) box.removeChild(b); return; }
+    if (!text) delete dismissed[id];
+    if (!text || dismissed[id] === text) { if (b) box.removeChild(b); return; }
+    if (b && b.getAttribute('data-text') === text) return; // unchanged: keep focus and buttons as they are
     if (!b) { b = el('div'); b.id = 'banner-' + id; box.appendChild(b); }
     b.className = 'banner ' + kind;
+    b.setAttribute('data-text', text);
     b.innerHTML = '';
-    b.appendChild(el('span', '', text));
+    b.appendChild(el('span', 'banner-text', text));
+    var acts = el('span', 'banner-acts');
     if (btnText) {
       var btn = el('button', 'btn btn-primary btn-sm', btnText);
       btn.type = 'button';
       btn.setAttribute('data-unlock', '');
       btn.addEventListener('click', onBtn);
-      b.appendChild(btn);
+      acts.appendChild(btn);
     }
+    var x = el('button', 'banner-x', '×');
+    x.type = 'button';
+    x.title = 'Dismiss';
+    x.setAttribute('aria-label', 'Dismiss this message');
+    x.setAttribute('data-unlock', ''); // closing a message must not count as "enable audio"
+    x.addEventListener('click', function () {
+      dismissed[id] = text;
+      if (b.parentNode) b.parentNode.removeChild(b);
+    });
+    acts.appendChild(x);
+    b.appendChild(acts);
   }
 
   /* ---------- schedule -> events ---------- */
@@ -138,7 +157,14 @@
       }
       tr.appendChild(iq);
       var st = el('td', 'st-col');
-      if (k !== 'sunrise') st.appendChild(el('span', 'st', ''));
+      if (k !== 'sunrise') {
+        st.appendChild(el('span', 'st', ''));
+        var bell = el('button', 'bell');
+        bell.type = 'button';
+        bell.setAttribute('data-prayer', k);
+        bell.addEventListener('click', function () { toggleBell(k); });
+        st.appendChild(bell);
+      }
       tr.appendChild(st);
       body.appendChild(tr);
     });
@@ -176,20 +202,35 @@
       row.className = (next && next.key === key ? ' is-next' : (ev && ev.at <= n ? ' is-past' : ''));
       if (!span) return;
       var txt = '', cls = 'st';
-      if (f) {
-        txt = { played: '✓ played', playing: '♪ playing', missed: 'missed', failed: 'failed', skipped: 'off' }[f.status] || f.status;
-        cls += ' ' + (f.status === 'skipped' ? 'off' : f.status);
+      if (f && f.status !== 'skipped') {
+        txt = { played: '✓ played', playing: '♪ playing', missed: 'missed', failed: 'failed' }[f.status] || f.status;
+        cls += ' ' + f.status;
         span.title = f.detail || '';
-      } else if (ev && ev.at <= n) {
-        txt = ''; span.title = '';
-      } else if (!settings.master || !settings.enabled[p]) {
-        txt = 'off'; cls += ' off'; span.title = 'Athan disabled';
-      } else {
-        txt = '🔔'; span.title = 'Athan scheduled';
-      }
+      } else { span.title = ''; }
       span.textContent = txt;
       span.className = cls;
+      // the bell is the per-prayer Athan switch: tap to turn it on or off
+      var bell = row.querySelector('.bell'), on = settings.master && settings.enabled[p];
+      bell.innerHTML = on ? BELL_ON : BELL_OFF;
+      bell.className = 'bell' + (on ? ' on' : '');
+      bell.setAttribute('aria-pressed', String(on));
+      bell.title = !settings.master ? 'Automatic Athan is off (tap to open Athan settings)' :
+        LABEL[p] + ' Athan ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
+      bell.setAttribute('aria-label', bell.title);
     });
+  }
+
+  var BELL_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z" fill="currentColor"/></svg>';
+  var BELL_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  /** tap on a prayer's bell: turn that prayer's Athan on/off (same setting as in Athan settings) */
+  function toggleBell(p) {
+    if (!settings.master) { if ($('settings').hidden) $('btnSettings').click(); else $('settings').scrollIntoView({ behavior: 'smooth' }); return; }
+    settings.enabled[p] = !settings.enabled[p];
+    saveSettings();
+    var sw = $('sw-' + p); if (sw) sw.checked = settings.enabled[p];
+    renderStatuses();
+    log(LABEL[p] + ' Athan ' + (settings.enabled[p] ? 'enabled' : 'disabled'));
   }
 
   function nextEvent(n) {
@@ -217,13 +258,15 @@
     return { ev: nx, phase: nx.at - n <= WINDOW ? 'soon' : 'later' };
   }
 
-  /** 9045000 ms -> "2H 30M 45S" (leading zero units dropped), wrapped in <b> per number */
+  /** 9045000 ms -> "2h 30m"; seconds only in the last 5 minutes ("4m 59s", "45s").
+      Each number is wrapped in <b> when html is true. */
   function fmtDur(ms, html) {
-    var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-    var parts = [];
-    if (h) parts.push([h, 'H']);
-    if (h || m) parts.push([m, 'M']);
-    parts.push([x, 'S']);
+    var s = Math.max(0, Math.floor(ms / 1000)), withSec = s < 300, parts = [];
+    var tm = withSec ? Math.floor(s / 60) : Math.ceil(s / 60); // 13m 58s left reads "14m"
+    var h = Math.floor(tm / 60), m = tm % 60, x = s % 60;
+    if (h) parts.push([h, 'h']);
+    if (m || (!h && !withSec)) parts.push([m, 'm']);
+    if (withSec) parts.push([x, 's']);
     return parts.map(function (p) { return html ? '<b>' + p[0] + '</b>' + p[1] : p[0] + p[1]; }).join(' ');
   }
 
@@ -275,10 +318,100 @@
     if (ev && f.phase === 'now') $('nextSub').innerHTML = 'Adhan was ' + fmtDur(n - ev.at, true) + ' ago';
     else $('nextSub').innerHTML = cur ? cur.label + ' iqamah in ' + fmtDur(cur.iqamahAt - n, true) : '';
 
+    $('btnStopNow').hidden = !E.isPlaying();
+
     if (p.mi !== lastMinute) {
-      lastMinute = p.mi; renderStatuses(); renderDataStatus();
+      lastMinute = p.mi; renderStatuses(); renderDataStatus(); watchdog(n, p);
       if (settings.wakeLock && !wakeLock && !document.hidden) applyWakeLock(); // re-acquire if the OS released it
     }
+  }
+
+  /* ---------- watchdog: a full page reload twice a day at fixed, prayer-free times ----------
+     Clears any slow memory leak or stuck browser state on screens that run for weeks.
+     Times are masjid-local (CFG.WATCHDOG_TIMES). It never reloads while an Athan plays, within
+     15 minutes of any Adhan or Iqamah, when the page was opened after the slot began (it is already
+     fresh, and this also stops reload loops), or when this browser
+     needed a tap to allow audio (a reload would silently leave the Athan muted until someone taps). */
+  var bootAt = now(), autoplayOk = false; // masjid clock (honours ?now= in test mode)
+  var LS_WATCHDOG = 'athan.watchdog.v1' + (offset ? '.test' : '');
+  function watchdog(n, p, via) {
+    if (!settings.watchdog || !CFG.WATCHDOG_TIMES) return;
+    if (!n) { n = now(); p = C.zonedParts(n, tz()); }
+    var mins = p.h * 60 + p.mi, slot = null;
+    CFG.WATCHDOG_TIMES.forEach(function (t) {
+      var a = t.split(':'), s = +a[0] * 60 + +a[1];
+      if (mins >= s && mins < s + 20) slot = t;
+    });
+    if (!slot) return;
+    var key = p.ymd + '|' + slot, done = '';
+    try { done = localStorage.getItem(LS_WATCHDOG) || ''; } catch (e) { return; }
+    if (done === key || bootAt >= C.zonedToEpoch(p.ymd, slot, tz())) return;
+    var reason = '';
+    if (E.isPlaying()) reason = 'Athan is playing';
+    for (var i = 0; i < upcoming.length && !reason; i++) {
+      var e = upcoming[i];
+      if (Math.abs(e.at - n) < 15 * 60000 || (e.iqamahAt && Math.abs(e.iqamahAt - n) < 15 * 60000)) reason = e.label + ' is within 15 minutes';
+    }
+    if (!reason && settings.master && E.isUnlocked() && !autoplayOk) reason = 'this browser needs a tap to allow audio after a reload';
+    try { localStorage.setItem(LS_WATCHDOG, key); } catch (e) { return; }
+    var what = 'Scheduled ' + C.to12h(slot) + ' page refresh' + (via ? ' (' + via + ')' : '');
+    if (reason) { note(what + ' skipped: ' + reason); return; }
+    note(what);
+    doReload();
+  }
+  function note(msg) { try { log(msg); } catch (e) { /* a broken UI must not stop the watchdog */ } }
+
+  /** reload, and if the browser ignores it, try again in other ways */
+  var reloading = false;
+  function doReload() {
+    if (reloading) return;
+    reloading = true;
+    setTimeout(function () { location.reload(); }, 500);
+    setTimeout(function () { location.replace(location.href); }, 30000);
+    setTimeout(function () { location.href = location.href; }, 90000);
+  }
+
+  /* Backups, so a missed check still reloads. All go through watchdog(), so the same
+     guards apply and the once-per-slot record stops a second reload.
+     1. its own once-a-minute check, independent of the clock/render loop;
+     2. a timer aimed at 2 minutes after each slot. */
+  function startWatchdogBackups() {
+    setInterval(function () { try { watchdog(0, null, 'backup check'); } catch (e) { /* keep going */ } }, 60000);
+    (function arm() {
+      var n = now(), p = C.zonedParts(n, tz()), best = 0;
+      for (var d = 0; d <= 1; d++) {
+        (CFG.WATCHDOG_TIMES || []).forEach(function (t) {
+          var at = C.zonedToEpoch(C.addDays(p.ymd, d), t, tz()) + 2 * 60000;
+          if (at > n && (!best || at < best)) best = at;
+        });
+      }
+      if (!best) return;
+      setTimeout(function () {
+        try { watchdog(0, null, 'backup timer'); } catch (e) { /* keep going */ }
+        setTimeout(arm, 60000); // aim at the next slot
+      }, best - n);
+    })();
+  }
+
+  /* ---------- address bar mirrors the current choices, so the page can be bookmarked ---------- */
+  var OWN_PARAMS = /^(masjid|masjid_id|tz|name|title)=/;
+  function pageUrl(full) {
+    var a = M.active(), q = [];
+    var isDefault = a.id === CFG.DEFAULT_MASJID_ID && a.tz === CFG.DEFAULT_TIMEZONE && a.name === CFG.DEFAULT_MASJID_NAME;
+    if (!isDefault || full) {
+      q.push('masjid=' + encodeURIComponent(a.id), 'tz=' + encodeURIComponent(a.tz));
+      if (a.name && a.name !== 'Masjid ' + a.id) q.push('name=' + encodeURIComponent(a.name));
+    }
+    if (currentTitle()) q.push('title=' + encodeURIComponent(currentTitle()));
+    return q;
+  }
+  function syncUrl() {
+    if (!window.history || !history.replaceState) return;
+    var keep = location.search.replace(/^\?/, '').split('&').filter(function (kv) { return kv && !OWN_PARAMS.test(kv); });
+    var q = pageUrl(false).concat(keep);
+    history.replaceState(null, '', location.pathname + (q.length ? '?' + q.join('&') : '') + location.hash);
+    var link = location.origin + location.pathname + '?' + pageUrl(true).join('&');
+    $('mLink').textContent = link; $('mLink').href = link;
   }
 
   function fmtAgo(ms) {
@@ -354,7 +487,7 @@
       var row = el('label', 'switch-row');
       row.appendChild(el('strong', '', LABEL[k]));
       var sw = document.createElement('input');
-      sw.type = 'checkbox'; sw.className = 'switch'; sw.checked = settings.enabled[k];
+      sw.type = 'checkbox'; sw.className = 'switch'; sw.checked = settings.enabled[k]; sw.id = 'sw-' + k;
       sw.setAttribute('aria-label', 'Play Athan at ' + LABEL[k]);
       sw.addEventListener('change', function () {
         settings.enabled[k] = sw.checked; saveSettings(); renderStatuses();
@@ -373,9 +506,16 @@
 
   /* ---------- masjid selection ---------- */
   var LS_TITLE = 'athan.title.v1';
+  var urlTitle = (function () { // ?title= shows a title for this visit (like ?masjid=)
+    var m = /[?&]title=([^&]*)/.exec(location.search);
+    if (!m) return null;
+    try { return decodeURIComponent(m[1].replace(/\+/g, ' ')).replace(/[<>]/g, '').trim().slice(0, 80); } catch (e) { return null; }
+  })();
+  function savedTitle() { try { return localStorage.getItem(LS_TITLE) || ''; } catch (e) { return ''; } }
+  function currentTitle() { return urlTitle !== null ? urlTitle : savedTitle(); }
+  function saveTitle(v) { try { if (v) localStorage.setItem(LS_TITLE, v); else localStorage.removeItem(LS_TITLE); } catch (e) { /* ignore */ } urlTitle = null; }
   function renderTitle() {
-    var t = '';
-    try { t = localStorage.getItem(LS_TITLE) || ''; } catch (e) { t = ''; }
+    var t = currentTitle();
     $('pageTitle').textContent = t;
     $('pageTitle').hidden = !t;
     $('titleInput').value = t;
@@ -383,8 +523,9 @@
   function wireTitle() {
     $('titleInput').addEventListener('change', function () {
       var v = $('titleInput').value.replace(/[<>]/g, '').trim().slice(0, 80);
-      try { if (v) localStorage.setItem(LS_TITLE, v); else localStorage.removeItem(LS_TITLE); } catch (e) { /* ignore */ }
+      saveTitle(v);
       renderTitle();
+      syncUrl();
     });
   }
 
@@ -395,11 +536,12 @@
     $('curMasjid').textContent = a.name + ' (' + a.id + ', ' + a.tz + ')';
     $('curMasjidSrc').textContent = { link: '(from this link, not saved)', saved: '(your saved choice)', 'default': '(default)' }[M.source()] || '';
     $('mId').value = a.id; $('mName').value = a.name; $('mTz').value = a.tz;
-    var link = M.shareUrl(a);
-    $('mLink').textContent = link; $('mLink').href = link;
-    if (M.source() === 'link') {
-      setBanner('masjid', 'warn', 'Showing ' + a.name + ' from this link (not saved on this device).', 'Keep this masjid', function () {
+    syncUrl();
+    if (M.source() === 'link' || (urlTitle !== null && urlTitle !== savedTitle())) {
+      setBanner('masjid', 'warn', 'Showing ' + (M.source() === 'link' ? a.name : 'this title') + ' from this link (not saved on this device).', 'Keep these settings', function () {
         M.save(a);
+        if (urlTitle !== null) saveTitle(urlTitle);
+        renderTitle();
         log('Masjid saved: ' + a.name + ' (' + a.id + ')');
         renderMasjidInfo();
       });
@@ -475,7 +617,11 @@
     var ws = $('wakeSwitch'); ws.checked = settings.wakeLock;
     if (!('wakeLock' in navigator)) $('wakeInfo').textContent = 'Not supported by this browser: disable sleep in the device settings instead';
     ws.addEventListener('change', function () { settings.wakeLock = ws.checked; saveSettings(); applyWakeLock(); });
+    var wd = $('watchdogSwitch'); wd.checked = settings.watchdog;
+    $('watchdogInfo').textContent = 'Reloads the page at ' + CFG.WATCHDOG_TIMES.map(function (t) { return C.to12h(t); }).join(' and ') + ' (masjid time), never near a prayer';
+    wd.addEventListener('change', function () { settings.watchdog = wd.checked; saveSettings(); log('Daily page refresh ' + (wd.checked ? 'ON' : 'OFF')); });
     $('btnStop').addEventListener('click', function () { E.stop(); });
+    $('btnStopNow').addEventListener('click', function () { E.stop(); $('btnStopNow').hidden = true; log('Athan stopped'); });
   }
 
   function toggle(btn, panel, onOpen) {
@@ -583,6 +729,7 @@
       if (reason !== 'masjid-change') firstRefreshDone = true;
       rebuildEvents();
       renderToday();
+      renderClock(); // hero shows the next prayer immediately, not on the next tick
       renderDataStatus();
       if (!$('monthly').hidden) renderMonth(false);
       var m = D.meta();
@@ -618,12 +765,55 @@
     $('monthPrev').addEventListener('click', function () { if (--monthM < 1) { monthM = 12; monthY--; } renderMonth(false); });
     $('monthNext').addEventListener('click', function () { if (++monthM > 12) { monthM = 1; monthY++; } renderMonth(false); });
     $('btnRefresh').addEventListener('click', function () { D.refresh('manual'); });
-    $('btnFullscreen').addEventListener('click', function () {
+    /* Full screen survives reloads (the watchdog's or a manual one) in this tab.
+       Browsers only allow entering full screen from a tap or key press, so after a reload
+       the full-screen layout is applied at once, entry is attempted (some kiosk setups allow
+       it), and otherwise the first tap or key press anywhere restores real full screen. */
+    var FS_KEY = 'athan.fullscreen.v1', leaving = false, fsRestorePending = false;
+    function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function enterFs() {
       var d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-      } else if (rq) { rq.call(d); }
+      if (!rq) return Promise.reject(new Error('unsupported'));
+      try { var r = rq.call(d); return r && r.then ? r : Promise.resolve(); } catch (e) { return Promise.reject(e); }
+    }
+    function rememberFs(on) { try { if (on) sessionStorage.setItem(FS_KEY, '1'); else sessionStorage.removeItem(FS_KEY); } catch (e) { /* ignore */ } }
+    window.addEventListener('pagehide', function () { leaving = true; });
+    window.addEventListener('beforeunload', function () { leaving = true; });
+    $('btnFullscreen').addEventListener('click', function () {
+      fsRestorePending = false;
+      if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else enterFs().catch(function () {});
     });
+    function onFs() {
+      var fs = isFs();
+      if (!leaving) rememberFs(fs); // leaving full screen because of a reload does not count
+      if (fs) fsRestorePending = false;
+      document.documentElement.classList.toggle('is-fullscreen', fs || fsRestorePending);
+      $('btnFullscreen').textContent = fs ? 'Exit full screen' : 'Full screen';
+    }
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitfullscreenchange', onFs);
+    var wasFs = false;
+    try { wasFs = sessionStorage.getItem(FS_KEY) === '1'; } catch (e) { wasFs = false; }
+    if (wasFs) {
+      fsRestorePending = true;
+      document.documentElement.classList.add('is-fullscreen');
+      enterFs().catch(function () {
+        var restore = function (e) {
+          document.removeEventListener('pointerup', restore, true);
+          document.removeEventListener('keydown', restore, true);
+          if (!fsRestorePending) return;
+          if (e.type === 'keydown' && (e.key === 'Escape' || e.key === 'Esc')) { // Esc: user wants out
+            fsRestorePending = false; rememberFs(false); onFs(); return;
+          }
+          if (e.target && e.target.id === 'btnFullscreen') return; // that button handles it
+          enterFs().then(function () { log('Full screen restored'); }, function () {});
+        };
+        // pointerup (not pointerdown): on touch screens only the finger lift counts as a gesture
+        document.addEventListener('pointerup', restore, true);
+        document.addEventListener('keydown', restore, true);
+      });
+    }
     if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
 
     $('unlockBtn').addEventListener('click', doUnlock);
@@ -638,9 +828,11 @@
     }, true);
 
     applyWakeLock();
+    startWatchdogBackups();
     // some browsers (or sites allowed to autoplay) need no tap at all
     E.probe().then(function (ok) {
       probeDone = true;
+      autoplayOk = !!ok;
       if (ok) { log('Audio permitted by browser without a tap'); hideUnlock(); }
       else showUnlock();
       updateAudioChip();

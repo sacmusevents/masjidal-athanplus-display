@@ -64,17 +64,22 @@ small { color: var(--muted); }
 .banner { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: .7em 1.1em; display: flex; gap: 1em; align-items: center; justify-content: space-between; flex-wrap: wrap; border-left: 6px solid; }
 .banner.err { border-color: var(--err); }
 .banner.warn { border-color: var(--soon); }
+.banner-text { flex: 1 1 18em; }
+.banner-acts { display: flex; align-items: center; gap: .5em; margin-left: auto; }
+.banner-x { font: inherit; font-size: 1.3em; line-height: 1; width: 1.7em; height: 1.7em; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--muted); cursor: pointer; flex: none; }
+.banner-x:hover { background: var(--pill); color: var(--ink); }
 
 /* ---------- main layout: hero card + today card ---------- */
 .layout { display: grid; gap: 1em; grid-template-columns: 1fr; }
 @media (min-width: 1000px) { .layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch; } }
 
-/* hero: big clock in the middle, next prayer + countdown beside it */
+/* hero: big clock on its own line, next prayer + countdown centred below it */
 .hero { display: flex; flex-direction: column; justify-content: center; gap: .9em; }
-.hero-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .8em 1.8em; }
-.clock { font-size: 4.4em; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+.hero-row { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; text-align: center; }
+.clock { font-size: min(6.5em, 15vw); font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
 .clock small { font-size: .26em; font-weight: 500; color: var(--blue); margin-left: .18em; letter-spacing: 0; }
-.next { min-width: 12em; }
+.next { min-width: 12em; text-align: center; }
 .next-label { color: var(--blue); font-weight: 600; font-size: .85em; }
 .next-name { font-size: 1.7em; font-weight: 700; line-height: 1.15; }
 .next-time { color: var(--text2); font-size: .95em; }
@@ -123,7 +128,12 @@ small { color: var(--muted); }
 .st:empty { display: none; }
 .st.played { color: var(--now); background: var(--now-bg); }
 .st.missed, .st.failed { color: var(--err); background: #FEE4E2; }
-.st.off { opacity: .75; }
+.bell { font: inherit; font-size: .8em; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; margin-left: .3em;
+  width: 1.9em; height: 1.9em; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--faint); cursor: pointer; }
+.bell svg { width: 1.05em; height: 1.05em; }
+.bell.on { color: var(--blue); }
+.bell:hover { background: var(--blue-soft); }
+.times tr.is-past .bell.on { color: var(--faint); }
 
 .jumuah { margin: .8em 1.1em 0; text-align: center; }
 .jumuah .jl { text-transform: uppercase; letter-spacing: .1em; font-size: .85em; margin-bottom: .5em; }
@@ -147,6 +157,8 @@ small { color: var(--muted); }
 .btn-primary:hover { background: var(--blue-2); }
 .panel .btn:not(.btn-primary) { background: var(--pill); box-shadow: none; }
 .panel .btn:not(.btn-primary):hover { background: var(--blue-soft); }
+.btn-stop { background: var(--err); color: #fff; }
+.btn-stop:hover { background: #B42318; }
 .btn-ghost { background: transparent; box-shadow: none; color: var(--muted); }
 .btn-xl { font-size: 1.15em; padding: .8em 1.8em; }
 .btn-sm { font-size: .75em; padding: .35em .8em; min-height: 36px; }
@@ -201,16 +213,21 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .unlock-card { background: var(--card); border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 1.6em; max-width: 34em; text-align: center; display: grid; gap: .8em; }
 .unlock-card p { color: var(--text2); margin: 0; }
 
+/* full screen: the display only, filling the whole screen */
+.is-fullscreen .help, .is-fullscreen .foot { display: none; }
+.is-fullscreen body { min-height: 100vh; display: flex; flex-direction: column; }
+.is-fullscreen .layout { flex: 1; }
+
 /* phones */
 @media (max-width: 600px) {
   .card { padding: 1em 1.1em; }
   .today { padding-left: 0; padding-right: 0; }
-  .clock { font-size: 3.4em; }
-  .hero-row { flex-direction: column; gap: .6em; }
-  .next { text-align: center; min-width: 0; }
+  .clock { font-size: min(3.6em, 17vw); }
+  .next { min-width: 0; }
   .times { font-size: 1.1em; }
 }
 /* big screens / TVs */
-@media (min-width: 1600px) {
-  .clock { font-size: 5.8em; }
+@media (min-width: 1000px) {
+  .clock { font-size: min(7em, 8.6vw); }
+  .next-name { font-size: 2em; }
 }

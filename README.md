@@ -10,7 +10,7 @@ masjid TV display, mosque prayer-time screen, digital signage, GitHub Pages.
 
 - **No app, no account, no server, no API key.** It is one static web page (HTML/CSS/JavaScript).
 - **Works for any Masjidal masjid right away.** Add `?masjid=<ID>` to the link. You don't need to fork or edit code.
-- **Built to run for weeks unattended.** Times refresh in the background, the page never reloads itself, and each Athan plays once.
+- **Built to run for weeks unattended.** Times refresh in the background, a watchdog reloads the page twice a day at prayer-free times, and each Athan plays once.
 - **Runs on phones, tablets, laptops and TVs.** The layout scales from a 4-inch phone to a 4K screen.
 
 ![TV view right after an Adhan: big clock, current prayer, countdown to iqamah, today's times](docs/screenshot-tv.png)
@@ -34,6 +34,7 @@ https://sacmusevents.github.io/masjidal-athanplus-display/?masjid=<MasjidalID>&t
 | `masjid` | yes | `masjid=0Lbpzqdo` | The masjid's Masjidal ID (see below). |
 | `tz` | recommended | `tz=America/Chicago` | The masjid's [IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). Without it, the viewing device's zone is used. |
 | `name` | optional | `name=Masjid%20An-Nur` | Shown in the browser tab and settings. |
+| `title` | optional | `title=Masjid%20An-Nur` | Title shown at the top of the page. Empty or absent means no title. |
 | `now` | testing only | `now=2026-11-29T11:53:50` | Fakes the clock in the masjid's time zone, so you can test the Athan without waiting. |
 
 With no `masjid` parameter, the page shows the default masjid set in [`js/config.js`](js/config.js).
@@ -45,12 +46,15 @@ The value after `masjid_id=` is the ID. You can check an ID by opening
 `https://masjidal.com/api/v1/time?masjid_id=<ID>`: a valid ID returns today's times, and an invalid one returns an error.
 
 **Making it stick.** A link parameter applies to that visit only. To remember the masjid on a device, either:
-- tap **Keep this masjid** on the banner that appears, or
+- tap **Keep these settings** on the banner that appears, or
 - open **Athan settings → Masjid**, enter the ID, and click **Use this masjid**.
 
 The choice is saved in that browser (localStorage plus a cookie) and survives restarts. **Reset to default** clears it.
 
-**First time on each device.** Tap **Enable Athan audio** once, because browsers block sound until someone taps the page.
+**Bookmarkable address.** Whenever you change the masjid or the title in the settings, the address bar updates to a link that
+reproduces them (for example `?masjid=…&tz=…&name=…&title=…`). Bookmark it or copy it to another screen.
+
+**First time on each device.** If the browser blocks sound, the page asks for one tap on **Enable Athan audio**. Browsers that let the site play sound by itself, such as Brave, never ask (see [Browser limitations](#browser-limitations-please-read)).
 For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 
 ---
@@ -61,18 +65,22 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 - **Hero area:**
   - a large clock in the masjid's time zone
   - the next prayer with its Adhan and Iqamah times
-  - a quiet countdown, for example *2H 30M 45S remaining*, with a progress bar
+  - a quiet countdown, for example *2h 30m remaining*, with a progress bar; seconds appear only in the last 5 minutes
   - **Within 30 minutes before an Adhan**, the countdown grows and turns orange.
   - **Within 30 minutes after an Adhan**, it turns green and counts down to the Iqamah.
 - **Today's table:**
   - Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha
   - the next prayer highlighted, and past prayers dimmed
-  - each prayer's Athan status: scheduled, played, missed or off
+  - a bell per prayer that shows whether its Athan is on, and **tap the bell to turn that prayer's Athan on or off**
+  - each prayer's Athan result: played, missed or failed
   - Jumu'ah times
   - the Hijri date
 - **Monthly timetable** for any month, read from the same schedule.
-- **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume, a test button and a Stop button. The recording is downloaded once and cached, so it plays even when the internet is down.
-- **Optional title** at the top, set in **Athan settings → Display**. There is none by default.
+- **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume and a test button. While an Athan plays, a red **Stop Athan** button appears next to the other buttons. The recording is downloaded once and cached, so it plays even when the internet is down.
+- **Optional title** at the top, set in **Athan settings → Display** or with `?title=`. There is none by default.
+- **Full screen** shows only the display: the help text and footer are hidden and the cards fill the screen.
+  - It survives reloads, including the watchdog's. Browsers only allow full screen after a tap or key press, so after a reload the full-screen layout returns at once, and the first tap or key press anywhere (a TV remote's OK works) restores true full screen. Esc cancels it.
+  - For screens nobody touches, the browser's own full screen (F11, or kiosk mode such as `brave --kiosk <url>`) is kept across reloads with no tap.
 - **Status chips appear only when something needs attention:** audio not enabled yet, automatic Athan switched off, or the schedule offline.
 - **Works offline after the first load.** A service worker caches the page files, and about five weeks of times are kept in the browser.
 
@@ -127,13 +135,14 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
 
 ## How the Athan playback works
 
-- **One tap per page load.** Browsers forbid sound until the user interacts with the page.
-  - Tap **Enable Athan audio** once.
-  - Background schedule refreshes never undo this, and the page never reloads itself.
-  - After a manual reload or a browser restart, one tap is needed again, unless autoplay is allowed for the site (see [Browser limitations](#browser-limitations-please-read)).
+- **Sound permission belongs to the browser, not the page.** On load, the page silently checks whether the browser lets it play sound.
+  - If it may, the Athan plays with no tap at all, and the page never asks.
+  - If it may not, the page shows **Enable Athan audio**. That tap is the browser's own rule (a user gesture unlocks sound for this page load); the page cannot grant itself permission, and hiding the prompt would not make the browser allow sound.
+  - The tap lasts until the page reloads or the browser restarts. Background schedule refreshes never undo it.
+  - To never need the tap, use a browser that can allow sound for the site (see [Browser limitations](#browser-limitations-please-read)).
 - **Each Athan plays once.** It is recorded as `date|prayer` the moment it fires. Refreshes, recalculations, reloads and a second open tab never play it again.
 - **Sleep and wake.** If the device slept through an Adhan, the Athan plays on wake only if it is **five minutes late or less**. Otherwise it is marked *missed*.
-- **Failures are never silent.** If playback is blocked or fails, a red banner explains why and offers to enable audio. The page also runs a silent audio check every 30 minutes.
+- **Failures are never silent.** If playback is blocked or fails, a red banner explains why and offers to enable audio. Every banner has a **×** to dismiss it; it comes back only if a different problem appears (or after a reload). The page also runs a silent audio check every 30 minutes.
 - **Separate from data refresh.** The audio engine is independent of schedule refreshes. New data only re-plans the upcoming events.
 
 ## Running for weeks on a TV or tablet
@@ -141,15 +150,23 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
 - **Background refresh:** times refresh every ~45 minutes. They also refresh when the masjid's date changes at midnight, when the tab becomes visible, when the network returns and after the device wakes. The monthly view refreshes too.
 - **Outages:** if Masjidal is unreachable, the last valid schedule stays in use and the page retries after 1, 2, 5 and 10 minutes. New data replaces saved data only after it passes validation.
 - **Settings:** volume, switches, masjid choice and title survive refreshes and restarts. They are stored per browser.
+- **Watchdog reload:** the page reloads itself at **1:15 AM and 10:00 AM** masjid time (`WATCHDOG_TIMES` in `js/config.js`), which clears slow memory growth on screens that run for weeks.
+  - These times never fall near a prayer, and 1:15 AM stays clear of the usual 2 AM daylight-saving switch.
+  - It is skipped while an Athan plays, within 15 minutes of any Adhan or Iqamah, and when the browser needed a tap for sound (a reload would leave the Athan muted until someone taps again).
+  - It runs only if the page was already open before the slot time; a page opened after it is already fresh. Each slot runs once a day.
+  - Backups: besides the check in the clock loop, a separate once-a-minute check and a timer aimed at 2 minutes after each slot can trigger it, and if the browser ignores the reload it is retried after 30 s and 90 s. All of them share the same guards and the once-a-day record, so the page never reloads twice for one slot.
+  - Turn it off under **Athan settings → Daily page refresh**.
 
 ### Browser limitations (please read)
 
 - **The page must stay open and the device awake.** Nothing can play from a closed tab, a closed browser, or a sleeping or locked device. Keep the device plugged in, and turn off auto-sleep and screen savers.
 - **Keep the tab in the foreground.** Browsers throttle background tabs, and iPhone and iPad suspend pages when the screen locks. Android tablets, Android TV or Fire TV browsers, laptops and mini-PCs make the most reliable unattended players.
-- **Skipping the tap after a restart:**
-  - Firefox: padlock → *Permissions* → *Autoplay* → **Allow Audio and Video**.
-  - Safari on Mac: *Settings for this website* → *Auto-Play* → **Allow All Auto-Play**.
-  - Chrome/Chromium in kiosk mode: launch with `--autoplay-policy=no-user-gesture-required`.
+- **Choosing a browser so the tap is never needed** (recommended for unattended screens):
+  - **Brave:** allows sites to play sound by default (check `brave://settings/content/autoplay`). Works with no tap.
+  - **Microsoft Edge:** *Site permissions* → *Media autoplay* → **Allow**.
+  - **Safari on Mac:** *Settings for this website* → *Auto-Play* → **Allow All Auto-Play**.
+  - **Firefox:** padlock → *Permissions* → *Autoplay* → **Allow Audio and Video**.
+  - **Chrome/Chromium:** has no per-site setting and may ask again after a restart. For a kiosk, launch it with `--autoplay-policy=no-user-gesture-required`.
   - iPhone and iPad have no such setting, and they use the hardware volume buttons instead of the slider.
 
 ---

@@ -79,17 +79,14 @@
   }
 
   var fromParam = readParams(), saved = readSaved();
-  if (fromParam) apply(fromParam, 'link');
+  function same(a, b) { return a && b && a.id === b.id && a.tz === b.tz && a.name === b.name; }
+  var dflt = clean({ id: CFG.DEFAULT_MASJID_ID, tz: CFG.DEFAULT_TIMEZONE, name: CFG.DEFAULT_MASJID_NAME });
+  // a bookmarked link that matches what is already saved (or the default) is not "from a link"
+  if (fromParam && same(fromParam, saved)) apply(saved, 'saved');
+  else if (fromParam && !saved && same(fromParam, dflt)) apply(dflt, 'default');
+  else if (fromParam) apply(fromParam, 'link');
   else if (saved) apply(saved, 'saved');
-  else apply(clean({ id: CFG.DEFAULT_MASJID_ID, tz: CFG.DEFAULT_TIMEZONE, name: CFG.DEFAULT_MASJID_NAME }), 'default');
-
-  function stripParams() {
-    if (!root.history || !history.replaceState) return;
-    var keep = location.search.replace(/^\?/, '').split('&').filter(function (kv) {
-      return kv && !/^(masjid|masjid_id|tz|name)=/.test(kv);
-    });
-    history.replaceState(null, '', location.pathname + (keep.length ? '?' + keep.join('&') : '') + location.hash);
-  }
+  else apply(dflt, 'default');
 
   root.AthanMasjid = {
     active: function () { return active; },
@@ -98,7 +95,7 @@
     validTz: validTz,
     validId: function (id) { return ID_RE.test(String(id || '')); },
     clean: clean,
-    /** persist + activate (callers then reload data); also drops ?masjid= from the address bar */
+    /** persist + activate (callers then reload data and update the address bar) */
     save: function (rec) {
       rec = clean(rec);
       if (!rec) throw new Error('Invalid Masjidal ID');
@@ -107,7 +104,6 @@
         if (isDefault) localStorage.removeItem(LS_KEY); else localStorage.setItem(LS_KEY, JSON.stringify(rec));
       } catch (e) { /* cookie still holds it */ }
       writeCookie(isDefault ? null : rec);
-      stripParams();
       apply(rec, isDefault ? 'default' : 'saved');
       return rec;
     },
