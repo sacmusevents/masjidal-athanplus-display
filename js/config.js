@@ -57,7 +57,7 @@
   // Daytime: one round of dhikr every DHIKR_EVERY_MIN minutes (aligned to the clock).
   // Overnight (after Isha iqamah + NIGHT_AFTER_ISHA until Fajr - NIGHT_BEFORE_FAJR): loops, see-through.
   // Quiet (never shown): Adhan - QUIET_BEFORE_ADHAN .. Adhan + QUIET_AFTER_ADHAN, and
-  // Iqamah - (reminder countdown + 2) .. Iqamah + QUIET_AFTER_IQAMAH; also the first START_DELAY minutes after load.
+  // Iqamah - (reminder countdown + 2) .. Iqamah + QUIET_AFTER_IQAMAH; also the first START_DELAY minutes after load or after any touch or key press.
   DHIKR_EVERY_MIN: 30,
   DHIKR_START_DELAY_MIN: 5,
   DHIKR_QUIET_BEFORE_ADHAN_MIN: 15,

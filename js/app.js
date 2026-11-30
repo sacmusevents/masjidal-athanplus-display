@@ -571,7 +571,10 @@
   function dhikrMode(n, p) {
     if (E.isPlaying() || !$('cue').hidden) return '';               // the Athan and reminders come first
     if (dh.manual) return 'manual';
-    if (!settings.dhikr || n - bootAt < (CFG.DHIKR_START_DELAY_MIN || 5) * 60000 || dhikrQuiet(n)) return '';
+    // not in the first minutes after the page opens or after any touch, click or key press
+    // (a round already on screen keeps going, so its own links do not close it)
+    if (!dh.shown && n - Math.max(bootAt, touchedAt) < (CFG.DHIKR_START_DELAY_MIN || 5) * 60000) return '';
+    if (!settings.dhikr || dhikrQuiet(n)) return '';
     var w = settings.dhikrNight ? dhikrNightWindow(n, p) : null;
     if (w) return n >= dh.nightOffUntil ? 'night' : '';
     var mins = p.h * 60 + p.mi, slot = mins - mins % settings.dhikrEvery;
@@ -654,6 +657,10 @@
      fresh, and this also stops reload loops). Audio permission is not checked: the page assumes the
      browser allows sound, and allowing it after a reload is up to the user (Allow audio / any tap). */
   var bootAt = now(); // masjid clock (honours ?now= in test mode)
+  var touchedAt = 0;  // last touch, click or key press (delays the zikr screen like a fresh load)
+  ['pointerdown', 'keydown'].forEach(function (t) {
+    document.addEventListener(t, function () { touchedAt = now(); }, true);
+  });
   var LS_WATCHDOG = 'athan.watchdog.v1' + (offset ? '.test' : '');
   /** reload slots for a date: fixed times plus N minutes before that day's Fajr Adhan */
   function watchdogSlots(ymd) {
