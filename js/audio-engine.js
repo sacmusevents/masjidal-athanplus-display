@@ -52,6 +52,7 @@
   function hms(ms) { return ms ? opts.fmtTime(ms) : 'before the Adhan'; }
   function mark(key, st, detail) {
     fired[key] = { status: st, t: Date.now(), detail: detail || '' };
+    if (st === 'missed') fired[key].proof = 1; // older versions marked "missed" without proof
     saveFired();
     try { opts.onFired(key, fired[key]); } catch (e) { /* ignore */ }
   }

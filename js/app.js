@@ -302,6 +302,8 @@
       row.className = (next && next.key === key ? ' is-next' : (ev && ev.at <= n ? ' is-past' : ''));
       if (!span) return;
       var txt = '', cls = 'st';
+      // "missed" from an older version (or an old tab still running it) had no proof: show nothing
+      if (f && f.status === 'missed' && !f.proof) f = null;
       if (f && f.status !== 'skipped') {
         txt = { played: '✓ played', playing: '♪ playing', missed: 'missed', failed: 'failed' }[f.status] || f.status;
         cls += ' ' + f.status;
@@ -1185,7 +1187,7 @@
         updateAudioChip();
       },
       onFired: function (key, rec) {
-        if (rec.status === 'missed') log(LABEL[key.split('|')[1]] + ' Athan missed: ' + rec.detail, true);
+        if (rec.status === 'missed' && rec.proof) log(LABEL[key.split('|')[1]] + ' Athan missed: ' + rec.detail, true);
         if (rec.status === 'skipped') log(LABEL[key.split('|')[1]] + ' Athan not played: ' + rec.detail);
         renderStatuses();
       },
