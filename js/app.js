@@ -32,41 +32,60 @@
   function now() { return Date.now() + offset; }
   function masjidNow() { return C.zonedParts(now(), tz()); }
 
-  /* ---------- settings (localStorage; survive reloads and browser restarts) ---------- */
-  var settings = { master: true, enabled: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, volume: 0.8, wakeLock: false, watchdog: true,
-    // iqamah reminder (last-minute countdown + chime) per prayer, plus sunrise and each Jumu'ah
-    cue: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: false, jumuah2: false, jumuah3: false },
-    cueDefaults: 2,        // version of the reminder defaults above (2: Sunrise and Jumu'ah off)
-    // countdown length: one value for all (minutes), or 'custom' = a value per reminder
-    cueMinutes: 1, cueMode: 'all',
-    cueEach: { fajr: 1, sunrise: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, jumuah1: 1, jumuah2: 1, jumuah3: 1 },
+  /* ---------- settings (localStorage; survive reloads and browser restarts) ----------
+     One schema: each key has its default and a validator. Objects are maps whose every
+     entry uses the validator. Anything missing or invalid in storage falls back to the default. */
+  function isBool(v) { return typeof v === 'boolean'; }
+  function inRange(lo, hi) { return function (v) { return typeof v === 'number' && v >= lo && v <= hi; }; }
+  function oneOf(list) { return function (v) { return list.indexOf(v) >= 0; }; }
+  function perPrayer(v, ids) { var o = {}; ids.forEach(function (k) { o[k] = v; }); return o; }
+  var CUE_IDS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah1', 'jumuah2', 'jumuah3'];
+  var RECORDINGS = CFG.ATHAN_RECORDINGS || [];
+  var SCHEMA = {
+    master:    [true, isBool],                       // automatic Athan on/off
+    enabled:   [perPrayer(true, C.PRAYERS), isBool], // Athan per prayer
+    athan:     [CFG.ATHAN_DEFAULT, oneOf(RECORDINGS.map(function (r) { return r.id; }))],
+    volume:    [0.8, inRange(0, 1)],
+    wakeLock:  [false, isBool],
+    watchdog:  [true, isBool],
+    // iqamah reminder (countdown + chime) per prayer, Sunrise and each Jumu'ah
+    cue:       [{ fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: false, jumuah2: false, jumuah3: false }, isBool],
+    cueMode:   ['all', oneOf(['all', 'custom'])],    // one countdown length for all, or one per reminder
+    cueMinutes:[1, inRange(1, 60)],
+    cueEach:   [perPrayer(1, CUE_IDS), inRange(1, 120)],
     // screen care (dhikr display against burn-in)
-    dhikr: true, dhikrNight: true, dhikrEvery: CFG.DHIKR_EVERY_MIN || 30 };
-  try {
-    var saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null');
-    if (saved) {
-      if (typeof saved.master === 'boolean') settings.master = saved.master;
-      if (typeof saved.volume === 'number') settings.volume = saved.volume;
-      if (typeof saved.wakeLock === 'boolean') settings.wakeLock = saved.wakeLock;
-      if (typeof saved.watchdog === 'boolean') settings.watchdog = saved.watchdog;
-      if (typeof saved.cueMinutes === 'number' && saved.cueMinutes >= 1 && saved.cueMinutes <= 60) settings.cueMinutes = saved.cueMinutes;
-      if (saved.cue) Object.keys(settings.cue).forEach(function (k) { if (typeof saved.cue[k] === 'boolean') settings.cue[k] = saved.cue[k]; });
-      if (saved.cue && saved.cueDefaults !== 2) { // screens saved under the old defaults: Sunrise and Jumu'ah now start off
-        settings.cue.sunrise = settings.cue.jumuah1 = settings.cue.jumuah2 = settings.cue.jumuah3 = false;
-        saved.cue = settings.cue; saved.cueDefaults = 2;
-        try { localStorage.setItem(LS_SETTINGS, JSON.stringify(saved)); } catch (e) { /* ignore */ }
-      }
-      if (saved.cueMode === 'custom') settings.cueMode = 'custom';
-      if (typeof saved.dhikr === 'boolean') settings.dhikr = saved.dhikr;
-      if (typeof saved.dhikrNight === 'boolean') settings.dhikrNight = saved.dhikrNight;
-      if ([15, 30, 60].indexOf(saved.dhikrEvery) >= 0) settings.dhikrEvery = saved.dhikrEvery;
-      if (saved.cueEach) Object.keys(settings.cueEach).forEach(function (k) {
-        var v = saved.cueEach[k]; if (typeof v === 'number' && v >= 1 && v <= 120) settings.cueEach[k] = v;
-      });
-      if (saved.enabled) C.PRAYERS.forEach(function (p) { if (typeof saved.enabled[p] === 'boolean') settings.enabled[p] = saved.enabled[p]; });
+    dhikr:     [true, isBool],
+    dhikrNight:[true, isBool],
+    dhikrEvery:[CFG.DHIKR_EVERY_MIN || 30, oneOf([15, 30, 60])],
+    dhikrSeeThrough: [true, isBool],                 // night and manual display: see-through
+    cueDefaults: [2, oneOf([2])]                     // version of the reminder defaults (2: Sunrise/Jumu'ah off)
+  };
+  function readSettings(saved) {
+    var out = {};
+    Object.keys(SCHEMA).forEach(function (k) {
+      var def = SCHEMA[k][0], ok = SCHEMA[k][1], got = saved ? saved[k] : undefined;
+      if (def && typeof def === 'object') {
+        out[k] = {};
+        Object.keys(def).forEach(function (id) { out[k][id] = got && ok(got[id]) ? got[id] : def[id]; });
+      } else out[k] = ok(got) ? got : def;
+    });
+    return out;
+  }
+  var settings;
+  (function () {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null'); } catch (e) { saved = null; }
+    settings = readSettings(saved);
+    if (saved && saved.cue && saved.cueDefaults !== 2) { // saved under the old defaults: Sunrise and Jumu'ah now start off
+      settings.cue.sunrise = settings.cue.jumuah1 = settings.cue.jumuah2 = settings.cue.jumuah3 = false;
+      saveSettings();
     }
-  } catch (e) { /* defaults */ }
+  })();
   function saveSettings() { try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ } }
+  function currentRecording() {
+    for (var i = 0; i < RECORDINGS.length; i++) if (RECORDINGS[i].id === settings.athan) return RECORDINGS[i];
+    return RECORDINGS[0];
+  }
 
   /* ---------- activity log ---------- */
   var logCount = 0;
@@ -289,13 +308,16 @@
       b.setAttribute('aria-label', b.title);
     }
   }
-  function toggleCue(id) {
-    settings.cue[id] = !settings.cue[id];
+  /** set one on/off flag (Athan per prayer, or a reminder) from a bell or a settings switch */
+  var FLAG_TEXT = { enabled: function (id) { return LABEL[id] + ' Athan'; }, cue: function (id) { return CUE_LABEL[id] + ' reminder'; } };
+  function setFlag(map, id, on) {
+    settings[map][id] = on;
     saveSettings();
-    var sw = $('sw-cue-' + id); if (sw) sw.checked = settings.cue[id];
-    renderBells();
-    log(CUE_LABEL[id] + ' reminder ' + (settings.cue[id] ? 'enabled' : 'disabled'));
+    var sw = $('sw-' + map + '-' + id); if (sw) sw.checked = on;
+    renderStatuses();
+    log(FLAG_TEXT[map](id) + ' ' + (on ? 'enabled' : 'disabled'));
   }
+  function toggleCue(id) { setFlag('cue', id, !settings.cue[id]); }
 
   var BELL_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z" fill="currentColor"/></svg>';
   var BELL_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -303,11 +325,7 @@
   /** tap on a prayer's bell: turn that prayer's Athan on/off (same setting as in Athan settings) */
   function toggleBell(p) {
     if (!settings.master) { if ($('settings').hidden) $('btnSettings').click(); else $('settings').scrollIntoView({ behavior: 'smooth' }); return; }
-    settings.enabled[p] = !settings.enabled[p];
-    saveSettings();
-    var sw = $('sw-' + p); if (sw) sw.checked = settings.enabled[p];
-    renderStatuses();
-    log(LABEL[p] + ' Athan ' + (settings.enabled[p] ? 'enabled' : 'disabled'));
+    setFlag('enabled', p, !settings.enabled[p]);
   }
 
   function nextEvent(n) {
@@ -466,10 +484,12 @@
   /* ---------- screen care: dhikr display against burn-in ----------
      Full screen, slowly moving colours, one phrase at a time.
      Daytime: every settings.dhikrEvery minutes (clock-aligned) it plays ONE round of the
-     phrases, then closes. Night (Isha iqamah + X .. Fajr - Y): loops, see-through so the
-     times stay readable. Never in the first minutes after load, over an Athan or a
-     reminder, or near a prayer (see dhikrQuiet). Always dismissible with ×:
-     by day that skips this round, at night it stays off for the rest of the night. */
+     phrases, then closes. Night (Isha iqamah + X .. Fajr - Y): loops. Manual (the "Dhikr
+     screen" button): loops until dismissed, even across reloads. Night and manual are
+     see-through by default (toggle at the bottom of the screen). Automatic modes never
+     run in the first minutes after load or near a prayer (dhikrQuiet); no mode covers an
+     Athan or a reminder. Always dismissible with ×: by day that skips this round, at night
+     it stays off for the rest of the night, manual ends manual mode. */
   // plain spelling: full vowel marks around the Allah ligature render misplaced in many TV/system fonts
   var DHIKR = [
     { ar: 'سبحان الله', tr: 'Subhan Allah' },
@@ -478,9 +498,17 @@
     { ar: 'الله أكبر', tr: 'Allahu Akbar' },
     { ar: 'لا حول ولا قوة إلا بالله', tr: 'La hawla wa la quwwata illa billah' }
   ];
-  var LS_DHIKR_OFF = 'athan.dhikrNightOff.v1' + (offset ? '.test' : '');
-  var dh = { shown: false, mode: '', key: '', idx: -1, count: 0, phraseAt: 0, previewUntil: 0, done: {}, nightOffUntil: 0 };
-  try { dh.nightOffUntil = +localStorage.getItem(LS_DHIKR_OFF) || 0; } catch (e) { /* ignore */ }
+  var LS_DHIKR_OFF = 'athan.dhikrNightOff.v1' + (offset ? '.test' : ''), LS_DHIKR_MANUAL = 'athan.dhikrManual.v1' + (offset ? '.test' : '');
+  var dh = { shown: false, mode: '', key: '', idx: -1, count: 0, phraseAt: 0, done: {}, nightOffUntil: 0, manual: false };
+  try {
+    dh.nightOffUntil = +localStorage.getItem(LS_DHIKR_OFF) || 0;
+    dh.manual = localStorage.getItem(LS_DHIKR_MANUAL) === '1';
+  } catch (e) { /* ignore */ }
+  function setManual(on) {
+    dh.manual = on;
+    try { if (on) localStorage.setItem(LS_DHIKR_MANUAL, '1'); else localStorage.removeItem(LS_DHIKR_MANUAL); } catch (e) { /* ignore */ }
+  }
+  function startDhikrManual() { setManual(true); hideDhikr(); log('Dhikr screen on (until dismissed)'); renderClock(); }
 
   /** quiet around prayers: Adhan -15 .. Adhan +5, and Iqamah - (countdown + 2) .. Iqamah +10 (Jumu'ah alike) */
   function dhikrQuiet(n) {
@@ -510,10 +538,10 @@
     }
     return null;
   }
-  /** '' (hidden), 'preview', 'night' or 'day' */
+  /** '' (hidden), 'manual', 'night' or 'day' */
   function dhikrMode(n, p) {
     if (E.isPlaying() || !$('cue').hidden) return '';               // the Athan and reminders come first
-    if (n < dh.previewUntil) return 'preview';
+    if (dh.manual) return 'manual';
     if (!settings.dhikr || n - bootAt < (CFG.DHIKR_START_DELAY_MIN || 5) * 60000 || dhikrQuiet(n)) return '';
     var w = settings.dhikrNight ? dhikrNightWindow(n, p) : null;
     if (w) return n >= dh.nightOffUntil ? 'night' : '';
@@ -540,15 +568,18 @@
     stage.innerHTML = '';
     stage.appendChild(ph);
   }
-  /** after a phrase: by day (and in preview) one round only; at night keep looping */
+  /** after a phrase: by day one round only; night and manual keep looping */
   function nextPhrase() {
-    if (dh.mode !== 'night' && dh.count >= DHIKR.length) {
-      if (dh.mode === 'day') dh.done[dh.key] = true;
-      dh.previewUntil = 0;
-      hideDhikr();
-      return;
-    }
+    if (dh.mode === 'day' && dh.count >= DHIKR.length) { dh.done[dh.key] = true; hideDhikr(); return; }
     dhikrPhrase();
+  }
+  /** see-through (night and manual, unless turned off) and the toggle's label */
+  function renderDhikrLook() {
+    var looping = dh.mode === 'night' || dh.mode === 'manual', see = looping && settings.dhikrSeeThrough;
+    $('dhikr').className = 'dhikr' + (see ? ' see' : '');
+    $('dhikrSee').hidden = !looping;
+    $('dhikrSee').textContent = settings.dhikrSeeThrough ? 'See-through: on' : 'See-through: off';
+    $('dhikrSee').setAttribute('aria-pressed', String(settings.dhikrSeeThrough));
   }
   function hideDhikr() { dh.shown = false; dh.mode = ''; $('dhikr').hidden = true; $('dhikrStage').innerHTML = ''; }
   /** "2h 34m 5s" (hours only when there are any) */
@@ -564,18 +595,19 @@
       hideDhikr();
     } else if (mode && dh.shown) dh.mode = mode;
     if (!dh.shown) return;
-    box.className = 'dhikr' + (dh.mode === 'night' ? ' night' : '');
+    renderDhikrLook();
     // backup for browsers that never fire animationend (9 s animation): move on from the clock
     if (Date.now() - dh.phraseAt > 10000) nextPhrase();
     var h12 = p.h % 12 === 0 ? 12 : p.h % 12, nx = nextEvent(n);
     $('dhikrFoot1').textContent = [currentTitle(), h12 + ':' + C.pad(p.mi) + ' ' + (p.h >= 12 ? 'PM' : 'AM'),
-      nx ? 'Next: ' + nx.label + ' ' + C.to12h(nx.adhan) : ''].filter(Boolean).join('  ·  ');
-    $('dhikrFoot2').textContent = [$('gregDate').textContent, $('hijriDate').textContent !== '—' ? $('hijriDate').textContent : '',
-      nx ? 'in ' + fmtHMS(nx.at - n) : ''].filter(Boolean).join('  ·  ');
+      nx ? 'Next: ' + nx.label + ' ' + C.to12h(nx.adhan) + '  ·  in ' + fmtHMS(nx.at - n) : ''].filter(Boolean).join('  ·  ');
   }
-  /** ×: by day skip this round; at night stay off until the night ends (kept across reloads) */
+  /** ×: by day skip this round; at night stay off until the night ends; manual: end manual mode */
   function dismissDhikr() {
-    if (dh.mode === 'night') {
+    if (dh.mode === 'manual') {
+      setManual(false);
+      log('Dhikr screen off');
+    } else if (dh.mode === 'night') {
       var w = dhikrNightWindow(now(), masjidNow());
       dh.nightOffUntil = w ? w.to : 0;
       try { localStorage.setItem(LS_DHIKR_OFF, String(dh.nightOffUntil)); } catch (e) { /* ignore */ }
@@ -583,7 +615,6 @@
     } else if (dh.mode === 'day') {
       dh.done[dh.key] = true;
     }
-    dh.previewUntil = 0;
     hideDhikr();
   }
 
@@ -750,62 +781,92 @@
     });
   }
 
-  /* ---------- per-prayer switches + test (recording itself is fixed in config) ---------- */
-  function buildPrayerSwitches() {
-    var box = $('prayerSwitches');
-    C.PRAYERS.forEach(function (k) {
-      var row = el('label', 'switch-row');
-      row.appendChild(el('strong', '', LABEL[k]));
-      var sw = document.createElement('input');
-      sw.type = 'checkbox'; sw.className = 'switch'; sw.checked = settings.enabled[k]; sw.id = 'sw-' + k;
-      sw.setAttribute('aria-label', 'Play Athan at ' + LABEL[k]);
-      sw.addEventListener('change', function () {
-        settings.enabled[k] = sw.checked; saveSettings(); renderStatuses();
-        log(LABEL[k] + ' Athan ' + (sw.checked ? 'enabled' : 'disabled'));
-      });
-      row.appendChild(sw);
+  /* ---------- settings panel: shared binders ---------- */
+  function bindSwitch(id, key, label, after) {
+    var sw = $(id); sw.checked = settings[key];
+    sw.addEventListener('change', function () {
+      settings[key] = sw.checked; saveSettings();
+      if (label) log(label + ' ' + (sw.checked ? 'on' : 'off'));
+      if (after) after();
+    });
+  }
+  function bindSelect(id, key, after) {
+    var sel = $(id); sel.value = String(settings[key]);
+    sel.addEventListener('change', function () {
+      settings[key] = typeof SCHEMA[key][0] === 'number' ? +sel.value : sel.value; saveSettings();
+      if (after) after();
+    });
+  }
+  /** a row per id: a switch for an on/off map ('enabled' / 'cue'), or a minutes box ('cueEach') */
+  function buildList(boxId, map, ids, labels) {
+    var box = $(boxId);
+    ids.forEach(function (k) {
+      var row = el('label', 'switch-row'), input = document.createElement('input');
+      row.appendChild(el('strong', '', labels[k]));
+      input.id = 'sw-' + map + '-' + k;
+      if (map === 'cueEach') {
+        input.type = 'number'; input.min = '1'; input.max = '120'; input.step = '1'; input.inputMode = 'numeric';
+        input.value = String(settings.cueEach[k]);
+        input.setAttribute('aria-label', labels[k] + ' countdown in minutes');
+        input.addEventListener('change', function () {
+          var v = Math.round(+input.value);
+          if (!SCHEMA.cueEach[1](v)) v = settings.cueEach[k];
+          input.value = String(v); settings.cueEach[k] = v; saveSettings();
+          log(labels[k] + ' countdown: ' + v + ' min');
+        });
+        var wrap = el('span', 'each-input'); wrap.appendChild(input); wrap.appendChild(el('small', '', 'min'));
+        row.appendChild(wrap);
+      } else {
+        input.type = 'checkbox'; input.className = 'switch'; input.checked = settings[map][k];
+        input.setAttribute('aria-label', FLAG_TEXT[map](k));
+        input.addEventListener('change', function () { setFlag(map, k, input.checked); });
+        row.appendChild(input);
+      }
       box.appendChild(row);
     });
-    var cbox = $('cueSwitches');
-    Object.keys(CUE_LABEL).forEach(function (k) {
-      var row = el('label', 'switch-row');
-      row.appendChild(el('strong', '', CUE_LABEL[k]));
-      var sw = document.createElement('input');
-      sw.type = 'checkbox'; sw.className = 'switch'; sw.checked = settings.cue[k]; sw.id = 'sw-cue-' + k;
-      sw.setAttribute('aria-label', CUE_LABEL[k] + ' reminder');
-      sw.addEventListener('change', function () {
-        settings.cue[k] = sw.checked; saveSettings(); renderBells();
-        log(CUE_LABEL[k] + ' reminder ' + (sw.checked ? 'enabled' : 'disabled'));
-      });
-      row.appendChild(sw);
-      cbox.appendChild(row);
+  }
+
+  function wireSettings() {
+    bindSwitch('masterSwitch', 'master', 'Automatic playback', function () { renderStatuses(); updateAudioChip(); });
+    var vol = $('volume'); vol.value = Math.round(settings.volume * 100); $('volOut').textContent = vol.value + '%';
+    vol.addEventListener('input', function () {
+      settings.volume = vol.value / 100; $('volOut').textContent = vol.value + '%'; E.setVolume(settings.volume);
     });
-    // countdown length: one value for all, or "Custom for each" with a minutes box per reminder
+    vol.addEventListener('change', saveSettings);
+    if (!('wakeLock' in navigator)) $('wakeInfo').textContent = 'Not supported by this browser: disable sleep in the device settings instead';
+    bindSwitch('wakeSwitch', 'wakeLock', 'Keep screen awake', applyWakeLock);
+    $('watchdogInfo').textContent = 'Reloads the page at ' + CFG.WATCHDOG_TIMES.map(function (t) { return C.to12h(t); }).join(', ') +
+      (CFG.WATCHDOG_BEFORE_FAJR_MINUTES ? ' and ' + CFG.WATCHDOG_BEFORE_FAJR_MINUTES + ' minutes before Fajr' : '') + ' (masjid time), never near a prayer';
+    bindSwitch('watchdogSwitch', 'watchdog', 'Daily page refresh');
+    $('btnStop').addEventListener('click', function () { E.stop(); });
+    $('btnStopNow').addEventListener('click', function () { E.stop(); $('btnStopNow').hidden = true; log('Athan stopped'); });
+
+    // Athan: recording, per-prayer switches, test
+    var pick = $('athanPick');
+    RECORDINGS.forEach(function (r) { var o = document.createElement('option'); o.value = r.id; o.textContent = r.name; pick.appendChild(o); });
+    $('footAthan').textContent = currentRecording().name;
+    bindSelect('athanPick', 'athan', function () {
+      $('athanState').textContent = '';
+      $('footAthan').textContent = currentRecording().name;
+      log('Athan recording: ' + currentRecording().name);
+      E.preload();                             // download and keep the new recording now
+    });
+    buildList('prayerSwitches', 'enabled', C.PRAYERS, LABEL);
+    $('btnTest').setAttribute('data-unlock', '');
+    $('btnTest').addEventListener('click', function () {
+      // a tap is a user gesture: this also unlocks audio if needed
+      E.testPlay('Test').then(function () { updateAudioButton(); }, function () {});
+    });
+
+    // Iqamah reminders: switches, countdown length (one for all, or per reminder), test
+    buildList('cueSwitches', 'cue', CUE_IDS, CUE_LABEL);
+    buildList('cueEach', 'cueEach', CUE_IDS, CUE_LABEL);
     var cm = $('cueMinutes'), each = $('cueEach');
     cm.value = settings.cueMode === 'custom' ? 'custom' : String(settings.cueMinutes);
     if (cm.value === '') { // a saved value not in the list
       var o = document.createElement('option'); o.value = String(settings.cueMinutes); o.textContent = settings.cueMinutes + ' minutes';
       cm.insertBefore(o, cm.lastElementChild); cm.value = o.value;
     }
-    Object.keys(CUE_LABEL).forEach(function (k) {
-      var row = el('label', 'switch-row each-row');
-      row.appendChild(el('strong', '', CUE_LABEL[k]));
-      var box = el('span', 'each-input');
-      var inp = document.createElement('input');
-      inp.type = 'number'; inp.min = '1'; inp.max = '120'; inp.step = '1'; inp.inputMode = 'numeric';
-      inp.id = 'each-' + k; inp.value = String(settings.cueEach[k]);
-      inp.setAttribute('aria-label', CUE_LABEL[k] + ' countdown in minutes');
-      inp.addEventListener('change', function () {
-        var v = Math.round(+inp.value);
-        if (!(v >= 1 && v <= 120)) v = settings.cueEach[k];
-        inp.value = String(v);
-        settings.cueEach[k] = v; saveSettings();
-        log(CUE_LABEL[k] + ' countdown: ' + v + ' min');
-      });
-      box.appendChild(inp); box.appendChild(el('small', '', 'min'));
-      row.appendChild(box);
-      each.appendChild(row);
-    });
     each.hidden = settings.cueMode !== 'custom';
     cm.addEventListener('change', function () {
       if (cm.value === 'custom') { settings.cueMode = 'custom'; log('Reminder countdown: custom for each prayer'); }
@@ -813,30 +874,28 @@
       each.hidden = settings.cueMode !== 'custom';
       saveSettings();
     });
-    var dsw = $('dhikrSwitch'), dns = $('dhikrNightSwitch'), dev = $('dhikrEvery');
-    dsw.checked = settings.dhikr; dns.checked = settings.dhikrNight; dev.value = String(settings.dhikrEvery);
-    dsw.addEventListener('change', function () { settings.dhikr = dsw.checked; saveSettings(); log('Dhikr screen ' + (dsw.checked ? 'on' : 'off')); });
-    dns.addEventListener('change', function () { settings.dhikrNight = dns.checked; saveSettings(); log('Dhikr screen all night ' + (dns.checked ? 'on' : 'off')); });
-    dev.addEventListener('change', function () { settings.dhikrEvery = +dev.value; saveSettings(); });
-    $('btnDhikrPreview').addEventListener('click', function () { hideDhikr(); dh.previewUntil = now() + 60000; renderClock(); });
+    $('btnTestCue').setAttribute('data-unlock', '');
+    $('btnTestCue').addEventListener('click', function () { if (!E.isUnlocked()) doUnlock(); testReminder(); });
+    $('cueClose').addEventListener('click', function () {
+      var k = $('cue').getAttribute('data-key'); if (k) cueHidden[k] = true; $('cue').hidden = true;
+    });
+
+    // Screen care
+    bindSwitch('dhikrSwitch', 'dhikr', 'Dhikr screen');
+    bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Dhikr screen all night');
+    bindSelect('dhikrEvery', 'dhikrEvery');
+    $('btnDhikrNow').addEventListener('click', startDhikrManual);
+    $('btnDhikr').addEventListener('click', startDhikrManual);
     $('dhikrClose').addEventListener('click', dismissDhikr);
+    $('dhikrSee').addEventListener('click', function () {
+      settings.dhikrSeeThrough = !settings.dhikrSeeThrough; saveSettings(); renderDhikrLook();
+    });
     // Esc closes whichever full-screen message is up (TV remotes: Back often sends Escape)
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
       if (!$('cue').hidden) $('cueClose').click();
       else if (dh.shown) dismissDhikr();
     }, true);
-    $('btnTestCue').setAttribute('data-unlock', '');
-    $('btnTestCue').addEventListener('click', function () { if (!E.isUnlocked()) doUnlock(); testReminder(); });
-    $('cueClose').addEventListener('click', function () {
-      var k = $('cue').getAttribute('data-key'); if (k) cueHidden[k] = true; $('cue').hidden = true;
-    });
-    $('athanName').textContent = CFG.ATHAN_NAME;
-    $('btnTest').setAttribute('data-unlock', '');
-    $('btnTest').addEventListener('click', function () {
-      // a tap is a user gesture: this also unlocks audio if needed
-      E.testPlay('Test').then(function () { updateAudioButton(); }, function () {});
-    });
   }
 
   /* ---------- masjid selection ---------- */
@@ -936,28 +995,6 @@
       D.useMasjid();
       say('Back to the default masjid.', 'ok');
     });
-  }
-
-  function wireSettings() {
-    var ms = $('masterSwitch'); ms.checked = settings.master;
-    ms.addEventListener('change', function () {
-      settings.master = ms.checked; saveSettings(); renderStatuses(); updateAudioChip();
-      log('Automatic playback ' + (ms.checked ? 'ON' : 'OFF'));
-    });
-    var vol = $('volume'); vol.value = Math.round(settings.volume * 100); $('volOut').textContent = vol.value + '%';
-    vol.addEventListener('input', function () {
-      settings.volume = vol.value / 100; $('volOut').textContent = vol.value + '%'; E.setVolume(settings.volume);
-    });
-    vol.addEventListener('change', saveSettings);
-    var ws = $('wakeSwitch'); ws.checked = settings.wakeLock;
-    if (!('wakeLock' in navigator)) $('wakeInfo').textContent = 'Not supported by this browser: disable sleep in the device settings instead';
-    ws.addEventListener('change', function () { settings.wakeLock = ws.checked; saveSettings(); applyWakeLock(); });
-    var wd = $('watchdogSwitch'); wd.checked = settings.watchdog;
-    $('watchdogInfo').textContent = 'Reloads the page at ' + CFG.WATCHDOG_TIMES.map(function (t) { return C.to12h(t); }).join(', ') +
-      (CFG.WATCHDOG_BEFORE_FAJR_MINUTES ? ' and ' + CFG.WATCHDOG_BEFORE_FAJR_MINUTES + ' minutes before Fajr' : '') + ' (masjid time), never near a prayer';
-    wd.addEventListener('change', function () { settings.watchdog = wd.checked; saveSettings(); log('Daily page refresh ' + (wd.checked ? 'ON' : 'OFF')); });
-    $('btnStop').addEventListener('click', function () { E.stop(); });
-    $('btnStopNow').addEventListener('click', function () { E.stop(); $('btnStopNow').hidden = true; log('Athan stopped'); });
   }
 
   function toggle(btn, panel, onOpen) {
@@ -1065,8 +1102,7 @@
       storageSuffix: offset ? '.test' : '',
       store: S,
       lateMinutes: CFG.LATE_PLAY_MINUTES,
-      athanUrl: CFG.ATHAN_URL,
-      athanName: CFG.ATHAN_NAME,
+      athan: currentRecording,
       getSettings: function () { return settings; },
       onStatus: function (kind, msg) {
         if (kind === 'error') {
@@ -1096,7 +1132,6 @@
     });
 
     wireSettings();
-    buildPrayerSwitches();
     wireMasjidForm();
     renderMasjidInfo();
     wireTitle();

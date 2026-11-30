@@ -26,10 +26,18 @@
   WIDGET_MONTHLY: 'https://timing.athanplus.com/masjid/widgets/monthly',
   SNAPSHOT_URL: 'data/schedule.json',  // built by the GitHub Action for the default masjid only
 
-  // The Athan recording (fixed; not changeable from the page). Downloaded once and
-  // kept in the browser so it still plays offline.
-  ATHAN_URL: 'https://praytimes.org/audio/sunni/Al-Hussaini.mp3',
-  ATHAN_NAME: 'Al-Hussaini',
+  // Athan recordings, hosted in this repo (assets/athan/). The page plays the one chosen
+  // under Athan settings (ATHAN_DEFAULT until someone changes it). The chosen file is
+  // downloaded once and kept in the browser, so it still plays offline.
+  // To add one: drop an MP3 in assets/athan/ and add a line here.
+  ATHAN_RECORDINGS: [
+    { id: 'al-hussaini', name: 'Al-Hussaini', url: 'assets/athan/al-hussaini.mp3' },
+    { id: 'nasser-alqatami', name: 'Nasser Alqatami', url: 'assets/athan/nasser-alqatami.mp3' },
+    { id: 'hamad-deghreri', name: 'Hamad Deghreri', url: 'assets/athan/hamad-deghreri.mp3' },
+    { id: 'suhaib-khatba', name: 'Suhaib Khatba', url: 'assets/athan/suhaib-khatba.mp3' },
+    { id: 'mansour-al-zahrani', name: 'Mansour al-Zahrani', url: 'assets/athan/mansour-al-zahrani.mp3' }
+  ],
+  ATHAN_DEFAULT: 'al-hussaini',
 
   REFRESH_MINUTES: 45,          // routine refresh cadence (jittered ±5 min)
   RETRY_MINUTES: [1, 2, 5, 10], // back-off after a failed refresh

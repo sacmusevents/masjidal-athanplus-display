@@ -162,11 +162,16 @@ small { color: var(--muted); }
 .panel .btn:not(.btn-primary) { background: var(--pill); box-shadow: none; }
 .panel .btn:not(.btn-primary):hover { background: var(--blue-soft); }
 .stop-float { position: fixed; z-index: 80; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-  width: min(94vw, 1700px); min-height: 2.6em; display: flex; align-items: center; justify-content: center;
+  width: min(94vw, 1700px); min-height: 2.6em; display: flex; align-items: center; justify-content: center; gap: .55em;
   font: inherit; font-size: clamp(20px, 2.2vw, 44px); font-weight: 600; letter-spacing: .02em; color: #B4574E; cursor: pointer;
-  background: rgba(255, 255, 255, .72); border: 1.5px solid rgba(180, 87, 78, .28); border-radius: 99px;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(16, 24, 40, .10); }
-.stop-float:hover, .stop-float:focus-visible { background: rgba(255, 255, 255, .9); color: #A3473F; }
+  background: rgba(255, 255, 255, .78); border: 1.5px solid rgba(180, 87, 78, .35); border-radius: 99px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(16, 24, 40, .12), inset 0 -3px 0 rgba(180, 87, 78, .10); transition: transform .12s, box-shadow .12s; }
+/* a round × badge makes it read as a button, not a label */
+.stop-x { width: 1.35em; height: 1.35em; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(180, 87, 78, .14); color: #B4574E; font-size: .95em; line-height: 1; font-weight: 500; flex: none; }
+.stop-float:hover, .stop-float:focus-visible { background: rgba(255, 255, 255, .92); color: #A3473F; box-shadow: 0 8px 28px rgba(16, 24, 40, .16), inset 0 -3px 0 rgba(180, 87, 78, .14); }
+.stop-float:active { transform: translateX(-50%) translateY(1px); box-shadow: 0 3px 12px rgba(16, 24, 40, .12); }
 .stop-float:focus-visible { outline: 3px solid rgba(180, 87, 78, .5); outline-offset: 3px; }
 
 .btn-ghost { background: transparent; box-shadow: none; color: var(--muted); }
@@ -252,10 +257,13 @@ input.switch:checked::after { transform: translateX(1.25em); }
 
 /* screen care: dhikr over slowly moving theme colours */
 .dhikr { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 55; overflow: hidden; color: #fff; background: #08204A; }
-/* night: see-through, the prayer times stay readable underneath */
-.dhikr.night { background: transparent; }
-.dhikr.night .dhikr-bg { opacity: .62; }
-.dhikr.night .dhikr-ar, .dhikr.night .dhikr-tr { text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+/* see-through (night and manual by default): the prayer times stay readable underneath */
+.dhikr.see { background: transparent; }
+.dhikr.see .dhikr-bg { opacity: .62; }
+.dhikr.see .dhikr-ar, .dhikr.see .dhikr-tr { text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.dhikr-see { position: absolute; z-index: 2; right: 1.2em; bottom: 3.6vh; font: inherit; font-size: .85em; color: rgba(255,255,255,.85);
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); border-radius: 99px; padding: .45em 1em; cursor: pointer; }
+.dhikr-see:hover, .dhikr-see:focus-visible { background: rgba(255,255,255,.25); }
 .dhikr-bg { position: absolute; top: 50%; left: 50%; width: 250vmax; height: 250vmax; margin: -125vmax 0 0 -125vmax; /* covers the screen at any rotation */
   background: linear-gradient(120deg, #0B47A8, #2A2F86, #0E6E7A, #4B2A6E, #0B3B8C, #08204A, #1C5FB8, #0B47A8);
   background-size: 400% 400%; animation: dhikrBg 90s ease-in-out infinite alternate, dhikrSpin 240s linear infinite; }
@@ -274,8 +282,7 @@ input.switch:checked::after { transform: translateX(1.25em); }
   80% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
   100% { opacity: 0; transform: translateY(-2vh) scale(1.02); filter: blur(6px); }
 }
-.dhikr-foot { position: absolute; bottom: 4vh; left: 0; right: 0; text-align: center; font-size: 1.05em; line-height: 1.6; color: rgba(255,255,255,.6); letter-spacing: .03em; }
-#dhikrFoot2 { font-size: .9em; color: rgba(255,255,255,.5); font-variant-numeric: tabular-nums; }
+.dhikr-foot { position: absolute; bottom: 4vh; left: 0; right: 0; text-align: center; font-size: 1.05em; line-height: 1.6; color: rgba(255,255,255,.6); letter-spacing: .03em; font-variant-numeric: tabular-nums; }
 .dhikr .cue-x { z-index: 2; }
 @media (prefers-reduced-motion: reduce) {
   .dhikr-bg { animation: dhikrBg 90s linear infinite alternate; }

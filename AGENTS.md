@@ -53,12 +53,14 @@ moment passed more than a minute ago (device asleep). Per-reminder switches live
 
 ### Screen care (dhikr display)
 
-`dhikrTick(n, p)` runs every second from the clock; `dhikrMode()` returns '', 'preview', 'night' or 'day'.
+`dhikrTick(n, p)` runs every second from the clock; `dhikrMode()` returns '', 'manual', 'night' or 'day'.
+Manual (`startDhikrManual()`, flag `athan.dhikrManual.v1`) loops until × even across reloads, ignoring quiet windows; night and
+manual are see-through when `settings.dhikrSeeThrough` (toggle `#dhikrSee`, `renderDhikrLook()`).
 Hidden while an Athan plays or the reminder `#cue` is visible, during the first `DHIKR_START_DELAY_MIN` after load, and inside
 `dhikrQuiet()`: Adhan − 15 … Adhan + 5 min, and Iqamah − (`cueLen()` + 2) … Iqamah + 10 min (Jumu'ah alike).
 Night (`dhikrNightWindow()`: Isha Iqamah + 60 min … next Fajr − 30 min) loops and is see-through (`.dhikr.night`).
 Day: one round of the phrases per clock-aligned slot (`settings.dhikrEvery`), started within 2 min of the slot.
-× / Esc: `dismissDhikr()` — day: that round only; night: off until the night ends (`athan.dhikrNightOff.v1`, survives reloads).
+× / Esc: `dismissDhikr()` — day: that round only; night: off until the night ends (`athan.dhikrNightOff.v1`, survives reloads); manual: ends manual mode.
 Phrases advance on `animationend` with a 10 s clock backup. Arabic is written without full vowel marks on purpose:
 many system fonts misplace them around the Allah ligature.
 
@@ -128,7 +130,8 @@ python3 -m http.server 8765        # open http://localhost:8765/
   - Write an adapter that produces the normalized day shape above.
   - Plug it into `data.js` next to the Masjidal fetch.
   - Keep validation (`AthanCore.validDay`) and the cache and fallback chain.
-- **A different Athan recording:** change `ATHAN_URL`. It must be CORS-enabled, or committed to the repo. A per-prayer recording, such as a separate Fajr Athan, would go in `audio-engine.js`'s `athanSource()`.
+- **A different Athan recording:** add the MP3 to `assets/athan/` and an entry to `CFG.ATHAN_RECORDINGS` (`ATHAN_DEFAULT` = default id). The chosen one is `settings.athan`; the engine reads it through `opts.athan()` and re-downloads when it changes. A per-prayer recording (e.g. a separate Fajr Athan) would extend `currentRecording()`.
+- **Settings:** add a key to `SCHEMA` in `app.js` (default + validator); bind it with `bindSwitch` / `bindSelect`, or `buildList` for per-prayer maps. Do not hand-write load/save code.
 - **Translations / RTL:** the UI strings are in `index.html` and `app.js`. There is no i18n framework, so keep it simple.
 
 ## 7. Tone when helping end users

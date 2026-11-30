@@ -116,15 +116,19 @@
   }
 
   /*
-   * The Athan recording is fixed (config ATHAN_URL). It is downloaded once and kept in
-   * IndexedDB so it still plays when the audio host or the internet is down. If caching
-   * is impossible, the file is streamed straight from its URL instead.
+   * The chosen Athan recording (opts.athan() -> {url, name}) is downloaded once and kept in
+   * IndexedDB so it still plays when the network is down. Choosing another recording
+   * replaces the stored copy. If caching is impossible, the file is streamed from its URL.
    */
-  var athanSrc = null, athanP = null, athanMode = '';
+  var athanSrc = null, athanP = null, athanMode = '', athanFor = '';
   function athanSource() {
+    var src = opts.athan().url;
+    if (athanFor !== src) {                 // a different recording was chosen
+      if (athanSrc) { try { URL.revokeObjectURL(athanSrc); } catch (e) { /* ignore */ } }
+      athanSrc = null; athanP = null; athanFor = src;
+    }
     if (athanSrc) return Promise.resolve(athanSrc);
     if (athanP) return athanP;
-    var src = opts.athanUrl;
     athanP = opts.store.get('athan').then(function (rec) {
       if (rec && rec.src === src && rec.data && rec.data.byteLength > 1000) return rec;
       return fetch(src, { cache: 'no-cache' }).then(function (r) {
@@ -135,6 +139,7 @@
         return opts.store.put('athan', fresh).then(function () { return fresh; }, function () { return fresh; });
       });
     }).then(function (rec) {
+      if (athanFor !== src) return athanSource(); // changed again while downloading
       athanSrc = URL.createObjectURL(new Blob([rec.data], { type: rec.type }));
       athanMode = 'cached';
       status('info', 'Athan recording ready (saved in this browser)');
@@ -160,7 +165,7 @@
       var p = el.play();
       return (p && p.then ? p : Promise.resolve()).then(function () {
         unlocked = true;
-        status('playing', label + ' Athan playing (' + opts.athanName + ')');
+        status('playing', label + ' Athan playing (' + opts.athan().name + ')');
       });
     }).catch(function (err) {
       playingKey = null;
@@ -223,7 +228,7 @@
 
   root.AthanEngine = {
     /**
-     * opts: { clock(), getSettings() -> {master, enabled:{}, volume}, store,
+     * opts: { clock(), getSettings() -> {master, enabled:{}, volume}, athan() -> {url, name}, store,
      *         onStatus(kind,msg), onFired(key,rec), onWake(gapMs), lateMinutes }
      */
     init: function (o) {
