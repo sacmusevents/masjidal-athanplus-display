@@ -35,7 +35,8 @@
   /* ---------- settings (localStorage; survive reloads and browser restarts) ---------- */
   var settings = { master: true, enabled: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, volume: 0.8, wakeLock: false, watchdog: true,
     // iqamah reminder (last-minute countdown + chime) per prayer, plus sunrise and each Jumu'ah
-    cue: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: true, jumuah2: true, jumuah3: true } };
+    cue: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: true, jumuah2: true, jumuah3: true },
+    cueMinutes: 1 }; // length of the reminder countdown (1 for a masjid; longer suits a home)
   try {
     var saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null');
     if (saved) {
@@ -43,6 +44,7 @@
       if (typeof saved.volume === 'number') settings.volume = saved.volume;
       if (typeof saved.wakeLock === 'boolean') settings.wakeLock = saved.wakeLock;
       if (typeof saved.watchdog === 'boolean') settings.watchdog = saved.watchdog;
+      if (typeof saved.cueMinutes === 'number' && saved.cueMinutes >= 1 && saved.cueMinutes <= 60) settings.cueMinutes = saved.cueMinutes;
       if (saved.cue) Object.keys(settings.cue).forEach(function (k) { if (typeof saved.cue[k] === 'boolean') settings.cue[k] = saved.cue[k]; });
       if (saved.enabled) C.PRAYERS.forEach(function (p) { if (typeof saved.enabled[p] === 'boolean') settings.enabled[p] = saved.enabled[p]; });
     }
@@ -118,19 +120,25 @@
     var day = D.getDay(ymd), out = [];
     if (!day) return out;
     var fri = C.weekday(ymd) === 5, jt = fri ? jumuahTimes(day) : [];
-    function add(id, hhmm, title, before, msg) {
+    // notBefore: a long countdown never starts before that prayer's Adhan
+    function add(id, hhmm, title, before, msg, info, notBefore) {
       if (!hhmm) return;
-      out.push({ id: id, key: 'cue|' + ymd + '|' + id, at: C.zonedToEpoch(ymd, hhmm, tz()), title: title, before: before, msg: msg });
+      out.push({ id: id, key: 'cue|' + ymd + '|' + id, at: C.zonedToEpoch(ymd, hhmm, tz()), title: title, before: before,
+        msg: msg, info: info, notBefore: notBefore || 0 });
     }
     var SILENT = 'Please silence your phones';
-    add('sunrise', day.adhan.sunrise, 'Sunrise', 'Sunrise in', 'Fajr time has ended');
+    add('sunrise', day.adhan.sunrise, 'Sunrise', 'Sunrise in', 'Fajr time has ended', 'Sunrise ' + C.to12h(day.adhan.sunrise),
+      day.adhan.fajr ? C.zonedToEpoch(ymd, day.adhan.fajr, tz()) : 0);
     C.PRAYERS.forEach(function (p) {
       if (p === 'dhuhr' && jt.length) return; // on Friday Jumu'ah replaces the Dhuhr iqamah
-      add(p, day.iqamah[p], LABEL[p] + ' iqamah', LABEL[p] + ' iqamah in', SILENT);
+      add(p, day.iqamah[p], LABEL[p] + ' iqamah', LABEL[p] + ' iqamah in', SILENT,
+        LABEL[p] + '  ·  Adhan ' + C.to12h(day.adhan[p]) + '  ·  Iqamah ' + C.to12h(day.iqamah[p]),
+        day.adhan[p] ? C.zonedToEpoch(ymd, day.adhan[p], tz()) : 0);
     });
     jt.forEach(function (x, i) {
       var n = jt.length > 1 ? ' ' + (i + 1) : '';
-      add('jumuah' + (i + 1), x, 'Jumu\'ah' + n, 'Jumu\'ah' + n + ' in', SILENT);
+      add('jumuah' + (i + 1), x, 'Jumu\'ah' + n, 'Jumu\'ah' + n + ' in', SILENT, 'Jumu\'ah' + n + '  ·  ' + C.to12h(x),
+        day.adhan.dhuhr ? C.zonedToEpoch(ymd, day.adhan.dhuhr, tz()) : 0);
     });
     return out;
   }
@@ -398,8 +406,8 @@
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       if (!c.test && !settings.cue[c.id]) continue;
-      var d = c.at - n;
-      if (d > 60000) continue;
+      var d = c.at - n, from = Math.max(c.at - settings.cueMinutes * 60000, c.notBefore || 0);
+      if (n < from && d > 0) continue;
       if (d > 0) { if (!show) show = { c: c, phase: 'count', secs: Math.ceil(d / 1000) }; continue; }
       if (!cueDone[c.key]) {
         cueDone[c.key] = Date.now();
@@ -414,16 +422,26 @@
     if (testCue && n - testCue.at > 60000) testCue = null;
     var box = $('cue');
     if (!show || cueHidden[show.c.key]) { if (!box.hidden) box.hidden = true; return; }
+    var long = show.phase === 'count' && show.secs >= 60;
     box.hidden = false;
-    box.className = 'cue ' + show.phase;
+    box.className = 'cue ' + show.phase + (long ? ' long' : '');
     box.setAttribute('data-key', show.c.key);
     $('cueLabel').textContent = show.phase === 'count' ? show.c.before : show.c.title;
-    $('cueNum').textContent = show.phase === 'count' ? String(show.secs) : '';
-    $('cueMsg').textContent = show.phase === 'count' ? 'seconds' : show.c.msg;
+    if (show.phase !== 'count') $('cueNum').textContent = '';
+    else if (long) { // "14m 59s" (small units); a whole minute reads "15m"
+      var m = Math.floor(show.secs / 60), x = show.secs % 60;
+      $('cueNum').innerHTML = m + '<small>m</small>' + (x ? ' ' + x + '<small>s</small>' : '');
+    } else $('cueNum').textContent = String(show.secs);
+    $('cueMsg').textContent = show.phase === 'count' ? (long ? '' : 'seconds') : show.c.msg;
+    // quiet context line at the top: place name, time, prayer times, date
+    var p = C.zonedParts(n, tz()), h12 = p.h % 12 === 0 ? 12 : p.h % 12;
+    $('cueTop1').textContent = [currentTitle(), h12 + ':' + C.pad(p.mi) + ' ' + (p.h >= 12 ? 'PM' : 'AM')].filter(Boolean).join('  ·  ');
+    $('cueTop2').textContent = [show.c.info, $('gregDate').textContent, $('hijriDate').textContent !== '—' ? $('hijriDate').textContent : '']
+      .filter(Boolean).join('  ·  ');
   }
   function testReminder() {
     testCue = { test: true, id: 'test', key: 'cue|test|' + Date.now(), at: now() + 10000,
-      title: 'Test iqamah', before: 'Test iqamah in', msg: 'Please silence your phones' };
+      title: 'Test iqamah', before: 'Test iqamah in', msg: 'Please silence your phones', info: 'Test reminder' };
     renderClock();
   }
 
@@ -461,7 +479,7 @@
       if (Math.abs(e.at - n) < 15 * 60000 || (e.iqamahAt && Math.abs(e.iqamahAt - n) < 15 * 60000)) reason = e.label + ' is within 15 minutes';
     }
     for (var j = 0; j < cues.length && !reason; j++) {
-      if (settings.cue[cues[j].id] && Math.abs(cues[j].at - n) < 15 * 60000) reason = cues[j].title + ' reminder is within 15 minutes';
+      if (settings.cue[cues[j].id] && Math.abs(cues[j].at - n) < (Math.max(15, settings.cueMinutes + 5)) * 60000) reason = cues[j].title + ' reminder is within 15 minutes';
     }
     if (!reason && settings.master && E.isUnlocked() && !autoplayOk) reason = 'this browser needs a tap to allow audio after a reload';
     try { localStorage.setItem(LS_WATCHDOG, key); } catch (e) { return; }
@@ -620,6 +638,14 @@
       });
       row.appendChild(sw);
       cbox.appendChild(row);
+    });
+    var cm = $('cueMinutes'); cm.value = String(settings.cueMinutes);
+    if (cm.value !== String(settings.cueMinutes)) { // a saved value not in the list
+      var o = document.createElement('option'); o.value = o.textContent = String(settings.cueMinutes); cm.appendChild(o); cm.value = o.value;
+    }
+    cm.addEventListener('change', function () {
+      settings.cueMinutes = +cm.value || 1; saveSettings();
+      log('Reminder countdown length: ' + settings.cueMinutes + ' min');
     });
     $('btnTestCue').setAttribute('data-unlock', '');
     $('btnTestCue').addEventListener('click', function () { if (!E.isUnlocked()) doUnlock(); testReminder(); });
@@ -821,9 +847,16 @@
     return 'Look in this browser\'s site settings for "Autoplay" or "Media autoplay" and allow it for ' + site + '.';
   }
 
-  /** "Allow audio": everything a page can do itself, then a test chime and browser steps */
+  /** "Allow audio": everything a page can do itself, then browser steps.
+      The sound that turns audio on IS the Iqamah chime, played inside the tap. */
   function allowAudio() {
-    var p = doUnlock(); // must start inside the tap
+    var p = E.isPlaying() ? Promise.resolve(true) : E.chime().then(function (ok) {
+      if (!ok) return doUnlock();                     // fall back to the silent unlock
+      setBanner('audio', '', '');
+      log('Athan audio enabled (Iqamah chime played)');
+      if (E.retryRecentFailed()) log('Playing the Athan that was blocked a moment ago');
+      return true;
+    });
     S.requestPersistence(); // keep the downloaded Athan from being evicted
     if (settings.wakeLock) applyWakeLock();
     $('audioSteps').textContent = browserSteps();
@@ -831,8 +864,7 @@
     $('audioResult').textContent = 'Checking…';
     p.then(function (ok) {
       if (ok) {
-        $('audioResult').textContent = '✓ Sound is allowed. You should hear a short chime now.';
-        try { E.chime(); } catch (e) { /* ignore */ }
+        $('audioResult').textContent = '✓ Sound is allowed. You should hear the Iqamah chime now.';
       } else {
         $('audioResult').textContent = '✗ This browser still refused sound. Follow the steps below, then reload the page.';
       }
@@ -953,14 +985,24 @@
       if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       else enterFs().catch(function () {});
     });
+    /** the browser's own full screen (F11, View → Enter Full Screen, kiosk) fires no event for the page */
+    function browserFs() {
+      try { if (window.matchMedia && matchMedia('(display-mode: fullscreen)').matches) return true; } catch (e) { /* old browser */ }
+      // window exactly screen-sized (not just larger: a zoomed-out page is larger too)
+      return Math.abs(window.innerHeight - screen.height) <= 2 && Math.abs(window.innerWidth - screen.width) <= 2;
+    }
     function onFs() {
       var fs = isFs();
       if (!leaving) rememberFs(fs); // leaving full screen because of a reload does not count
       if (fs) fsRestorePending = false;
-      document.documentElement.classList.toggle('is-fullscreen', fs || fsRestorePending);
+      document.documentElement.classList.toggle('is-fullscreen', fs || fsRestorePending || browserFs());
       $('btnFullscreen').textContent = fs ? 'Exit full screen' : 'Full screen';
     }
     document.addEventListener('fullscreenchange', onFs);
+    window.addEventListener('resize', function () {
+      document.documentElement.classList.toggle('is-fullscreen', isFs() || fsRestorePending || browserFs());
+    });
+    if (browserFs()) document.documentElement.classList.add('is-fullscreen');
     document.addEventListener('webkitfullscreenchange', onFs);
     var wasFs = false;
     try { wasFs = sessionStorage.getItem(FS_KEY) === '1'; } catch (e) { wasFs = false; }

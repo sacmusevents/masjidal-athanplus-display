@@ -80,7 +80,8 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
   - each prayer's Athan result: played, missed or failed
   - Jumu'ah times
   - the Hijri date
-- **Iqamah reminder:** one minute before each selected Iqamah (and optionally Sunrise and each Jumu'ah), the whole screen turns into a blue countdown from 60 to 1. At zero it shows **“Please silence your phones”** (or “Fajr time has ended” at Sunrise) for a minute and plays a short chime.
+- **Iqamah reminder:** before each selected Iqamah (and optionally Sunrise and each Jumu'ah), the whole screen turns into a blue countdown. It lasts 1 minute by default; **Athan settings → Iqamah reminders → Countdown length** sets 1–30 minutes (a longer one suits a home). Longer countdowns read like *14m 59s*, the last minute counts down in seconds, and a countdown never starts before that prayer's Adhan.
+  - A quiet line at the top shows the title (if set), the time, the prayer with its Adhan and Iqamah times, and the date. At zero it shows **“Please silence your phones”** (or “Fajr time has ended” at Sunrise) for a minute and plays a short chime.
   - The chime is generated in the browser, so it needs no file and works offline. It never interrupts an Athan.
   - Each reminder fires once; a reload does not repeat it. Tap **×** to close the screen early.
   - On Fridays the Jumu'ah reminders replace the Dhuhr one.
@@ -88,7 +89,7 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 - **Monthly timetable** for any month, read from the same schedule.
 - **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume and a test button. While an Athan plays, a red **Stop Athan** button appears next to the other buttons. The recording is downloaded once and cached, so it plays even when the internet is down.
 - **Optional title** at the top, set in **Athan settings → Display** or with `?title=`. There is none by default.
-- **Full screen** shows only the display: the help text and footer are hidden and the cards fill the screen.
+- **Full screen** shows only the display: the help text and footer are hidden and the cards fill the screen. This also applies to the browser's own full screen (F11, View → Enter Full Screen, kiosk mode).
   - It survives reloads, including the watchdog's. Browsers only allow full screen after a tap or key press, so after a reload the full-screen layout returns at once, and the first tap or key press anywhere (a TV remote's OK works) restores true full screen. Esc cancels it.
   - For screens nobody touches, the browser's own full screen (F11, or kiosk mode such as `brave --kiosk <url>`) is kept across reloads with no tap.
 - **Status chips appear only when something needs attention:** audio not enabled yet, automatic Athan switched off, or the schedule offline.
@@ -148,7 +149,7 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
 - **Sound permission belongs to the browser, not the page.** On load, the page silently checks whether the browser lets it play sound.
   - If it may, the Athan plays with no tap at all, and the page never asks.
   - If it may not, the page stays quiet about it (no pop-up, no warning). **Any tap anywhere** on the page allows sound until the next reload, because browsers treat a tap as permission.
-  - **Allow audio** (bottom button) does this on purpose: it enables sound, asks the browser to keep the Athan recording stored, plays a short test chime, and shows the exact setting for the visitor's browser (Brave, Edge, Safari, Firefox, Chrome, Opera, Samsung Internet, iPhone/iPad). A page cannot change the browser's own permission itself; only that setting makes it permanent.
+  - **Allow audio** (bottom button) does this on purpose: it enables sound, asks the browser to keep the Athan recording stored, plays the Iqamah chime as its test sound, and shows the exact setting for the visitor's browser (Brave, Edge, Safari, Firefox, Chrome, Opera, Samsung Internet, iPhone/iPad). A page cannot change the browser's own permission itself; only that setting makes it permanent.
   - If a scheduled Athan really is blocked, a red banner says so at that moment and offers **Allow audio**.
   - The tap lasts until the page reloads or the browser restarts. Background schedule refreshes never undo it.
   - To never need the tap, use a browser that can allow sound for the site (see [Browser limitations](#browser-limitations-please-read)).

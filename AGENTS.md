@@ -46,7 +46,7 @@ plainly. Do not invent times and do not switch to calculated times without telli
 ### Iqamah reminders (cues)
 
 `dayCues()` in `app.js` builds reminders from the masjid's own Iqamah, Sunrise and Jumu'ah times (Friday: Jumu'ah replaces Dhuhr).
-`cueTick()` runs every second from the clock: last 60 s shows the full-screen `#cue` countdown, at zero it calls
+`cueTick()` runs every second from the clock: the last `settings.cueMinutes` (default 1, never before the Adhan) shows the full-screen `#cue` countdown, at zero it calls
 `AthanEngine.chime()` (an in-memory WAV on the same unlocked `<audio>` element; it never interrupts an Athan) and shows the
 message for 60 s. Each reminder is recorded in localStorage (`athan.cues.v1`) so it fires once, and it is skipped if the
 moment passed more than a minute ago (device asleep). Per-reminder switches live in `settings.cue`.

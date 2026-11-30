@@ -12,12 +12,13 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
   <!-- Iqamah reminder: last-minute countdown, then "silence your phones" with a chime -->
   <div id="cue" class="cue" role="alert" aria-live="assertive" hidden>
     <button id="cueClose" class="cue-x" type="button" aria-label="Close this reminder" data-unlock>×</button>
+    <div class="cue-top"><div id="cueTop1"></div><div id="cueTop2"></div></div>
     <div class="cue-label" id="cueLabel"></div>
     <div class="cue-num" id="cueNum"></div>
     <div class="cue-msg" id="cueMsg"></div>
@@ -107,10 +108,17 @@
     <div class="btn-row"><button class="btn" id="btnTest" type="button">▶ Test Athan</button></div>
 
     <h3>Iqamah reminders</h3>
-    <p class="fine">One minute before each selected time, the screen shows a full-screen countdown from 60. At zero it shows
+    <p class="fine">Before each selected time, the screen shows a full-screen countdown (1 minute by default; change it below). At zero it shows
       “Please silence your phones” and plays a short chime. The bells next to the Iqamah, Sunrise and Jumu'ah times in the table switch these too.
       On Fridays the Jumu'ah reminders replace the Dhuhr one.</p>
     <div id="cueSwitches" class="prayer-switches"></div>
+    <label class="range-row cue-len"><span><strong>Countdown length</strong><br><small>1 minute suits a masjid; at home a longer countdown (e.g. 15 minutes) works well. It never starts before that prayer's Adhan.</small></span>
+      <select id="cueMinutes">
+        <option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option>
+        <option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
+        <option value="20">20 minutes</option><option value="30">30 minutes</option>
+      </select>
+    </label>
     <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder (10 s)</button></div>
 
     <h3>Display</h3>
@@ -191,12 +199,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=11"></script>
-  <script src="js/masjid.js?v=11"></script>
-  <script src="js/core.js?v=11"></script>
-  <script src="js/data.js?v=11"></script>
-  <script src="js/audio-store.js?v=11"></script>
-  <script src="js/audio-engine.js?v=11"></script>
-  <script src="js/app.js?v=11"></script>
+  <script src="js/config.js?v=12"></script>
+  <script src="js/masjid.js?v=12"></script>
+  <script src="js/core.js?v=12"></script>
+  <script src="js/data.js?v=12"></script>
+  <script src="js/audio-store.js?v=12"></script>
+  <script src="js/audio-engine.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
 </body>
 </html>

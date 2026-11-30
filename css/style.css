@@ -216,6 +216,12 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .cue { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; display: flex; flex-direction: column;
   align-items: center; justify-content: center; text-align: center; color: #fff; padding: 1em;
   background: radial-gradient(120% 90% at 50% 10%, #2F6FE4 0%, #0B47A8 45%, #06275E 100%); }
+.cue-top { position: absolute; top: 1.2em; left: 4em; right: 4em; text-align: center; color: rgba(255,255,255,.6);
+  font-weight: 400; font-size: 1em; line-height: 1.5; white-space: pre-wrap; }
+.cue-num small { font-size: .42em; font-weight: 600; margin-left: .04em; letter-spacing: 0; color: inherit; }
+.cue.long .cue-num { font-size: min(24vh, 15vw); margin: .1em 0; }
+.cue-len { margin: .2em 0 .8em; }
+.cue-len select { font: inherit; font-size: .95em; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .45em .7em; min-height: 44px; align-self: flex-start; }
 .cue-label { font-size: 2.2em; font-weight: 600; opacity: .92; letter-spacing: -.01em; }
 .cue-num { font-size: min(38vh, 34vw); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
 .cue-msg { font-size: 1.6em; opacity: .85; }
@@ -226,6 +232,14 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .cue-x { position: absolute; top: .6em; right: .8em; font: inherit; font-size: 2em; line-height: 1; width: 1.6em; height: 1.6em;
   border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
 .cue-x:hover { background: rgba(255,255,255,.25); }
+
+/* full screen (the page's button, or the browser's own full screen): the display only, filling the screen */
+.is-fullscreen .help, .is-fullscreen .foot, .is-fullscreen #audioHelp { display: none !important; }
+.is-fullscreen body { min-height: 100vh; display: flex; flex-direction: column; }
+.is-fullscreen .layout { flex: 1; }
+@media (display-mode: fullscreen) {
+  .help, .foot, #audioHelp { display: none !important; }
+}
 
 /* phones */
 @media (max-width: 600px) {
