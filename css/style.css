@@ -82,7 +82,7 @@ small { color: var(--muted); }
 .next { min-width: 12em; text-align: center; }
 .next-label { color: var(--blue); font-weight: 600; font-size: .85em; }
 .next-name { font-size: 1.7em; font-weight: 700; line-height: 1.15; }
-.next-time { color: var(--text2); font-size: .95em; }
+.next-time { color: var(--text2); font-size: 1.2em; }
 .next-time .lbl { font-size: .68em; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .next-time strong { font-weight: 600; color: var(--ink); }
 .next-time .sep { display: inline-block; width: .9em; }
@@ -320,12 +320,12 @@ input.switch:checked::after { transform: translateX(1.25em); }
 
 /* clock looks (tap the clock to cycle): "small" shrinks the clock and enlarges the next-prayer details */
 .clock { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
-.clock-small .clock { font-size: min(3.6em, 9vw); }
-.clock-small .next { font-size: 1.45em; }
-.is-fullscreen.times-off.clock-small .clock { font-size: min(7em, 11vw); }
-.is-fullscreen.times-off.clock-small .next { font-size: 1.8em; }
-@media (min-width: 1000px) { .clock-small .clock { font-size: min(4em, 5vw); } }
+.clock-small .clock { font-size: min(4.9em, 11.3vw); }   /* about 3/4 of the big clock */
+.clock-small .next { font-size: 1.22em; }
+.is-fullscreen.times-off.clock-small .clock { font-size: min(9.8em, 15vw); }
+.is-fullscreen.times-off.clock-small .next { font-size: 1.3em; }
+@media (min-width: 1000px) { .clock-small .clock { font-size: min(5.3em, 6.5vw); } }
 @media (max-width: 600px) {
-  .clock-small .clock { font-size: min(2.6em, 12vw); }
-  .clock-small .next { font-size: 1.2em; }
+  .clock-small .clock { font-size: min(2.9em, 13vw); }
+  .clock-small .next { font-size: 1.12em; }
 }
