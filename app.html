@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=29">
+  <link rel="stylesheet" href="css/style.css?v=31">
 </head>
 <body>
   <!-- Iqamah reminder: last-minute countdown, then "silence your phones" with a chime -->
@@ -164,8 +164,8 @@
 
     <h3>Masjid</h3>
     <p class="fine">Currently showing <strong id="curMasjid"></strong> <span id="curMasjidSrc"></span>.
-      Enter another masjid's Masjidal ID to switch. It is the <code>masjid_id=…</code> part of the masjid's
-      AthanPlus / Masjidal timetable link. Your choice is saved in this browser (local storage and a cookie).</p>
+      <span id="masjidHelp">Enter another masjid's Masjidal ID to switch. It is the <code>masjid_id=…</code> part of the masjid's
+      AthanPlus / Masjidal timetable link. Your choice is saved in this browser (local storage and a cookie).</span></p>
     <form id="masjidForm" class="masjid-form" autocomplete="off">
       <label>Masjidal ID<input id="mId" required maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" spellcheck="false" autocapitalize="off"></label>
       <label>Name (optional)<input id="mName" maxlength="80"></label>
@@ -237,12 +237,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=29"></script>
-  <script src="js/masjid.js?v=29"></script>
-  <script src="js/core.js?v=29"></script>
-  <script src="js/data.js?v=29"></script>
-  <script src="js/audio-store.js?v=29"></script>
-  <script src="js/audio-engine.js?v=29"></script>
-  <script src="js/app.js?v=29"></script>
+  <script src="js/config.js?v=31"></script>
+  <script src="js/masjid.js?v=31"></script>
+  <script src="js/core.js?v=31"></script>
+  <script src="js/data.js?v=31"></script>
+  <script src="js/audio-store.js?v=31"></script>
+  <script src="js/audio-engine.js?v=31"></script>
+  <script src="js/app.js?v=31"></script>
 </body>
 </html>

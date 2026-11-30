@@ -31,6 +31,8 @@ masjid TV display, mosque prayer-time screen, digital signage, GitHub Pages.
 
 ## Use it right now (no install)
 
+**In the northern Sacramento area?** Use the [Sacramento masjid picker](https://sacmusevents.github.io/sacramento-masjids/): choose your masjid from a list, no ID needed.
+
 Open the hosted page with your masjid's Masjidal ID:
 
 ```

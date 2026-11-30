@@ -22,6 +22,9 @@
     return null;
   })();
   var TOPWIN = SHELL || window, FSDOC = TOPWIN.document;
+  // an outer page that chooses the masjid itself (e.g. the Sacramento picker) sets ATHAN_PICKER:
+  // the masjid always stays in the URL, there is no "from this link" banner and no masjid form here
+  var PICKER = (function () { try { return !!(SHELL && SHELL.ATHAN_PICKER); } catch (e) { return false; } })();
   function setTitle(t) { document.title = t; if (SHELL) SHELL.document.title = t; }
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -752,7 +755,9 @@
   function pageUrl(full) {
     var a = M.active(), q = [];
     var isDefault = a.id === CFG.DEFAULT_MASJID_ID && a.tz === CFG.DEFAULT_TIMEZONE && a.name === CFG.DEFAULT_MASJID_NAME;
-    if (!isDefault || full) {
+    // inside a picker the masjid always stays in the URL, so reloads keep showing it even when
+    // this browser has another masjid saved
+    if (!isDefault || full || PICKER) {
       q.push('masjid=' + encodeURIComponent(a.id), 'tz=' + encodeURIComponent(a.tz));
       if (a.name && a.name !== 'Masjid ' + a.id) q.push('name=' + encodeURIComponent(a.name));
     }
@@ -997,8 +1002,9 @@
     $('curMasjid').textContent = a.name + ' (' + a.id + ', ' + a.tz + ')';
     $('curMasjidSrc').textContent = { link: '(from this link, not saved)', saved: '(your saved choice)', 'default': '(default)' }[M.source()] || '';
     $('mId').value = a.id; $('mName').value = a.name; $('mTz').value = a.tz;
+    if (PICKER) { $('masjidForm').hidden = true; $('masjidHelp').textContent = 'Use “Change masjid” at the top of the page to switch.'; }
     syncUrl();
-    if (M.source() === 'link' || (urlTitle !== null && urlTitle !== savedTitle())) {
+    if (!PICKER && (M.source() === 'link' || (urlTitle !== null && urlTitle !== savedTitle()))) {
       setBanner('masjid', 'warn', 'Showing ' + (M.source() === 'link' ? a.name : 'this title') + ' from this link (not saved on this device).', 'Keep these settings', function () {
         M.save(a);
         if (urlTitle !== null) saveTitle(urlTitle);
