@@ -534,7 +534,7 @@
     return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago';
   }
 
-  var firstRefreshDone = false, probeDone = false;
+  var firstRefreshDone = false;
   function renderDataStatus() {
     var m = D.meta(), chip = $('dataChip'), today = D.getDay(D.todayYmd());
     var txt, cls;
@@ -630,7 +630,7 @@
     $('btnTest').setAttribute('data-unlock', '');
     $('btnTest').addEventListener('click', function () {
       // a tap is a user gesture: this also unlocks audio if needed
-      E.testPlay('Test').then(function () { hideUnlock(); }, function () {});
+      E.testPlay('Test').then(function () { updateAudioButton(); }, function () {});
     });
   }
 
@@ -780,28 +780,65 @@
     }
   }
 
-  /* ---------- audio unlock ---------- */
-  var skippedUnlock = false;
-  function showUnlock() { if (!skippedUnlock) { $('unlock').hidden = false; $('unlockBtn').focus(); } }
-  function hideUnlock() { $('unlock').hidden = true; updateAudioChip(); }
+  /* ---------- audio permission ----------
+     No pop-up and no warning on load. Any tap anywhere enables sound for this page load
+     (browsers count it as permission). The "Allow audio" button does the same explicitly,
+     plays a test chime and shows how to allow sound permanently in this browser. */
   function doUnlock() {
-    E.unlock().then(function (ok) {
+    return E.unlock().then(function (ok) {
       if (ok) {
-        hideUnlock();
+        updateAudioButton();
         setBanner('audio', '', '');
         log('Athan audio enabled');
         if (E.retryRecentFailed()) log('Playing the Athan that was blocked a moment ago');
       }
       updateAudioChip();
+      return ok;
     });
   }
+  /** only the user's own choice is shown at the top: the master switch being off */
   function updateAudioChip() {
     var c = $('audioChip');
-    c.hidden = false;
-    if (!probeDone) { c.hidden = true; return; } // wait until we know whether audio is allowed
-    if (!settings.master) { c.textContent = 'Automatic Athan is off'; c.className = 'chip chip-btn warn'; }
-    else if (E.isUnlocked()) { c.hidden = true; }
-    else { c.textContent = '🔇 Tap to enable Athan audio'; c.className = 'chip chip-btn err'; }
+    if (settings.master) { c.hidden = true; return; }
+    c.hidden = false; c.textContent = 'Automatic Athan is off'; c.className = 'chip chip-btn warn';
+  }
+  function updateAudioButton() {
+    $('btnAudio').textContent = E.isUnlocked() ? '🔊 Audio allowed ✓' : '🔊 Allow audio';
+  }
+
+  /** what this browser needs to play sound without a tap, as plain steps */
+  function browserSteps() {
+    var ua = navigator.userAgent || '', ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var site = location.host || 'this site';
+    if (ios) return 'iPhone and iPad have no setting for this: after each reload, tap the page once. For an unattended screen, an Android tablet or TV, a laptop or a mini-PC works better.';
+    if (navigator.brave) return 'Brave: sound is allowed by default. If it was changed, open brave://settings/content/autoplay and make sure ' + site + ' is not blocked.';
+    if (/Edg\//.test(ua)) return 'Microsoft Edge: click the padlock next to the address → Permissions for this site → Media autoplay → Allow. (Or edge://settings/content/mediaAutoplay → Allow.)';
+    if (/OPR\/|Opera/.test(ua)) return 'Opera has no per-site setting for this, so it may need a tap after each restart. For an unattended screen, use Brave or Edge, or start a kiosk browser with --autoplay-policy=no-user-gesture-required.';
+    if (/SamsungBrowser/.test(ua)) return 'Samsung Internet: tap the page once after each restart, or use Brave or Edge for an unattended screen.';
+    if (/Firefox\//.test(ua)) return 'Firefox: click the padlock next to the address → Permissions → Autoplay → Allow Audio and Video.';
+    if (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS/.test(ua)) return 'Safari: Safari menu → Settings for ' + site + ' → Auto-Play → Allow All Auto-Play.';
+    if (/Chrome|Chromium|CriOS/.test(ua)) return 'Chrome has no per-site setting for this. It usually allows sound on sites you use often, but may ask for a tap after a restart. For an unattended screen, use Brave or Edge, or start Chrome as a kiosk with --autoplay-policy=no-user-gesture-required.';
+    return 'Look in this browser\'s site settings for "Autoplay" or "Media autoplay" and allow it for ' + site + '.';
+  }
+
+  /** "Allow audio": everything a page can do itself, then a test chime and browser steps */
+  function allowAudio() {
+    var p = doUnlock(); // must start inside the tap
+    S.requestPersistence(); // keep the downloaded Athan from being evicted
+    if (settings.wakeLock) applyWakeLock();
+    $('audioSteps').textContent = browserSteps();
+    $('audioHelp').hidden = false;
+    $('audioResult').textContent = 'Checking…';
+    p.then(function (ok) {
+      if (ok) {
+        $('audioResult').textContent = '✓ Sound is allowed. You should hear a short chime now.';
+        try { E.chime(); } catch (e) { /* ignore */ }
+      } else {
+        $('audioResult').textContent = '✗ This browser still refused sound. Follow the steps below, then reload the page.';
+      }
+      updateAudioButton();
+      $('audioHelp').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   }
 
   /* ---------- boot ---------- */
@@ -823,7 +860,8 @@
       onStatus: function (kind, msg) {
         if (kind === 'error') {
           log(msg, true);
-          setBanner('audio', 'err', msg, 'Enable audio', doUnlock);
+          setBanner('audio', 'err', msg, 'Allow audio', allowAudio);
+          updateAudioButton();
         } else if (kind === 'playing') {
           log(msg);
           setBanner('audio', '', '');
@@ -947,26 +985,25 @@
     }
     if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
 
-    $('unlockBtn').addEventListener('click', doUnlock);
-    $('unlockSkip').addEventListener('click', function () { skippedUnlock = true; hideUnlock(); });
-    $('audioChip').addEventListener('click', function () { if (!E.isUnlocked()) doUnlock(); else $('btnSettings').click(); });
+    $('btnAudio').addEventListener('click', allowAudio);
+    $('audioHelpClose').addEventListener('click', function () { $('audioHelp').hidden = true; });
+    $('audioChip').addEventListener('click', function () { $('btnSettings').click(); });
     // any tap anywhere re-enables audio while it is blocked (a TV remote "OK" on any button works),
     // and replays an Athan that was blocked within the last few minutes
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (t && t.hasAttribute && t.hasAttribute('data-unlock')) return; // that button unlocks itself
-      if (!E.isUnlocked() && !skippedUnlock) doUnlock();
+      if (!E.isUnlocked()) doUnlock();
     }, true);
 
     applyWakeLock();
     startWatchdogBackups();
     // some browsers (or sites allowed to autoplay) need no tap at all
     E.probe().then(function (ok) {
-      probeDone = true;
       autoplayOk = !!ok;
-      if (ok) { log('Audio permitted by browser without a tap'); hideUnlock(); }
-      else showUnlock();
+      log(ok ? 'Audio permitted by browser without a tap' : 'This browser allows sound after the first tap on the page');
       updateAudioChip();
+      updateAudioButton();
     });
 
     if ('serviceWorker' in navigator && location.protocol === 'https:') {

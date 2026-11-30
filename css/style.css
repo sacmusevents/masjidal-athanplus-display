@@ -227,16 +227,6 @@ input.switch:checked::after { transform: translateX(1.25em); }
   border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
 .cue-x:hover { background: rgba(255,255,255,.25); }
 
-/* unlock overlay */
-.unlock { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; background: rgba(28, 28, 30, .45); display: flex; align-items: center; justify-content: center; padding: 1em; }
-.unlock-card { background: var(--card); border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 1.6em; max-width: 34em; text-align: center; display: grid; gap: .8em; }
-.unlock-card p { color: var(--text2); margin: 0; }
-
-/* full screen: the display only, filling the whole screen */
-.is-fullscreen .help, .is-fullscreen .foot { display: none; }
-.is-fullscreen body { min-height: 100vh; display: flex; flex-direction: column; }
-.is-fullscreen .layout { flex: 1; }
-
 /* phones */
 @media (max-width: 600px) {
   .card { padding: 1em 1.1em; }

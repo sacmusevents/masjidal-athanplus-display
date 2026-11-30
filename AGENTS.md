@@ -34,7 +34,7 @@ How to get the values:
    - Never guess an ID. If you cannot find it, ask the user for the masjid's AthanPlus or Masjidal link.
 3. **Find the time zone** of the masjid's city as an IANA name, such as `America/New_York` or `Europe/London`. The API does not return it.
 4. **Give the user the link, plus these one-time device steps:**
-   - Tap **Enable Athan audio** once if the page asks (browsers like Brave allow sound and never ask).
+   - Tap the page once (or **Allow audio** at the bottom) on browsers that block sound; Brave and browsers set to allow autoplay need nothing. There is no pop-up.
    - Turn on **Athan settings → Keep screen awake**.
    - Tap **Keep these settings** on the banner, so the choice is remembered on that device.
    - Optional `title=` adds a heading. After any change in the settings the address bar holds a bookmarkable link.

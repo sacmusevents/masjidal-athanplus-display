@@ -216,7 +216,7 @@
       }, function (err) {
         if (err && err.name !== 'NotAllowedError') return;
         unlocked = false;
-        status('error', 'Scheduled Athan is at risk: ' + describe(err) + '. Tap “Enable Athan audio”.');
+        status('error', 'Scheduled Athan is at risk: ' + describe(err) + '. Tap anywhere on the page or “Allow audio” to allow sound again.');
       });
     }
   }
@@ -311,7 +311,7 @@
       return p.then(function () { unlocked = true; return true; }, function (err) {
         if (err && err.name === 'NotAllowedError') {
           unlocked = false;
-          status('error', 'Reminder chime could not play: ' + describe(err) + '. Tap “Enable Athan audio”.');
+          status('error', 'Reminder chime could not play: ' + describe(err) + '. Tap anywhere on the page or “Allow audio” to allow sound again.');
         }
         return false;
       });

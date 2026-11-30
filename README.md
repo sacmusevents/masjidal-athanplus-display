@@ -58,7 +58,7 @@ The choice is saved in that browser (localStorage plus a cookie) and survives re
 **Bookmarkable address.** Whenever you change the masjid or the title in the settings, the address bar updates to a link that
 reproduces them (for example `?masjid=…&tz=…&name=…&title=…`). Bookmark it or copy it to another screen.
 
-**First time on each device.** If the browser blocks sound, the page asks for one tap on **Enable Athan audio**. Browsers that let the site play sound by itself, such as Brave, never ask (see [Browser limitations](#browser-limitations-please-read)).
+**First time on each device.** The page never interrupts you about sound. If the browser blocks sound until a tap, any tap on the page allows it; **Allow audio** at the bottom does the same, plays a test chime and shows how to allow sound for good in that browser. Browsers such as Brave allow it by themselves (see [Browser limitations](#browser-limitations-please-read)).
 For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 
 ---
@@ -147,7 +147,9 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
 
 - **Sound permission belongs to the browser, not the page.** On load, the page silently checks whether the browser lets it play sound.
   - If it may, the Athan plays with no tap at all, and the page never asks.
-  - If it may not, the page shows **Enable Athan audio**. That tap is the browser's own rule (a user gesture unlocks sound for this page load); the page cannot grant itself permission, and hiding the prompt would not make the browser allow sound.
+  - If it may not, the page stays quiet about it (no pop-up, no warning). **Any tap anywhere** on the page allows sound until the next reload, because browsers treat a tap as permission.
+  - **Allow audio** (bottom button) does this on purpose: it enables sound, asks the browser to keep the Athan recording stored, plays a short test chime, and shows the exact setting for the visitor's browser (Brave, Edge, Safari, Firefox, Chrome, Opera, Samsung Internet, iPhone/iPad). A page cannot change the browser's own permission itself; only that setting makes it permanent.
+  - If a scheduled Athan really is blocked, a red banner says so at that moment and offers **Allow audio**.
   - The tap lasts until the page reloads or the browser restarts. Background schedule refreshes never undo it.
   - To never need the tap, use a browser that can allow sound for the site (see [Browser limitations](#browser-limitations-please-read)).
 - **Each Athan plays once.** It is recorded as `date|prayer` the moment it fires. Refreshes, recalculations, reloads and a second open tab never play it again.

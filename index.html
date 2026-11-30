@@ -12,22 +12,9 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
-  <!-- One-time audio permission (browsers block sound until the page is tapped) -->
-  <div id="unlock" class="unlock" role="dialog" aria-modal="true" aria-labelledby="unlockTitle" hidden>
-    <div class="unlock-card">
-      <h2 id="unlockTitle">Enable Athan audio</h2>
-      <p>This browser blocked automatic sound, so the page cannot play the Athan by itself yet.
-         Tap the button once to allow it for this visit.</p>
-      <p>To avoid this tap after every restart, use a browser that lets this site play sound on its own
-         (Brave works out of the box; Edge, Safari and Firefox can be set to allow it). See <a href="#help">Important</a>.</p>
-      <button id="unlockBtn" class="btn btn-primary btn-xl" type="button" data-unlock autofocus>Enable Athan audio</button>
-      <button id="unlockSkip" class="btn btn-ghost" type="button">Continue without audio</button>
-    </div>
-  </div>
-
   <!-- Iqamah reminder: last-minute countdown, then "silence your phones" with a chime -->
   <div id="cue" class="cue" role="alert" aria-live="assertive" hidden>
     <button id="cueClose" class="cue-x" type="button" aria-label="Close this reminder" data-unlock>×</button>
@@ -79,7 +66,16 @@
     <button class="btn" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Athan settings</button>
     <button class="btn" id="btnRefresh" type="button">Refresh times</button>
     <button class="btn" id="btnFullscreen" type="button">Full screen</button>
+    <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp">🔊 Allow audio</button>
   </nav>
+
+  <section id="audioHelp" class="panel card" hidden aria-labelledby="audioHelpTitle" aria-live="polite">
+    <div class="month-head"><h2 id="audioHelpTitle">Audio</h2><button class="banner-x" id="audioHelpClose" type="button" aria-label="Close">×</button></div>
+    <p id="audioResult"></p>
+    <p class="fine">A web page cannot change the browser's own sound permission by itself. The tap you just made allows sound until
+      the page is reloaded or the browser restarts. To allow it for good, set it once in the browser:</p>
+    <p id="audioSteps"></p>
+  </section>
 
   <section id="settings" class="panel card" hidden aria-labelledby="settingsTitle">
     <h2 id="settingsTitle">Athan settings</h2>
@@ -170,16 +166,15 @@
       <li><strong>Keep the tab in the foreground.</strong> Browsers slow down or freeze background tabs. Phones (especially iPhone/iPad)
         suspend pages when the screen locks. An Athan that comes due during sleep is played on wake-up if it is at most
         <span id="lateMin">5</span> minutes late, and otherwise is shown as <em>missed</em>. It is never played twice.</li>
-      <li><strong>Sound needs the browser's permission.</strong> Browsers block sound until a site is allowed to play it.
-        The page checks this when it opens: if sound is allowed, it plays the Athan with no tap at all. If not, it asks for one tap,
-        and that tap only counts until the page is reloaded or the browser restarts. To skip the tap for good, use a browser
-        that lets this site play sound by itself:
-        <em>Brave</em> (allowed by default; check <code>brave://settings/content/autoplay</code>),
-        <em>Microsoft Edge</em> (Site permissions → Media autoplay → <em>Allow</em>),
-        <em>Safari on Mac</em> (Settings for this website → Auto-Play → <em>Allow All Auto-Play</em>),
-        <em>Firefox</em> (site permissions → Autoplay → <em>Allow Audio and Video</em>), or a kiosk browser started with
-        <code>--autoplay-policy=no-user-gesture-required</code>. Chrome has no such setting and may ask again after a restart.
-        iPhone and iPad always need the tap after a reload.</li>
+      <li><strong>Sound.</strong> Some browsers block sound until someone taps the page. The page never interrupts you about it:
+        any tap anywhere on the page allows sound until the next reload, and <em>Allow audio</em> at the bottom does the same,
+        plays a short test chime and shows how to allow sound for good in your browser.
+        Browsers that let this site play sound by itself never need the tap:
+        <em>Brave</em> (allowed by default), <em>Microsoft Edge</em> (Site permissions → Media autoplay → <em>Allow</em>),
+        <em>Safari on Mac</em> (Settings for this website → Auto-Play → <em>Allow All Auto-Play</em>) and
+        <em>Firefox</em> (site permissions → Autoplay → <em>Allow Audio and Video</em>). Chrome and Opera have no such setting;
+        for an unattended screen use one of the others, or start a kiosk browser with
+        <code>--autoplay-policy=no-user-gesture-required</code>. iPhone and iPad always need a tap after a reload.</li>
       <li><strong>Bells.</strong> In the table, the bell next to an Adhan time switches that prayer's Athan. The bell next to an Iqamah,
         Sunrise or Jumu'ah time switches its reminder: a one-minute full-screen countdown, then “Please silence your phones” and a chime.</li>
       <li><strong>Daily refresh.</strong> The page reloads itself at 1:15 AM, 10:00 AM and 30 minutes before Fajr (masjid time), never near a prayer,
@@ -196,12 +191,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=10"></script>
-  <script src="js/masjid.js?v=10"></script>
-  <script src="js/core.js?v=10"></script>
-  <script src="js/data.js?v=10"></script>
-  <script src="js/audio-store.js?v=10"></script>
-  <script src="js/audio-engine.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/config.js?v=11"></script>
+  <script src="js/masjid.js?v=11"></script>
+  <script src="js/core.js?v=11"></script>
+  <script src="js/data.js?v=11"></script>
+  <script src="js/audio-store.js?v=11"></script>
+  <script src="js/audio-engine.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 </html>
