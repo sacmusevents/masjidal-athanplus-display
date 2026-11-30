@@ -53,11 +53,14 @@ moment passed more than a minute ago (device asleep). Per-reminder switches live
 
 ### Screen care (dhikr display)
 
-`dhikrTick(n, p)` runs every second from the clock. `dhikrShouldShow()` decides: never while an Athan plays or the
-reminder `#cue` is visible; never inside `dhikrQuiet()` (Adhan − 15 min … max(Adhan, Iqamah) + 10 min, and around
-each Jumu'ah); otherwise all night (`dhikrNight()`: Isha Iqamah + 60 min … next Fajr − 30 min) or on clock-aligned slots
-(`minutes % settings.dhikrEvery < settings.dhikrFor`). Phrases advance on `animationend`, with a 10 s clock backup.
-Arabic is written without full vowel marks on purpose: many system fonts misplace them around the Allah ligature.
+`dhikrTick(n, p)` runs every second from the clock; `dhikrMode()` returns '', 'preview', 'night' or 'day'.
+Hidden while an Athan plays or the reminder `#cue` is visible, during the first `DHIKR_START_DELAY_MIN` after load, and inside
+`dhikrQuiet()`: Adhan − 15 … Adhan + 5 min, and Iqamah − (`cueLen()` + 2) … Iqamah + 10 min (Jumu'ah alike).
+Night (`dhikrNightWindow()`: Isha Iqamah + 60 min … next Fajr − 30 min) loops and is see-through (`.dhikr.night`).
+Day: one round of the phrases per clock-aligned slot (`settings.dhikrEvery`), started within 2 min of the slot.
+× / Esc: `dismissDhikr()` — day: that round only; night: off until the night ends (`athan.dhikrNightOff.v1`, survives reloads).
+Phrases advance on `animationend` with a 10 s clock backup. Arabic is written without full vowel marks on purpose:
+many system fonts misplace them around the Allah ligature.
 
 ## 3. Hard rules for code changes
 

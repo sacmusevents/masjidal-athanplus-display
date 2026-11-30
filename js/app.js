@@ -41,7 +41,7 @@
     cueMinutes: 1, cueMode: 'all',
     cueEach: { fajr: 1, sunrise: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, jumuah1: 1, jumuah2: 1, jumuah3: 1 },
     // screen care (dhikr display against burn-in)
-    dhikr: true, dhikrNight: true, dhikrEvery: CFG.DHIKR_EVERY_MIN || 30, dhikrFor: CFG.DHIKR_FOR_MIN || 3 };
+    dhikr: true, dhikrNight: true, dhikrEvery: CFG.DHIKR_EVERY_MIN || 30 };
   try {
     var saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null');
     if (saved) {
@@ -60,7 +60,6 @@
       if (typeof saved.dhikr === 'boolean') settings.dhikr = saved.dhikr;
       if (typeof saved.dhikrNight === 'boolean') settings.dhikrNight = saved.dhikrNight;
       if ([15, 30, 60].indexOf(saved.dhikrEvery) >= 0) settings.dhikrEvery = saved.dhikrEvery;
-      if ([1, 3, 5].indexOf(saved.dhikrFor) >= 0) settings.dhikrFor = saved.dhikrFor;
       if (saved.cueEach) Object.keys(settings.cueEach).forEach(function (k) {
         var v = saved.cueEach[k]; if (typeof v === 'number' && v >= 1 && v <= 120) settings.cueEach[k] = v;
       });
@@ -465,9 +464,12 @@
   }
 
   /* ---------- screen care: dhikr display against burn-in ----------
-     Full screen, slowly moving colours, one phrase at a time. Shown on a clock-aligned
-     schedule between prayers and all night; never near a prayer, over an Athan or over
-     a reminder countdown. A tap closes it for 30 minutes. */
+     Full screen, slowly moving colours, one phrase at a time.
+     Daytime: every settings.dhikrEvery minutes (clock-aligned) it plays ONE round of the
+     phrases, then closes. Night (Isha iqamah + X .. Fajr - Y): loops, see-through so the
+     times stay readable. Never in the first minutes after load, over an Athan or a
+     reminder, or near a prayer (see dhikrQuiet). Always dismissible with ×:
+     by day that skips this round, at night it stays off for the rest of the night. */
   // plain spelling: full vowel marks around the Allah ligature render misplaced in many TV/system fonts
   var DHIKR = [
     { ar: 'سبحان الله', tr: 'Subhan Allah' },
@@ -476,19 +478,27 @@
     { ar: 'الله أكبر', tr: 'Allahu Akbar' },
     { ar: 'لا حول ولا قوة إلا بالله', tr: 'La hawla wa la quwwata illa billah' }
   ];
-  var dh = { shown: false, idx: -1, closedUntil: 0, previewUntil: 0, phraseAt: 0 };
-  function dhikrQuiet(n) { // around every Adhan..Iqamah (and Jumu'ah), whatever the reminder settings
-    var before = (CFG.DHIKR_QUIET_BEFORE_ADHAN_MIN || 15) * 60000, after = (CFG.DHIKR_QUIET_AFTER_IQAMAH_MIN || 10) * 60000;
+  var LS_DHIKR_OFF = 'athan.dhikrNightOff.v1' + (offset ? '.test' : '');
+  var dh = { shown: false, mode: '', key: '', idx: -1, count: 0, phraseAt: 0, previewUntil: 0, done: {}, nightOffUntil: 0 };
+  try { dh.nightOffUntil = +localStorage.getItem(LS_DHIKR_OFF) || 0; } catch (e) { /* ignore */ }
+
+  /** quiet around prayers: Adhan -15 .. Adhan +5, and Iqamah - (countdown + 2) .. Iqamah +10 (Jumu'ah alike) */
+  function dhikrQuiet(n) {
+    var M = 60000, bA = (CFG.DHIKR_QUIET_BEFORE_ADHAN_MIN || 15) * M, aA = (CFG.DHIKR_QUIET_AFTER_ADHAN_MIN || 5) * M,
+        aI = (CFG.DHIKR_QUIET_AFTER_IQAMAH_MIN || 10) * M;
     for (var i = 0; i < upcoming.length; i++) {
       var e = upcoming[i];
-      if (n >= e.at - before && n <= Math.max(e.at, e.iqamahAt || 0) + after) return true;
+      if (n >= e.at - bA && n <= e.at + aA) return true;
+      if (e.iqamahAt && n >= e.iqamahAt - (cueLen(e.prayer) + 2) * M && n <= e.iqamahAt + aI) return true;
     }
     for (var j = 0; j < cues.length; j++) {
-      if (/^jumuah/.test(cues[j].id) && n >= cues[j].at - before && n <= cues[j].at + after) return true;
+      var c = cues[j];
+      if (/^jumuah/.test(c.id) && n >= c.at - (cueLen(c.id) + 2) * M - bA && n <= c.at + aI) return true;
     }
     return false;
   }
-  function dhikrNight(n, p) { // after Isha iqamah + X until next Fajr - Y
+  /** the night window that contains n, or null */
+  function dhikrNightWindow(n, p) {
     for (var k = -1; k <= 0; k++) {
       var ymd = C.addDays(p.ymd, k), day = D.getDay(ymd), next = D.getDay(C.addDays(ymd, 1));
       if (!day || !next || !next.adhan.fajr) continue;
@@ -496,21 +506,28 @@
       if (!isha) continue;
       var from = C.zonedToEpoch(ymd, isha, tz()) + (CFG.DHIKR_NIGHT_AFTER_ISHA_MIN || 60) * 60000;
       var to = C.zonedToEpoch(C.addDays(ymd, 1), next.adhan.fajr, tz()) - (CFG.DHIKR_NIGHT_BEFORE_FAJR_MIN || 30) * 60000;
-      if (n >= from && n < to) return true;
+      if (n >= from && n < to) return { from: from, to: to };
     }
-    return false;
+    return null;
   }
-  function dhikrShouldShow(n, p) {
-    if (E.isPlaying() || !$('cue').hidden) return false;          // the Athan and reminders come first
-    if (n < dh.previewUntil) return true;
-    if (!settings.dhikr || n < dh.closedUntil || dhikrQuiet(n)) return false;
-    if (settings.dhikrNight && dhikrNight(n, p)) return true;
-    var mins = p.h * 60 + p.mi;
-    return mins % settings.dhikrEvery < settings.dhikrFor;
+  /** '' (hidden), 'preview', 'night' or 'day' */
+  function dhikrMode(n, p) {
+    if (E.isPlaying() || !$('cue').hidden) return '';               // the Athan and reminders come first
+    if (n < dh.previewUntil) return 'preview';
+    if (!settings.dhikr || n - bootAt < (CFG.DHIKR_START_DELAY_MIN || 5) * 60000 || dhikrQuiet(n)) return '';
+    var w = settings.dhikrNight ? dhikrNightWindow(n, p) : null;
+    if (w) return n >= dh.nightOffUntil ? 'night' : '';
+    var mins = p.h * 60 + p.mi, slot = mins - mins % settings.dhikrEvery;
+    if (mins - slot >= 2) return '';                                // a round starts within 2 min of its slot
+    var key = p.ymd + '|' + slot;
+    if (dh.done[key]) return '';
+    dh.key = key;
+    return 'day';
   }
   function dhikrPhrase() {
     var stage = $('dhikrStage');
     dh.idx = (dh.idx + 1) % DHIKR.length;
+    dh.count++;
     dh.phraseAt = Date.now();
     var d = DHIKR[dh.idx], ph = el('div', 'dhikr-phrase' + (d.ar.length > 11 ? ' long' : ''));
     var ar = el('div', 'dhikr-ar', d.ar); ar.setAttribute('lang', 'ar'); ar.setAttribute('dir', 'rtl');
@@ -519,26 +536,55 @@
     // a different spot each time, so text never sits on the same pixels
     ph.style.marginLeft = Math.round((Math.random() * 2 - 1) * (d.ar.length > 11 ? 3 : 8)) + 'vw';
     ph.style.marginTop = Math.round((Math.random() * 2 - 1) * 10) + 'vh';
-    ph.addEventListener('animationend', function (e) { if (e.target === ph && dh.shown) dhikrPhrase(); });
+    ph.addEventListener('animationend', function (e) { if (e.target === ph && dh.shown) nextPhrase(); });
     stage.innerHTML = '';
     stage.appendChild(ph);
   }
-  function dhikrTick(n, p) {
-    var show = dhikrShouldShow(n, p), box = $('dhikr');
-    if (show && !dh.shown) { dh.shown = true; box.hidden = false; dhikrPhrase(); }
-    else if (!show && dh.shown) { dh.shown = false; box.hidden = true; $('dhikrStage').innerHTML = ''; }
-    // backup for browsers that never fire animationend (9 s animation): move on from the clock
-    if (dh.shown && Date.now() - dh.phraseAt > 10000) dhikrPhrase();
-    if (dh.shown) {
-      var h12 = p.h % 12 === 0 ? 12 : p.h % 12, nx = nextEvent(n);
-      $('dhikrFoot').textContent = [currentTitle(), h12 + ':' + C.pad(p.mi) + ' ' + (p.h >= 12 ? 'PM' : 'AM'),
-        nx ? 'Next: ' + nx.label + ' ' + C.to12h(nx.adhan) : ''].filter(Boolean).join('  ·  ');
+  /** after a phrase: by day (and in preview) one round only; at night keep looping */
+  function nextPhrase() {
+    if (dh.mode !== 'night' && dh.count >= DHIKR.length) {
+      if (dh.mode === 'day') dh.done[dh.key] = true;
+      dh.previewUntil = 0;
+      hideDhikr();
+      return;
     }
+    dhikrPhrase();
   }
-  function closeDhikr() {
+  function hideDhikr() { dh.shown = false; dh.mode = ''; $('dhikr').hidden = true; $('dhikrStage').innerHTML = ''; }
+  /** "2h 34m 5s" (hours only when there are any) */
+  function fmtHMS(ms) {
+    var s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return (h ? h + 'h ' : '') + (h || m ? m + 'm ' : '') + (s % 60) + 's';
+  }
+  function dhikrTick(n, p) {
+    var mode = dhikrMode(n, p), box = $('dhikr');
+    if (mode && !dh.shown) {
+      dh.shown = true; dh.mode = mode; dh.count = 0; box.hidden = false; dhikrPhrase();
+    } else if (!mode && dh.shown) {
+      hideDhikr();
+    } else if (mode && dh.shown) dh.mode = mode;
+    if (!dh.shown) return;
+    box.className = 'dhikr' + (dh.mode === 'night' ? ' night' : '');
+    // backup for browsers that never fire animationend (9 s animation): move on from the clock
+    if (Date.now() - dh.phraseAt > 10000) nextPhrase();
+    var h12 = p.h % 12 === 0 ? 12 : p.h % 12, nx = nextEvent(n);
+    $('dhikrFoot1').textContent = [currentTitle(), h12 + ':' + C.pad(p.mi) + ' ' + (p.h >= 12 ? 'PM' : 'AM'),
+      nx ? 'Next: ' + nx.label + ' ' + C.to12h(nx.adhan) : ''].filter(Boolean).join('  ·  ');
+    $('dhikrFoot2').textContent = [$('gregDate').textContent, $('hijriDate').textContent !== '—' ? $('hijriDate').textContent : '',
+      nx ? 'in ' + fmtHMS(nx.at - n) : ''].filter(Boolean).join('  ·  ');
+  }
+  /** ×: by day skip this round; at night stay off until the night ends (kept across reloads) */
+  function dismissDhikr() {
+    if (dh.mode === 'night') {
+      var w = dhikrNightWindow(now(), masjidNow());
+      dh.nightOffUntil = w ? w.to : 0;
+      try { localStorage.setItem(LS_DHIKR_OFF, String(dh.nightOffUntil)); } catch (e) { /* ignore */ }
+      log('Dhikr screen dismissed for tonight');
+    } else if (dh.mode === 'day') {
+      dh.done[dh.key] = true;
+    }
     dh.previewUntil = 0;
-    dh.closedUntil = now() + 30 * 60000;
-    dh.shown = false; $('dhikr').hidden = true; $('dhikrStage').innerHTML = '';
+    hideDhikr();
   }
 
   /* ---------- watchdog: a full page reload twice a day at fixed, prayer-free times ----------
@@ -767,15 +813,19 @@
       each.hidden = settings.cueMode !== 'custom';
       saveSettings();
     });
-    var dsw = $('dhikrSwitch'), dns = $('dhikrNightSwitch'), dev = $('dhikrEvery'), dfo = $('dhikrFor');
-    dsw.checked = settings.dhikr; dns.checked = settings.dhikrNight; dev.value = String(settings.dhikrEvery); dfo.value = String(settings.dhikrFor);
+    var dsw = $('dhikrSwitch'), dns = $('dhikrNightSwitch'), dev = $('dhikrEvery');
+    dsw.checked = settings.dhikr; dns.checked = settings.dhikrNight; dev.value = String(settings.dhikrEvery);
     dsw.addEventListener('change', function () { settings.dhikr = dsw.checked; saveSettings(); log('Dhikr screen ' + (dsw.checked ? 'on' : 'off')); });
     dns.addEventListener('change', function () { settings.dhikrNight = dns.checked; saveSettings(); log('Dhikr screen all night ' + (dns.checked ? 'on' : 'off')); });
     dev.addEventListener('change', function () { settings.dhikrEvery = +dev.value; saveSettings(); });
-    dfo.addEventListener('change', function () { settings.dhikrFor = +dfo.value; saveSettings(); });
-    $('btnDhikrPreview').addEventListener('click', function () { dh.closedUntil = 0; dh.previewUntil = now() + 30000; renderClock(); });
-    $('dhikr').addEventListener('click', function (e) { e.stopPropagation(); closeDhikr(); });
-    document.addEventListener('keydown', function () { if (dh.shown) closeDhikr(); }, true);
+    $('btnDhikrPreview').addEventListener('click', function () { hideDhikr(); dh.previewUntil = now() + 60000; renderClock(); });
+    $('dhikrClose').addEventListener('click', dismissDhikr);
+    // Esc closes whichever full-screen message is up (TV remotes: Back often sends Escape)
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' && e.key !== 'Esc') return;
+      if (!$('cue').hidden) $('cueClose').click();
+      else if (dh.shown) dismissDhikr();
+    }, true);
     $('btnTestCue').setAttribute('data-unlock', '');
     $('btnTestCue').addEventListener('click', function () { if (!E.isUnlocked()) doUnlock(); testReminder(); });
     $('cueClose').addEventListener('click', function () {

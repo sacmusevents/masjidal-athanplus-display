@@ -46,13 +46,14 @@
   WATCHDOG_BEFORE_FAJR_MINUTES: 30,
 
   // Screen care: a full-screen dhikr display with moving colours, to prevent burn-in.
-  // Daytime: every DHIKR_EVERY_MIN minutes (aligned to the clock) for DHIKR_FOR_MIN minutes.
-  // Overnight (after Isha iqamah + NIGHT_AFTER_ISHA until Fajr - NIGHT_BEFORE_FAJR): all the time.
-  // Never from QUIET_BEFORE_ADHAN minutes before an Adhan until QUIET_AFTER_IQAMAH after its Iqamah.
-  // The page settings can change the first two and turn the night mode off.
+  // Daytime: one round of dhikr every DHIKR_EVERY_MIN minutes (aligned to the clock).
+  // Overnight (after Isha iqamah + NIGHT_AFTER_ISHA until Fajr - NIGHT_BEFORE_FAJR): loops, see-through.
+  // Quiet (never shown): Adhan - QUIET_BEFORE_ADHAN .. Adhan + QUIET_AFTER_ADHAN, and
+  // Iqamah - (reminder countdown + 2) .. Iqamah + QUIET_AFTER_IQAMAH; also the first START_DELAY minutes after load.
   DHIKR_EVERY_MIN: 30,
-  DHIKR_FOR_MIN: 3,
+  DHIKR_START_DELAY_MIN: 5,
   DHIKR_QUIET_BEFORE_ADHAN_MIN: 15,
+  DHIKR_QUIET_AFTER_ADHAN_MIN: 5,
   DHIKR_QUIET_AFTER_IQAMAH_MIN: 10,
   DHIKR_NIGHT_AFTER_ISHA_MIN: 60,
   DHIKR_NIGHT_BEFORE_FAJR_MIN: 30
