@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F5F4F8">
+  <script>/* dark mode before first paint (setting "theme" in athan.settings.v1; auto = the device's choice) */
+    try { var t = (JSON.parse(localStorage.getItem('athan.settings.v1') || '{}') || {}).theme;
+      if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); } catch (e) {}</script>
   <meta name="description" content="Free Masjidal / AthanPlus prayer-time display for any masjid: live Adhan and Iqamah times, countdown and automatic Athan. Works on phones, tablets and TVs.">
   <title>Masjidal / AthanPlus Prayer Times &amp; Athan Display</title>
   <meta name="keywords" content="Masjidal, AthanPlus, Athan Plus, masjid prayer times, mosque prayer times, iqamah times, adhan, athan, azan, salah times, masjid TV display, mosque display screen, prayer time screen, Jumuah, GitHub Pages">
@@ -12,7 +15,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=31">
+  <link rel="stylesheet" href="css/style.css?v=32">
 </head>
 <body>
   <!-- Iqamah reminder: last-minute countdown, then "silence your phones" with a chime -->
@@ -158,6 +161,10 @@
     <div class="btn-row" style="margin-top:.7em"><button class="btn" id="btnDhikrNow" type="button">▶ Show zikr screen now</button></div>
 
     <h3>Display</h3>
+    <div class="settings-grid" style="margin-bottom:.7em">
+      <label class="switch-row"><span><strong>Appearance</strong><br><small>Auto follows the device's light or dark setting</small></span>
+        <span class="each-input"><select id="themePick"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></span></label>
+    </div>
     <label class="masjid-form title-form">Title shown at the top (optional, empty = no title)
       <input id="titleInput" maxlength="80" placeholder="e.g. your masjid's name">
     </label>
@@ -237,12 +244,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=31"></script>
-  <script src="js/masjid.js?v=31"></script>
-  <script src="js/core.js?v=31"></script>
-  <script src="js/data.js?v=31"></script>
-  <script src="js/audio-store.js?v=31"></script>
-  <script src="js/audio-engine.js?v=31"></script>
-  <script src="js/app.js?v=31"></script>
+  <script src="js/config.js?v=32"></script>
+  <script src="js/masjid.js?v=32"></script>
+  <script src="js/core.js?v=32"></script>
+  <script src="js/data.js?v=32"></script>
+  <script src="js/audio-store.js?v=32"></script>
+  <script src="js/audio-engine.js?v=32"></script>
+  <script src="js/app.js?v=32"></script>
 </body>
 </html>

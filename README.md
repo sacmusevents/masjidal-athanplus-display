@@ -72,8 +72,9 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 ## Features
 
 - **Times come only from the masjid's own published schedule.** Nothing is calculated, so the page always agrees with the masjid's timetable, Iqamah changes included.
+- **Dark mode:** Athan settings → Display → *Appearance*: Auto (follows the device), Light or Dark. Saved in the browser; the Sacramento picker follows it too.
 - **Hero area:**
-  - a large clock in the masjid's time zone
+  - a large clock in the masjid's time zone; tap it to cycle four looks (big or small, with or without seconds)
   - the next prayer with its Adhan and Iqamah times
   - a quiet countdown, for example *2h 30m remaining*, with a progress bar; seconds appear only in the last 5 minutes
   - **Within 30 minutes before an Adhan**, the countdown grows and turns orange.

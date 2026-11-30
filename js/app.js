@@ -72,7 +72,8 @@
     dhikrEvery:[CFG.DHIKR_EVERY_MIN || 30, oneOf([15, 30, 60])],
     dhikrSeeThrough: [true, isBool],                 // night and manual display: see-through
     brightness:[80, oneOf([0, 40, 60, 80, 100])],
-    clockMode: [0, oneOf([0, 1, 2, 3])],             // tap the clock: 0 big + seconds, 1 big, 2 small, 3 small + seconds    // Fully Kiosk Browser only; 0 = leave as the device sets it
+    clockMode: [0, oneOf([0, 1, 2, 3])],
+    theme:     ['auto', oneOf(['auto', 'light', 'dark'])], // auto = the device's light/dark setting             // tap the clock: 0 big + seconds, 1 big, 2 small, 3 small + seconds    // Fully Kiosk Browser only; 0 = leave as the device sets it
     cueDefaults: [2, oneOf([2])]                     // version of the reminder defaults (2: Sunrise/Jumu'ah off)
   };
   function readSettings(saved) {
@@ -401,6 +402,21 @@
   }
 
   var lastMinute = -1;
+  /* Dark mode: the "theme" setting (auto follows the device). Also applied to the outer page
+     (the display's index.html or a picker) so its background and bar match. A small script in
+     each page's <head> applies it before the first paint. */
+  function applyTheme() {
+    var dark = settings.theme === 'dark' ||
+      (settings.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    [document].concat(SHELL ? [SHELL.document] : []).forEach(function (d) {
+      try {
+        d.documentElement.classList.toggle('dark', dark);
+        var m = d.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', dark ? '#0E0F13' : '#F5F4F8');
+      } catch (e) { /* ignore */ }
+    });
+  }
+
   /* Tapping the clock cycles four looks (saved): big with seconds, big, small, small with
      seconds. "Small" shrinks the clock and enlarges the next-prayer details beside it. */
   var CLOCK_MODES = ['big, with seconds', 'big, no seconds', 'small, no seconds', 'small, with seconds'];
@@ -944,6 +960,9 @@
     bindSwitch('dhikrSwitch', 'dhikr', 'Zikr screen');
     bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Zikr screen all night');
     bindSelect('dhikrEvery', 'dhikrEvery');
+    bindSelect('themePick', 'theme', function () { applyTheme(); log('Appearance: ' + settings.theme); });
+    applyTheme();
+    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* old browser */ }
     applyClockMode();
     $('clock').addEventListener('click', cycleClock);
     $('clock').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycleClock(); } });

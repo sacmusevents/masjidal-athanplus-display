@@ -329,3 +329,35 @@ input.switch:checked::after { transform: translateX(1.25em); }
   .clock-small .clock { font-size: min(2.9em, 13vw); }
   .clock-small .next { font-size: 1.12em; }
 }
+
+/* ---------- dark mode (html.dark: the Appearance setting, or the device's dark mode on Auto) ---------- */
+html.dark {
+  color-scheme: dark;
+  --bg: #0E0F13;
+  --card: #1A1B21;
+  --ink: #F2F2F5;
+  --text2: #C4C4CC;
+  --muted: #8E8E98;
+  --faint: #55565F;
+  --line: #2A2B33;
+  --pill: #24252D;
+  --blue: #7AA7FF;
+  --blue-2: #9BBDFF;
+  --blue-soft: #1B2740;
+  --soon: #FB923C;
+  --soon-bg: #3A2414;
+  --now: #4ADE80;
+  --now-bg: #11301C;
+  --err: #F97066;
+  --warn: #FDB022;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .35);
+}
+.dark .st.missed, .dark .st.failed { background: rgba(249, 112, 102, .15); }
+.dark .btn[aria-expanded="true"], .dark .btn-primary { color: #0B1020; }
+.dark input.switch:not(:checked) { background: #3A3B44; }
+.dark .month tr.fri td { background: #20212A; }
+.dark .chip.err { color: #0B1020; }
+.dark .stop-float { background: rgba(26, 27, 33, .85); color: #F0A39B; border-color: rgba(240, 163, 155, .35);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .4), inset 0 -3px 0 rgba(240, 163, 155, .10); }
+.dark .stop-float:hover, .dark .stop-float:focus-visible { background: rgba(36, 37, 45, .95); color: #F6B8B1; }
+.dark .stop-x { background: rgba(240, 163, 155, .16); color: #F0A39B; }
