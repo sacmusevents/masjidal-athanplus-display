@@ -93,13 +93,13 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 - **Screen care (burn-in protection):** a full-screen display of dhikr (Subhan Allah, Alhamdulillah, La ilaha illa Allah, Allahu Akbar, La hawla wa la quwwata illa billah), one phrase at a time with a soft fade, in Arabic and transliteration, over slowly moving theme colours.
   - **Daytime:** every 30 minutes (on the hour and half hour) it plays **one round** of the five phrases (about 45 seconds), then closes.
   - **Night** (1 hour after Isha's Iqamah until 30 minutes before Fajr): it loops and is **see-through**, so the times stay readable underneath.
-  - **On demand:** the **✨ Dhikr screen** button (bottom row, or Athan settings → Screen care) shows it right away, see-through by default, and it stays up, even across reloads, until you dismiss it. A **See-through** toggle at the bottom of the screen switches between see-through and solid (night and on-demand).
+  - **On demand:** the **Zikr screen** button (bottom row, or Athan settings → Screen care) shows it right away, see-through by default, and it stays up, even across reloads, until you dismiss it. A small **Make solid / Make see-through** link at the bottom corner of the screen switches between the two (night and on-demand).
   - **Never shown:** in the first 5 minutes after the page opens; from 15 minutes before an Adhan until 5 minutes after it; from just before the Iqamah countdown (countdown length + 2 minutes) until 10 minutes after the Iqamah (Jumu'ah alike); over an Athan or a reminder countdown.
   - **Always dismissible with ×** (or Esc): during the day that closes only the current round; at night it stays off for the rest of that night, even after a reload; on demand it ends on-demand mode.
   - Each phrase lands in a slightly different spot and the colours never stop moving. A dim footer line shows the title, the time, the next prayer and the time left (like *in 2h 34m 5s*).
-  - **Athan settings → Screen care:** on/off, all night on/off, every 15/30/60 minutes, and **Show dhikr screen now**. Defaults and quiet windows are in `js/config.js` (`DHIKR_*`).
+  - **Athan settings → Screen care:** on/off, all night on/off, every 15/30/60 minutes, and **Show zikr screen now**. Defaults and quiet windows are in `js/config.js` (`DHIKR_*`).
 - **Monthly timetable** for any month, read from the same schedule.
-- **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume and a test button. While an Athan plays, a wide, soft **× Dismiss Athan** button (mostly white and see-through, muted red text, with a round × badge so it clearly reads as a button) floats at the top of the screen, above everything, so anyone can stop it with one tap without it inviting them to. The recording is downloaded once and cached, so it plays even when the internet is down.
+- **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume and a test button. While an Athan plays, a wide, soft **Dismiss Athan ×** button (mostly white and see-through, muted red text, with a round × badge after the words so it clearly reads as a button) floats at the top of the screen, above everything, so anyone can stop it with one tap without it inviting them to. The recording is downloaded once and cached, so it plays even when the internet is down.
 - **Optional title** at the top, set in **Athan settings → Display** or with `?title=`. There is none by default.
 - **Full screen** shows only the display: the help text and footer are hidden and the cards fill the screen. This also applies to the browser's own full screen (F11, View → Enter Full Screen, kiosk mode).
   - It survives reloads, including the watchdog's. Browsers only allow full screen after a tap or key press, so after a reload the full-screen layout returns at once, and the first tap or key press anywhere (a TV remote's OK works) restores true full screen. Esc cancels it.
@@ -181,6 +181,7 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
   - It runs only if the page was already open before the slot time; a page opened after it is already fresh. Each slot runs once a day.
   - Backups: besides the check in the clock loop, a separate once-a-minute check and a timer aimed at 2 minutes after each slot can trigger it, and if the browser ignores the reload it is retried after 30 s and 90 s. All of them share the same guards and the once-a-day record, so the page never reloads twice for one slot.
   - Turn it off under **Athan settings → Daily page refresh**.
+  - **To try it by hand:** press **Refresh times** (reloads the schedule); for 30 seconds the button then reads **Refresh page**, and pressing it reloads the page exactly the way the scheduled refresh does.
 
 ### Browser limitations (please read)
 

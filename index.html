@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body>
   <!-- Iqamah reminder: last-minute countdown, then "silence your phones" with a chime -->
@@ -26,16 +26,16 @@
 
   <!-- While an Athan plays: a big, wide floating Stop button at the top, above everything -->
   <button class="stop-float" id="btnStopNow" type="button" hidden aria-label="Dismiss (stop) the Athan">
-    <span class="stop-x" aria-hidden="true">×</span><span>Dismiss Athan</span>
+    <span>Dismiss Athan</span><span class="stop-x" aria-hidden="true">×</span>
   </button>
 
   <!-- Screen care: dhikr over slowly moving colours (prevents burn-in). × dismisses it. -->
-  <div id="dhikr" class="dhikr" hidden role="dialog" aria-label="Dhikr">
+  <div id="dhikr" class="dhikr" hidden role="dialog" aria-label="Zikr">
     <div class="dhikr-bg"></div>
     <div class="dhikr-stage" id="dhikrStage"></div>
     <div class="dhikr-foot" id="dhikrFoot1"></div>
-    <button id="dhikrClose" class="cue-x" type="button" aria-label="Dismiss the dhikr screen">×</button>
-    <button id="dhikrSee" class="dhikr-see" type="button" hidden aria-pressed="true">See-through: on</button>
+    <button id="dhikrClose" class="cue-x" type="button" aria-label="Dismiss the zikr screen">×</button>
+    <button id="dhikrSee" class="dhikr-see" type="button" hidden aria-pressed="true">Make solid</button>
   </div>
 
   <header class="top">
@@ -80,8 +80,8 @@
     <button class="btn" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Athan settings</button>
     <button class="btn" id="btnRefresh" type="button">Refresh times</button>
     <button class="btn" id="btnFullscreen" type="button">Full screen</button>
-    <button class="btn" id="btnDhikr" type="button" title="Shows the dhikr screen until you dismiss it">✨ Dhikr screen</button>
-    <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp">🔊 Allow audio</button>
+    <button class="btn" id="btnDhikr" type="button" title="Shows the zikr screen until you dismiss it">Zikr screen</button>
+    <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp">Allow audio</button>
   </nav>
 
   <section id="audioHelp" class="panel card" hidden aria-labelledby="audioHelpTitle" aria-live="polite">
@@ -140,19 +140,19 @@
     <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder (10 s)</button></div>
 
     <h3>Screen care</h3>
-    <p class="fine">To protect the screen from burn-in, a full-screen dhikr display with slowly changing colours plays one round of
-      dhikr at regular times between prayers, and runs all night (see-through, so the times stay readable) from an hour after
+    <p class="fine">To protect the screen from burn-in, a full-screen zikr display with slowly changing colours plays one round of
+      zikr at regular times between prayers, and runs all night (see-through, so the times stay readable) from an hour after
       Isha until 30 minutes before Fajr. It never appears in the first 5 minutes after the page opens, from 15 minutes before
       an Adhan until 5 minutes after it, from just before the Iqamah countdown until 10 minutes after the Iqamah, or over an
       Athan or a reminder. The × closes it: during the day that round only, at night for the rest of the night.</p>
     <div class="settings-grid">
-      <label class="switch-row"><span><strong>Dhikr screen between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
+      <label class="switch-row"><span><strong>Zikr screen between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
       <label class="switch-row"><span><strong>All night</strong><br><small>After Isha until before Fajr</small></span><input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
       <label class="switch-row"><span><strong>Show it</strong></span>
         <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select>
         min, one round</span></label>
     </div>
-    <div class="btn-row" style="margin-top:.7em"><button class="btn" id="btnDhikrNow" type="button">▶ Show dhikr screen now</button></div>
+    <div class="btn-row" style="margin-top:.7em"><button class="btn" id="btnDhikrNow" type="button">▶ Show zikr screen now</button></div>
 
     <h3>Display</h3>
     <label class="masjid-form title-form">Title shown at the top (optional, empty = no title)
@@ -232,12 +232,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=21"></script>
-  <script src="js/masjid.js?v=21"></script>
-  <script src="js/core.js?v=21"></script>
-  <script src="js/data.js?v=21"></script>
-  <script src="js/audio-store.js?v=21"></script>
-  <script src="js/audio-engine.js?v=21"></script>
-  <script src="js/app.js?v=21"></script>
+  <script src="js/config.js?v=23"></script>
+  <script src="js/masjid.js?v=23"></script>
+  <script src="js/core.js?v=23"></script>
+  <script src="js/data.js?v=23"></script>
+  <script src="js/audio-store.js?v=23"></script>
+  <script src="js/audio-engine.js?v=23"></script>
+  <script src="js/app.js?v=23"></script>
 </body>
 </html>

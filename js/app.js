@@ -508,7 +508,7 @@
     dh.manual = on;
     try { if (on) localStorage.setItem(LS_DHIKR_MANUAL, '1'); else localStorage.removeItem(LS_DHIKR_MANUAL); } catch (e) { /* ignore */ }
   }
-  function startDhikrManual() { setManual(true); hideDhikr(); log('Dhikr screen on (until dismissed)'); renderClock(); }
+  function startDhikrManual() { setManual(true); hideDhikr(); log('Zikr screen on (until dismissed)'); renderClock(); }
 
   /** quiet around prayers: Adhan -15 .. Adhan +5, and Iqamah - (countdown + 2) .. Iqamah +10 (Jumu'ah alike) */
   function dhikrQuiet(n) {
@@ -578,7 +578,7 @@
     var looping = dh.mode === 'night' || dh.mode === 'manual', see = looping && settings.dhikrSeeThrough;
     $('dhikr').className = 'dhikr' + (see ? ' see' : '');
     $('dhikrSee').hidden = !looping;
-    $('dhikrSee').textContent = settings.dhikrSeeThrough ? 'See-through: on' : 'See-through: off';
+    $('dhikrSee').textContent = settings.dhikrSeeThrough ? 'Make solid' : 'Make see-through';
     $('dhikrSee').setAttribute('aria-pressed', String(settings.dhikrSeeThrough));
   }
   function hideDhikr() { dh.shown = false; dh.mode = ''; $('dhikr').hidden = true; $('dhikrStage').innerHTML = ''; }
@@ -606,12 +606,12 @@
   function dismissDhikr() {
     if (dh.mode === 'manual') {
       setManual(false);
-      log('Dhikr screen off');
+      log('Zikr screen off');
     } else if (dh.mode === 'night') {
       var w = dhikrNightWindow(now(), masjidNow());
       dh.nightOffUntil = w ? w.to : 0;
       try { localStorage.setItem(LS_DHIKR_OFF, String(dh.nightOffUntil)); } catch (e) { /* ignore */ }
-      log('Dhikr screen dismissed for tonight');
+      log('Zikr screen dismissed for tonight');
     } else if (dh.mode === 'day') {
       dh.done[dh.key] = true;
     }
@@ -881,8 +881,8 @@
     });
 
     // Screen care
-    bindSwitch('dhikrSwitch', 'dhikr', 'Dhikr screen');
-    bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Dhikr screen all night');
+    bindSwitch('dhikrSwitch', 'dhikr', 'Zikr screen');
+    bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Zikr screen all night');
     bindSelect('dhikrEvery', 'dhikrEvery');
     $('btnDhikrNow').addEventListener('click', startDhikrManual);
     $('btnDhikr').addEventListener('click', startDhikrManual);
@@ -1045,7 +1045,7 @@
     c.hidden = false; c.textContent = 'Automatic Athan is off'; c.className = 'chip chip-btn warn';
   }
   function updateAudioButton() {
-    $('btnAudio').textContent = E.isUnlocked() ? '🔊 Audio allowed ✓' : '🔊 Allow audio';
+    $('btnAudio').textContent = E.isUnlocked() ? 'Audio allowed ✓' : 'Allow audio';
   }
 
   /** what this browser needs to play sound without a tap, as plain steps */
@@ -1180,7 +1180,16 @@
     toggle($('btnMonthly'), $('monthly'), function () { renderMonth(true); });
     $('monthPrev').addEventListener('click', function () { if (--monthM < 1) { monthM = 12; monthY--; } renderMonth(false); });
     $('monthNext').addEventListener('click', function () { if (++monthM > 12) { monthM = 1; monthY++; } renderMonth(false); });
-    $('btnRefresh').addEventListener('click', function () { D.refresh('manual'); });
+    // "Refresh times" reloads the schedule; for 30 s afterwards the same button offers
+    // "Refresh page", a full reload done exactly the way the watchdog does it (doReload)
+    var refreshTimer = null;
+    $('btnRefresh').addEventListener('click', function () {
+      var b = $('btnRefresh');
+      if (refreshTimer) { log('Page refresh (manual, same as the scheduled refresh)'); doReload(); return; }
+      D.refresh('manual');
+      b.textContent = 'Refresh page';
+      refreshTimer = setTimeout(function () { refreshTimer = null; b.textContent = 'Refresh times'; }, 30000);
+    });
     /* Full screen survives reloads (the watchdog's or a manual one) in this tab.
        Browsers only allow entering full screen from a tap or key press, so after a reload
        the full-screen layout is applied at once, entry is attempted (some kiosk setups allow

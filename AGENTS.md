@@ -55,7 +55,7 @@ moment passed more than a minute ago (device asleep). Per-reminder switches live
 
 `dhikrTick(n, p)` runs every second from the clock; `dhikrMode()` returns '', 'manual', 'night' or 'day'.
 Manual (`startDhikrManual()`, flag `athan.dhikrManual.v1`) loops until × even across reloads, ignoring quiet windows; night and
-manual are see-through when `settings.dhikrSeeThrough` (toggle `#dhikrSee`, `renderDhikrLook()`).
+manual are see-through when `settings.dhikrSeeThrough` (toggle `#dhikrSee`, `renderDhikrLook()`; shown as a small link).
 Hidden while an Athan plays or the reminder `#cue` is visible, during the first `DHIKR_START_DELAY_MIN` after load, and inside
 `dhikrQuiet()`: Adhan − 15 … Adhan + 5 min, and Iqamah − (`cueLen()` + 2) … Iqamah + 10 min (Jumu'ah alike).
 Night (`dhikrNightWindow()`: Isha Iqamah + 60 min … next Fajr − 30 min) loops and is see-through (`.dhikr.night`).
