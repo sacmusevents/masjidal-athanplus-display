@@ -312,3 +312,8 @@ input.switch:checked::after { transform: translateX(1.25em); }
   .clock { font-size: min(7em, 8.6vw); }
   .next-name { font-size: 2em; }
 }
+
+/* after a full browser reload, full screen needs one tap (browser rule); a quiet hint says so */
+.fs-hint { position: fixed; left: 50%; bottom: .8em; transform: translateX(-50%); margin: 0; z-index: 5;
+  padding: .3em .9em; border-radius: 999px; background: rgba(0,0,0,.45); color: rgba(255,255,255,.85);
+  font-size: .85em; pointer-events: none; }

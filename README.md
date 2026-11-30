@@ -103,7 +103,9 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 - **Optional title** at the top, set in **Athan settings → Display** or with `?title=`. There is none by default.
 - **Full screen** shows only the display: the help text and footer are hidden and the cards fill the screen. This also applies to the browser's own full screen (F11, View → Enter Full Screen, kiosk mode).
   - It **stays on through the scheduled refreshes and Refresh page**: `index.html` is a thin outer page that holds full screen and never reloads, and those refreshes reload only the app inside it (`app.html`).
-  - If the whole page is reloaded by hand (F5), browsers drop full screen; the full-screen layout returns at once and the first tap or key press anywhere (a TV remote's OK works) restores it. Esc cancels it.
+  - If the whole page is reloaded by hand (F5, pull to refresh), browsers drop full screen and do not let a page re-enter it without a tap. The full-screen layout returns at once with a quiet "Tap anywhere to return to full screen" hint, and the first tap or key press anywhere (a TV remote's OK works) restores it. Esc cancels it.
+  - **Always full screen on Android:** install the page (Chrome menu → *Add to Home screen* → *Install*). The installed app opens full screen every time, reloads included, with no tap.
+  - **Screen brightness:** a web page cannot change it. On Android, turn off *Adaptive brightness* and battery saver. In [Fully Kiosk Browser](https://www.fully-kiosk.com/), Athan settings → Screen care shows a *Screen brightness* choice (default 80%) that the page re-applies every 5 minutes.
   - **In full screen, a small × on the prayer-times card hides it**, leaving only the large clock card. It stays hidden through refreshes until full screen is left.
   - For screens nobody touches, the browser's own full screen (F11, or kiosk mode such as `brave --kiosk <url>`) is kept across reloads with no tap.
 - **Status chips appear only when something needs attention:** audio not enabled yet, automatic Athan switched off, or the schedule offline.
@@ -168,7 +170,7 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
   - The tap lasts until the page reloads or the browser restarts. Background schedule refreshes never undo it.
   - To never need the tap, use a browser that can allow sound for the site (see [Browser limitations](#browser-limitations-please-read)).
 - **Each Athan plays once.** It is recorded as `date|prayer` the moment it fires. Refreshes, recalculations, reloads and a second open tab never play it again.
-- **Sleep and wake.** If the device slept through an Adhan, the Athan plays on wake only if it is **five minutes late or less**. Otherwise it is marked *missed*.
+- **Sleep and wake.** If the device slept through an Adhan, the Athan plays on wake only if it is **five minutes late or less**. Otherwise it is marked *missed*, but only with proof: the page was open before the Adhan and no copy of it in this browser ran at the Adhan time (each running page saves a heartbeat every second). An Adhan that passed during a reload or while the page was closed is not called missed. The reason, with the times the page was paused, is in the activity log, which is saved in the browser for 3 days and survives reloads.
 - **Failures are never silent.** If playback is blocked or fails, a red banner explains why and offers to enable audio. Every banner has a **×** to dismiss it; it comes back only if a different problem appears (or after a reload). The page also runs a silent audio check every 30 minutes.
 - **Separate from data refresh.** The audio engine is independent of schedule refreshes. New data only re-plans the upcoming events.
 

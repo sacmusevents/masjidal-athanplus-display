@@ -68,6 +68,7 @@
     dhikrNight:[true, isBool],
     dhikrEvery:[CFG.DHIKR_EVERY_MIN || 30, oneOf([15, 30, 60])],
     dhikrSeeThrough: [true, isBool],                 // night and manual display: see-through
+    brightness:[80, oneOf([0, 40, 60, 80, 100])],    // Fully Kiosk Browser only; 0 = leave as the device sets it
     cueDefaults: [2, oneOf([2])]                     // version of the reminder defaults (2: Sunrise/Jumu'ah off)
   };
   function readSettings(saved) {
@@ -97,14 +98,32 @@
     return RECORDINGS[0];
   }
 
-  /* ---------- activity log ---------- */
-  var logCount = 0;
-  function log(msg, isErr) {
-    var p = masjidNow();
-    var li = el('li', isErr ? 'err' : '', C.pad(p.m) + '/' + C.pad(p.d) + ' ' + C.to12h(C.pad(p.h) + ':' + C.pad(p.mi)) + ' — ' + msg);
+  /* ---------- activity log ----------
+     Saved in this browser (last 3 days, at most LOG_MAX lines), so it survives reloads and
+     shows what happened around a missed Athan. */
+  var LOG_KEY = 'athan.log.v1' + (offset ? '.test' : ''), LOG_MAX = 300, logLines = null;
+  function fmtTime(ms) {
+    var p = C.zonedParts(ms, tz());
+    return C.to12h(C.pad(p.h) + ':' + C.pad(p.mi)).replace(' ', ':' + C.pad(p.s) + ' ');
+  }
+  function logRow(r) {
+    var p = C.zonedParts(r.t, tz());
+    return el('li', r.e ? 'err' : '', C.pad(p.m) + '/' + C.pad(p.d) + ' ' + C.to12h(C.pad(p.h) + ':' + C.pad(p.mi)) + ' — ' + r.s);
+  }
+  function loadLog() {
+    try { logLines = JSON.parse(localStorage.getItem(LOG_KEY) || '[]') || []; } catch (e) { logLines = []; }
+    var cutoff = now() - 3 * 86400000;
+    logLines = logLines.filter(function (r) { return r && r.t >= cutoff && typeof r.s === 'string'; }).slice(-LOG_MAX);
     var ol = $('log');
-    ol.insertBefore(li, ol.firstChild);
-    if (++logCount > 60) { ol.removeChild(ol.lastChild); logCount--; }
+    for (var i = 0; i < logLines.length; i++) ol.insertBefore(logRow(logLines[i]), ol.firstChild);
+  }
+  function log(msg, isErr) {
+    if (!logLines) loadLog();
+    var r = { t: now(), s: String(msg), e: isErr ? 1 : 0 }, ol = $('log');
+    logLines.push(r);
+    ol.insertBefore(logRow(r), ol.firstChild);
+    while (logLines.length > LOG_MAX) { logLines.shift(); ol.removeChild(ol.lastChild); }
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(logLines)); } catch (e) { /* full: keep it on screen only */ }
   }
   window.addEventListener('error', function (e) { log('Script error: ' + (e.message || e), true); });
 
@@ -896,6 +915,15 @@
     bindSwitch('dhikrSwitch', 'dhikr', 'Zikr screen');
     bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Zikr screen all night');
     bindSelect('dhikrEvery', 'dhikrEvery');
+    if (kiosk()) {
+      $('brightRow').hidden = false;
+      bindSelect('brightness', 'brightness', function () {
+        log('Screen brightness ' + (settings.brightness ? settings.brightness + '%' : 'left to the device'));
+        applyBrightness();
+      });
+      applyBrightness();
+      setInterval(applyBrightness, 5 * 60000);
+    }
     $('btnDhikrNow').addEventListener('click', startDhikrManual);
     $('btnDhikr').addEventListener('click', startDhikrManual);
     $('dhikrClose').addEventListener('click', dismissDhikr);
@@ -1034,6 +1062,22 @@
     }
   }
 
+  /* ---------- screen brightness (Fully Kiosk Browser only) ----------
+     A web page cannot change the screen brightness. Fully Kiosk Browser (Android) gives
+     pages its own `fully` object that can, so inside Fully the chosen level is applied on
+     load and every 5 minutes (Android's adaptive brightness may lower it in between).
+     In any other browser this does nothing and the setting is hidden. */
+  function kiosk() {
+    try { if (window.fully && window.fully.setScreenBrightness) return window.fully; } catch (e) { /* ignore */ }
+    try { if (TOPWIN.fully && TOPWIN.fully.setScreenBrightness) return TOPWIN.fully; } catch (e) { /* ignore */ }
+    return null;
+  }
+  function applyBrightness() {
+    var k = kiosk();
+    if (!k || !settings.brightness) return;
+    try { k.setScreenBrightness(Math.round(settings.brightness * 2.55)); } catch (e) { /* ignore */ }
+  }
+
   /* ---------- audio permission ----------
      No pop-up and no warning on load. Any tap anywhere enables sound for this page load
      (browsers count it as permission). The "Allow audio" button does the same explicitly,
@@ -1114,6 +1158,7 @@
       storageSuffix: offset ? '.test' : '',
       store: S,
       lateMinutes: CFG.LATE_PLAY_MINUTES,
+      fmtTime: fmtTime,
       athan: currentRecording,
       getSettings: function () { return settings; },
       onStatus: function (kind, msg) {
@@ -1142,6 +1187,10 @@
         D.refresh('wake');
       }
     });
+    (function () {
+      var last = E.lastSeenBefore(), gap = last ? now() - last : 0;
+      log('Page opened' + (last && gap < 86400000 ? ' (previous page last ran at ' + fmtTime(last) + ', ' + Math.round(gap / 1000) + ' s before)' : ''));
+    })();
 
     wireSettings();
     wireMasjidForm();
@@ -1240,6 +1289,7 @@
     function applyFsLook() {
       var on = isFs() || fsRestorePending || browserFs();
       document.documentElement.classList.toggle('is-fullscreen', on);
+      $('fsHint').hidden = !(fsRestorePending && !isFs());
       if (!on && !leaving) setTimesOff(false);
       $('btnFullscreen').textContent = isFs() ? 'Exit full screen' : 'Full screen';
     }

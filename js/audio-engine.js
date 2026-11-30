@@ -15,6 +15,7 @@
 (function (root) {
   'use strict';
   var LS_FIRED = 'athan.fired.v1';
+  var LS_BEAT = 'athan.alive.v1';   // last moment any copy of this page in this browser was running
   var PROBE_EVERY_MS = 30 * 60000;
 
   var el = null;
@@ -25,6 +26,7 @@
   var playingKey = null;
   var lastError = '';
   var startedAt = 0;
+  var beatAtStart = 0;
   var lastTickReal = 0;
   var lastProbe = 0;
   var silentUrl = null;
@@ -46,6 +48,8 @@
     Object.keys(fired).forEach(function (k) { if (fired[k].t < cutoff) delete fired[k]; });
     try { localStorage.setItem(LS_FIRED, JSON.stringify(fired)); } catch (e) { /* memory only */ }
   }
+  function readBeat() { try { return +localStorage.getItem(LS_BEAT) || 0; } catch (e) { return 0; } }
+  function hms(ms) { return ms ? opts.fmtTime(ms) : 'before the Adhan'; }
   function mark(key, st, detail) {
     fired[key] = { status: st, t: Date.now(), detail: detail || '' };
     saveFired();
@@ -197,6 +201,7 @@
     lastTickReal = real;
     var t = now();
     var lateMs = opts.lateMinutes * 60000;
+    var beat = readBeat();              // read before this tick writes its own
 
     for (var i = 0; i < events.length; i++) {
       var ev = events[i];
@@ -206,11 +211,19 @@
         fire(ev);
         break; // at most one Athan per tick
       }
-      // Too late to play. If it fell due while this page was running (device slept,
-      // tab frozen), record it as missed so the UI can say so. Events that were
-      // already past when the page opened are simply ignored.
-      if (ev.at >= startedAt) mark(ev.key, 'missed', 'device asleep or tab suspended (' + Math.round(late / 60000) + ' min late)');
+      // Too late to play. Events already past when this page opened are ignored (a
+      // reload or a late start is not a miss). "Missed" needs proof that the time came
+      // while this page was open but not running: no copy of the page in this browser
+      // left a heartbeat after the Adhan time (device asleep, tab frozen).
+      if (ev.at < startedAt) continue;
+      if (beat > ev.at) {
+        mark(ev.key, 'skipped', 'this copy of the page was paused; another copy was running at ' + hms(beat));
+      } else {
+        mark(ev.key, 'missed', 'the page was paused from ' + hms(beat) + ' until ' + hms(t) +
+          ' (device asleep or browser paused the tab), ' + Math.round(late / 60000) + ' min after the Adhan');
+      }
     }
+    try { localStorage.setItem(LS_BEAT, String(t)); } catch (e) { /* ignore */ }
 
     if (gap > 5000 && opts.onWake) opts.onWake(gap);
 
@@ -229,12 +242,12 @@
   root.AthanEngine = {
     /**
      * opts: { clock(), getSettings() -> {master, enabled:{}, volume}, athan() -> {url, name}, store,
-     *         onStatus(kind,msg), onFired(key,rec), onWake(gapMs), lateMinutes }
+     *         onStatus(kind,msg), onFired(key,rec), onWake(gapMs), lateMinutes, fmtTime(ms) }
      */
     init: function (o) {
       if (el) return; // never re-create
       opts = o;
-      if (o.storageSuffix) LS_FIRED += o.storageSuffix;
+      if (o.storageSuffix) { LS_FIRED += o.storageSuffix; LS_BEAT += o.storageSuffix; }
       el = document.createElement('audio');
       el.setAttribute('preload', 'auto');
       el.setAttribute('playsinline', '');
@@ -243,6 +256,7 @@
       silentUrl = makeSilentWav();
       loadFired();
       startedAt = now();
+      beatAtStart = readBeat();
       el.addEventListener('ended', function () {
         if (playingKey) status('idle', 'Athan finished');
         playingKey = null;
@@ -325,6 +339,8 @@
     setVolume: function (v) { el.volume = Math.max(0, Math.min(1, v)); },
     athanMode: function () { return athanMode; },
     firedStatus: function (key) { return fired[key] || null; },
+    /** when a copy of this page last ran before this one started (0 = never) */
+    lastSeenBefore: function () { return beatAtStart; },
     isUnlocked: function () { return unlocked; },
     isPlaying: function () { return !!playingKey; },
     lastError: function () { return lastError; },
