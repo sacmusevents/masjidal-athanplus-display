@@ -66,6 +66,9 @@ small { color: var(--muted); }
   background: transparent; color: var(--muted); cursor: pointer; opacity: .75; }
 .icon-chip:hover, .icon-chip:focus-visible { opacity: 1; background: var(--line); }
 .icon-chip.silent-on { color: #fff; background: var(--soon); opacity: 1; font-weight: 600; }
+/* theme button right after a switch: "A Auto" offered (tap again for Auto), then shown briefly once chosen */
+.icon-chip.theme-chip { opacity: 1; font-weight: 600; color: var(--ink); background: var(--line); white-space: pre; }
+.icon-chip.theme-chip.offer { color: var(--blue); }
 @media (max-width: 700px) { .hero-tools { position: static; order: 9; justify-content: flex-end; margin: -.5em -.2em -.3em 0; } }
 /* Settings → Advanced: collapsed fine-tuning */
 .advanced { margin-top: 1.6em; border-top: 1px solid var(--line); padding-top: .4em; }
@@ -284,12 +287,10 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .card-x:hover, .card-x:focus-visible { color: var(--text2); }
 .is-fullscreen .card-x { display: block; }
 .is-fullscreen.times-off .today { display: none; }
-/* with the prayer times hidden, a small down arrow in the clock card brings them back */
-.times-back { display: none; order: 10; align-self: center; margin: -.5em 0 -.6em; width: 2.6em; height: 1.8em; padding: 0;
-  border: 0; border-radius: 99px; background: transparent; color: var(--muted); cursor: pointer; opacity: .7; }
-.times-back svg { width: 1.4em; height: 1.4em; }
-.times-back:hover, .times-back:focus-visible { opacity: 1; background: var(--line); }
-.is-fullscreen.times-off .times-back { display: block; }
+/* corner button that hides / shows the prayer times (full screen and the app, like the card's ×) */
+.times-btn { display: none; }
+.is-fullscreen .times-btn { display: inline-block; }
+.times-off .times-btn { color: var(--blue); opacity: 1; }
 .is-fullscreen.times-off .layout { grid-template-columns: 1fr; }
 .is-fullscreen.times-off .clock { font-size: min(13em, 20vw); }
 .is-fullscreen.times-off .next-line { font-size: 2em; }

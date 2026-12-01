@@ -539,9 +539,12 @@
   /* Dark mode: the "theme" setting (auto follows the device). Also applied to the outer page
      (the display's index.html or a picker) so its background and bar match. A small script in
      each page's <head> applies it before the first paint. */
+  function isDarkNow() {
+    return settings.theme === 'dark' ||
+      (settings.theme === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  }
   function applyTheme() {
-    var dark = settings.theme === 'dark' ||
-      (settings.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    var dark = isDarkNow();
     [document].concat(SHELL ? [SHELL.document] : []).forEach(function (d) {
       try {
         d.documentElement.classList.toggle('dark', dark);
@@ -559,12 +562,16 @@
     document.documentElement.classList.toggle('clock-small', settings.clockMode >= 2);
     document.documentElement.classList.toggle('no-secs', !clockSecs());
   }
-  var THEME_ICON = { auto: 'A', light: '\u2600\uFE0E', dark: '\u263E\uFE0E' }; // A ☀ ☾ (text style, not emoji)
+  var THEME_ICON = { light: '\u2600\uFE0E', dark: '\u263E\uFE0E' }; // ☀ ☾ (text style, not emoji)
   var BELL_MONO = '<svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+  var themeOffer = null, themeNote = null; // timers: "A Auto" offered after a switch / shown after choosing it
   function renderTopButtons() {
-    var t = $('themeBtn'), s = $('silentBtn');
-    t.textContent = THEME_ICON[settings.theme];
-    t.title = 'Appearance: ' + { auto: 'Auto (follows the device)', light: 'Light', dark: 'Dark' }[settings.theme] + '. Tap to change.';
+    var t = $('themeBtn'), s = $('silentBtn'), dark = isDarkNow();
+    // the icon is the next action (☀ while dark, ☾ while light). Right after a switch it offers
+    // "A Auto" for a few seconds; choosing Auto says so briefly, like Silent does.
+    if (themeNote) { t.textContent = 'A  Auto'; t.className = 'icon-chip theme-chip'; t.title = 'Appearance: Auto (follows the device)'; }
+    else if (themeOffer) { t.textContent = 'A  Auto'; t.className = 'icon-chip theme-chip offer'; t.title = 'Tap for Auto (follows the device)'; }
+    else { t.textContent = dark ? THEME_ICON.light : THEME_ICON.dark; t.className = 'icon-chip'; t.title = dark ? 'Switch to light' : 'Switch to dark'; }
     t.setAttribute('aria-label', t.title);
     // silent mode is never hidden: while on, the button says so in words
     if (settings.silent) s.textContent = '\uD83D\uDD15 Silent'; else s.innerHTML = BELL_MONO; // quiet outline bell until silent is on
@@ -1113,8 +1120,16 @@
     bindSelect('duhaPick', 'duhaMinutes', function () { rebuildEvents(); renderToday(); renderBells(); renderClock(); log('Duha: ' + settings.duhaMinutes + ' min after sunrise'); });
     // top-bar buttons: light/dark (Auto → Light → Dark) and silent mode
     $('themeBtn').addEventListener('click', function () {
-      settings.theme = { auto: 'light', light: 'dark', dark: 'auto' }[settings.theme]; saveSettings();
-      applyTheme(); renderTopButtons(); log('Appearance: ' + settings.theme);
+      if (themeOffer) { // second tap within the offer: Auto
+        clearTimeout(themeOffer); themeOffer = null;
+        settings.theme = 'auto';
+        clearTimeout(themeNote); themeNote = setTimeout(function () { themeNote = null; renderTopButtons(); }, 2000);
+      } else {
+        settings.theme = isDarkNow() ? 'light' : 'dark';
+        clearTimeout(themeNote); themeNote = null;
+        themeOffer = setTimeout(function () { themeOffer = null; renderTopButtons(); }, 5000);
+      }
+      saveSettings(); applyTheme(); renderTopButtons(); log('Appearance: ' + settings.theme);
     });
     $('silentBtn').addEventListener('click', function () {
       settings.silent = !settings.silent; saveSettings();
@@ -1123,7 +1138,7 @@
     });
     renderTopButtons();
     applyTheme();
-    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* old browser */ }
+    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { applyTheme(); renderTopButtons(); }); } catch (e) { /* old browser */ }
     applyClockMode();
     $('clock').addEventListener('click', cycleClock);
     $('clock').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycleClock(); } });
@@ -1492,11 +1507,17 @@
     var TIMES_KEY = 'athan.timesOff.v1';
     function setTimesOff(on) {
       document.documentElement.classList.toggle('times-off', on);
+      var tb = $('timesBtn'), lbl = on ? 'Show the prayer times' : 'Hide the prayer times';
+      tb.setAttribute('aria-pressed', String(!on)); tb.title = lbl; tb.setAttribute('aria-label', lbl);
       try { if (on) sessionStorage.setItem(TIMES_KEY, '1'); else sessionStorage.removeItem(TIMES_KEY); } catch (e) { /* ignore */ }
     }
-    try { if (sessionStorage.getItem(TIMES_KEY) === '1') document.documentElement.classList.add('times-off'); } catch (e) { /* ignore */ }
+    try { if (sessionStorage.getItem(TIMES_KEY) === '1') setTimesOff(true); } catch (e) { /* ignore */ }
     $('timesClose').addEventListener('click', function () { setTimesOff(true); log('Prayer times card hidden (until full screen ends)'); });
-    $('timesBack').addEventListener('click', function () { setTimesOff(false); log('Prayer times card shown again'); });
+    // corner button: hide or show the prayer times (same as the card's ×)
+    $('timesBtn').addEventListener('click', function () {
+      var off = !document.documentElement.classList.contains('times-off');
+      setTimesOff(off); log(off ? 'Prayer times card hidden (until full screen ends)' : 'Prayer times card shown again');
+    });
     /** one place that applies the full-screen look (page button, browser F11/kiosk, or restoring after a reload) */
     function applyFsLook() {
       var on = IN_APP || isFs() || fsRestorePending || browserFs();
