@@ -70,7 +70,8 @@
     cueMode:   ['all', oneOf(['all', 'custom'])],    // one countdown length for all, or one per reminder
     cueMinutes:[1, inRange(1, 60)],
     cueEach:   [perPrayer(1, CUE_IDS), inRange(1, 120)],
-    duhaMinutes: [15, oneOf([10, 15, 20, 25, 30])],  // Duha = the masjid's sunrise + this many minutes
+    duhaMinutes: [15, oneOf([10, 15, 20, 25, 30])],
+    iqChange:  [true, isBool],                        // Fajr / Isha Iqamah different from the day before: orange + "changed"  // Duha = the masjid's sunrise + this many minutes
     // screen care (dhikr display against burn-in)
     dhikr:     [true, isBool],
     dhikrNight:[true, isBool],
@@ -209,6 +210,19 @@
   /** Duha begins settings.duhaMinutes after the masjid's own published sunrise (not a calculated time) */
   function duhaTime(day) { return day && day.adhan.sunrise ? addMin(day.adhan.sunrise, settings.duhaMinutes) : ''; }
 
+  /** the day-before Iqamah when Fajr's or Isha's on ymd differs from it (masjids move these often), else '' */
+  function iqamahChangedFrom(ymd, p) {
+    if (!settings.iqChange || (p !== 'fajr' && p !== 'isha')) return '';
+    var d = D.getDay(ymd), y = D.getDay(C.addDays(ymd, -1));
+    return d && y && d.iqamah[p] && y.iqamah[p] && d.iqamah[p] !== y.iqamah[p] ? y.iqamah[p] : '';
+  }
+  /** orange time + a small "changed" tag; the tooltip says what it was the day before */
+  function markChanged(node, was) {
+    node.classList.add('iq-changed');
+    node.title = 'Changed: the day before it was ' + C.to12h(was);
+    node.appendChild(el('span', 'chg', 'changed'));
+  }
+
   /** reminders for one day; times are the masjid's own (iqamah, Jumu'ah; Duha = sunrise + offset) */
   function dayCues(ymd) {
     var day = D.getDay(ymd), out = [];
@@ -304,6 +318,8 @@
       tr.appendChild(ab);
       // Sunrise row: the Iqamah column holds Duha (sunrise + offset), and its bell is the Duha reminder
       var iq = timeCell('td', 'iq', k === 'sunrise' ? (day ? duhaTime(day) : null) : (day ? day.iqamah[k] : null));
+      var wasIq = k === 'sunrise' ? '' : iqamahChangedFrom(t, k);
+      if (wasIq) markChanged(iq, wasIq);
       if (k === 'sunrise' && iq.firstChild) iq.insertBefore(el('small', 'duha-l', 'Duha '), iq.firstChild);
       if (day && k !== 'sunrise' && k !== 'fajr' && day.iqamah[k] && day.adhan[k] && day.iqamah[k] < day.adhan[k]) {
         iq.appendChild(el('span', 'flag', ' *')); flagged = true;
@@ -505,6 +521,8 @@
       it.appendChild(el('span', 'lbl', m.name));
       it.appendChild(document.createTextNode(' '));
       it.appendChild(el('strong', '', C.to12h(m.time)));
+      var was = m.kind === 'iqamah' ? iqamahChangedFrom(m.ymd, m.prayer) : '';
+      if (was) markChanged(it, was);
       row.appendChild(it);
     });
     note.hidden = !plan.note; note.textContent = plan.note;
@@ -1117,6 +1135,7 @@
     bindSwitch('dhikrSwitch', 'dhikr', 'Screensaver');
     bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Screensaver all night');
     bindSelect('dhikrEvery', 'dhikrEvery');
+    bindSwitch('iqChangeSwitch', 'iqChange', 'Mark Fajr and Isha Iqamah changes', function () { renderToday(); renderBells(); renderStatuses(); renderClock(); });
     bindSelect('duhaPick', 'duhaMinutes', function () { rebuildEvents(); renderToday(); renderBells(); renderClock(); log('Duha: ' + settings.duhaMinutes + ' min after sunrise'); });
     // top-bar buttons: light/dark (Auto → Light → Dark) and silent mode
     $('themeBtn').addEventListener('click', function () {

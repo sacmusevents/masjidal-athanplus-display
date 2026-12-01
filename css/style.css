@@ -104,6 +104,10 @@ small { color: var(--muted); }
 .next-time .lbl { font-size: .68em; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .next-time strong { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .next-time .it { white-space: nowrap; }
+/* Fajr / Isha Iqamah different from the day before (Settings → Advanced) */
+.iq-changed, .iq-changed strong, .times td.iq.iq-changed { color: var(--soon) !important; }
+.chg { display: inline-block; margin-left: .35em; padding: .08em .45em; border-radius: 99px; background: var(--soon-bg); color: var(--soon);
+  font-size: .55em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: .25em; }
 .next-note { color: var(--muted); font-size: .8em; margin-top: .2em; font-style: italic; }
 .next-note[hidden] { display: none; }
 .duha-l { font-size: .6em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: .3em; }
