@@ -73,15 +73,16 @@ The page keeps the screen awake by itself while it is open (where the browser su
 
 - **Times come only from the masjid's own published schedule.** Nothing is calculated, so the page always agrees with the masjid's timetable, Iqamah changes included.
 - **Dark mode:** the button in the clock card's bottom-right corner shows the next look (☀ while dark, ☾ while light). Right after a switch it shows **A** for 5 seconds; tap it to follow the device (it then reads *Auto* briefly). Saved in the browser; the Sacramento picker follows it too.
+- **Prohibited prayer time:** from sunrise until Duha, a see-through warm amber notice says *Prohibited prayer time — Ends in m:ss*; × closes it for that morning. Switch in **Settings → Advanced**. More prohibited times are planned in [BACKLOG.md](BACKLOG.md).
 - **Iqamah changes:** when the Fajr or Isha Iqamah differs from the day before, it shows in orange with a small *changed* tag (under the clock and in the table) for that day. Turn it off under **Settings → Advanced**.
-- **Page buttons** (Timetable, Settings, Refresh, Full screen, Screensaver) fold behind three small dots under the cards; tap them to open, × to close. They fold back after 5 minutes without any touch.
+- **Edit mode:** the screen is a display first. The bells, the theme and silent buttons, the clock's size tap and the prayer-times × do nothing until you tap the **pencil** under the cards (a tap on them makes the pencil pulse). The pencil opens the page buttons (Timetable, Settings, Refresh, Full screen, Screensaver) in one line ending with **×**; the × ends edit mode and tucks the small controls away until the pencil is tapped again. Edit mode also ends after 5 minutes without a touch. Dismiss buttons (Athan, reminders, screensaver, warnings) always work.
 - **Idle screen:** after 10 minutes without a touch, the small controls (theme, bell unless Silent is on, the prayer-times × and list icon, the dots) fade out without moving anything; the next touch brings them back. Bells and times always stay.
 - **Athan status** in the table appears only when something went wrong (*missed* or *failed*).
-- **Hide the prayer times** (full screen and the Android app): the × on the prayer-times card; the list icon in the clock card's corner brings them back.
+- **Hide the prayer times:** the × on the prayer-times card; the list icon in the clock card's corner brings them back.
 - **Silent mode:** the bell button in the same corner. While on it reads **🔕 Silent** (orange): no Athan plays (the table shows it as skipped, reason *silent mode*) and reminders still show but without the chime. It stays on through reloads until you tap it again.
 - **Settings → Advanced** (collapsed): daily page refresh, screensaver all night and how often, screen brightness (Fully Kiosk), Duha time and the activity log.
 - **Hero area:**
-  - a large clock in the masjid's time zone; tap it to cycle four looks (big or small, with or without seconds)
+  - a large clock in the masjid's time zone; tap it (in edit mode) to cycle four looks: big with seconds, small with seconds, big, small
   - the date under the clock (e.g. *Tue 1, Dec*), then one line naming the very next moment in time order: *Next: Asr at 2:25 PM* (the Adhan), *Next: Iqamah at 2:35 PM*, *Next: Sunrise at 7:05 AM*, *Next: Duha at 7:20 AM* or *Next: 2nd Jumu'ah at 1:30 PM*
   - under it, a row of times: that prayer's Adhan and Iqamah (*Asr 2:25 PM · Iqamah 2:35 PM*); after Fajr, *Sunrise · Duha* with a note that there is no prayer from sunrise until Duha
   - on Fridays the row lists the Jumu'ah shifts (*1st 12:15 · 2nd 1:30 · 3rd 3:30*). Once the 2nd shift starts, Asr and its Iqamah join in time order; a shift that started stays until the next listed item begins, and Asr leaves after its Iqamah. When the last shift starts the row returns to the next prayer

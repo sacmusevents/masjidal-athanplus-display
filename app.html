@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=50">
+  <link rel="stylesheet" href="css/style.css?v=55">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -25,6 +25,15 @@
     <div class="cue-label" id="cueLabel"></div>
     <div class="cue-num" id="cueNum"></div>
     <div class="cue-msg" id="cueMsg"></div>
+  </div>
+
+  <!-- Prohibited prayer time (sunrise until Duha): a see-through warm warning with a countdown to its end -->
+  <div id="forbid" class="forbid" role="status" aria-live="polite" hidden>
+    <button id="forbidClose" class="forbid-x" type="button" aria-label="Close this warning">×</button>
+    <div class="forbid-card">
+      <div class="forbid-title">Prohibited prayer time</div>
+      <div class="forbid-left">Ends in <b id="forbidLeft">—</b></div>
+    </div>
   </div>
 
   <!-- While an Athan plays: a big, wide floating Stop button at the top, above everything -->
@@ -54,7 +63,7 @@
   <main class="layout">
     <section class="hero card" aria-label="Current time and next prayer">
       <div class="hero-row">
-        <div id="clock" class="clock" aria-live="off" role="button" tabindex="0" title="Tap to change the clock size and seconds"><span id="clockTime">--:--</span><span class="clock-date" id="clockDate"></span></div>
+        <div id="clock" class="clock" aria-live="off" role="button" tabindex="0" data-edit title="Tap to change the clock size and seconds"><span id="clockTime">--:--</span><span class="clock-date" id="clockDate"></span></div>
         <div class="next" id="nextBox">
           <div class="next-line" id="nextLine">—</div>
           <div class="next-time" id="nextRow">—</div>
@@ -63,12 +72,12 @@
         </div>
       </div>
       <div class="progress-wrap" id="progressWrap"><div class="countdown" id="countdown" aria-live="off"></div><div class="progress" aria-hidden="true"><span id="progressBar"></span></div></div>
-      <div class="hero-tools"><button id="timesBtn" class="icon-chip times-btn" type="button" aria-pressed="true" title="Hide the prayer times" aria-label="Hide the prayer times"><svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><g fill="currentColor"><circle cx="5" cy="7" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="5" cy="17" r="1.5"/></g><path d="M9.5 7h10M9.5 12h10M9.5 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="themeBtn" class="icon-chip" type="button"></button><button id="silentBtn" class="icon-chip" type="button" aria-pressed="false"></button></div>
+      <div class="hero-tools"><button id="timesBtn" class="icon-chip times-btn" type="button" data-idle-hide data-edit aria-pressed="true" title="Hide the prayer times" aria-label="Hide the prayer times"><svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><g fill="currentColor"><circle cx="5" cy="7" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="5" cy="17" r="1.5"/></g><path d="M9.5 7h10M9.5 12h10M9.5 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="themeBtn" class="icon-chip" type="button" data-idle-hide data-edit></button><button id="silentBtn" class="icon-chip" type="button" aria-pressed="false" data-idle-hide data-edit></button></div>
       <div class="dates"><span id="hijriDate">—</span><span class="masjid-name" id="masjidName"></span><span class="white-days" id="whiteDays" hidden>Tomorrow: White Days fasting (13, 14, 15)</span></div>
     </section>
 
     <section class="today card" aria-labelledby="todayTitle">
-      <button class="card-x" id="timesClose" type="button" aria-label="Hide the prayer times (full screen only)" title="Hide the prayer times while in full screen">×</button>
+      <button class="card-x" id="timesClose" type="button" data-idle-hide data-edit aria-label="Hide the prayer times (full screen only)" title="Hide the prayer times while in full screen">×</button>
       <h2 id="todayTitle" class="sr-only">Today's prayer times</h2>
       <table class="times" id="timesTable">
         <thead><tr><th scope="col"><span class="sr-only">Prayer</span></th><th scope="col">Adhan</th><th scope="col" class="bcol"><span class="sr-only">Athan on or off</span></th><th scope="col">Iqamah</th><th scope="col" class="bcol"><span class="sr-only">Iqamah reminder on or off</span></th><th scope="col" class="st-col"><span class="sr-only">Athan status</span></th></tr></thead>
@@ -80,15 +89,18 @@
   </main>
 
   <div class="actions-wrap">
-  <button class="more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="actions" aria-label="Show the buttons" title="More"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="x" aria-hidden="true">×</span></button>
   <!-- shown only when sound is blocked, so it stays visible even with the buttons folded away -->
-  <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp" hidden>Allow audio</button>
+  <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp" hidden>Tap anywhere to enable sound</button>
+  <!-- edit mode: the pencil opens the page buttons (one line, × at its right end) and makes the controls tappable -->
   <nav class="actions" id="actions" aria-label="Page actions">
-    <button class="btn" id="btnMonthly" type="button" aria-expanded="false" aria-controls="monthly">Timetable</button>
-    <button class="btn" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
-    <button class="btn" id="btnRefresh" type="button">Refresh</button>
-    <button class="btn" id="btnFullscreen" type="button">Full screen</button>
-    <button class="btn" id="btnDhikr" type="button">Screensaver</button>
+    <span class="act-side">
+      <button class="act" id="btnMonthly" type="button" aria-expanded="false" aria-controls="monthly">Timetable</button>
+      <button class="act" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+      <button class="act" id="btnRefresh" type="button">Refresh</button>
+      <button class="act" id="btnFullscreen" type="button">Full screen</button>
+      <button class="act" id="btnDhikr" type="button">Screensaver</button>
+    </span>
+    <button class="more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="actions" aria-label="Edit mode" title="Edit mode" data-idle-hide="idle-only"><span class="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="x" aria-hidden="true">×</span></button>
   </nav>
   </div>
 
@@ -175,6 +187,8 @@
           <input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
         <label class="switch-row"><span><strong>Mark Fajr and Isha Iqamah changes</strong></span>
           <input type="checkbox" id="iqChangeSwitch" class="switch"></label>
+        <label class="switch-row"><span><strong>Prohibited-time warning</strong><br><small>Sunrise until Duha</small></span>
+          <input type="checkbox" id="forbidSwitch" class="switch"></label>
         <label class="switch-row"><span><strong>Screensaver between prayers</strong></span>
           <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select>
           min, one round</span></label>
@@ -210,7 +224,8 @@
     </div>
   </section>
 
-  <section id="help" class="panel card help" aria-labelledby="helpTitle">
+  <section id="help" class="panel card help" aria-labelledby="helpTitle" data-idle-hide>
+    <button class="card-x help-x" id="helpClose" type="button" aria-label="Close this note" title="Close">×</button>
     <h2 id="helpTitle">For the Athan to play</h2>
     <ul>
       <li><strong>Keep this page open, in front, and the device awake and plugged in.</strong> A closed or sleeping page can't play sound.
@@ -225,16 +240,17 @@
   <p id="fsHint" class="fs-hint" hidden>Tap anywhere to return to full screen</p>
 
   <footer class="foot">
-    <span id="footSource">Schedule: Masjidal (masjid ID <span id="footId"></span>) · Athan: <span id="footAthan"></span></span>
+    <span id="footSource">Schedule: Masjidal (masjid ID <span id="footId"></span>)</span>
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=50"></script>
-  <script src="js/masjid.js?v=50"></script>
-  <script src="js/core.js?v=50"></script>
-  <script src="js/data.js?v=50"></script>
-  <script src="js/audio-store.js?v=50"></script>
-  <script src="js/audio-engine.js?v=50"></script>
-  <script src="js/app.js?v=50"></script>
+  <script src="js/config.js?v=55"></script>
+  <script src="js/masjid.js?v=55"></script>
+  <script src="js/core.js?v=55"></script>
+  <script src="js/data.js?v=55"></script>
+  <script src="js/audio-store.js?v=55"></script>
+  <script src="js/audio-engine.js?v=55"></script>
+  <script src="js/idle.js?v=55"></script>
+  <script src="js/app.js?v=55"></script>
 </body>
 </html>

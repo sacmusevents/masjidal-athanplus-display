@@ -79,7 +79,8 @@ many system fonts misplace them around the Allah ligature.
 - **Other sites rely on this shell contract:** [sacmusevents/sacramento-masjids](https://github.com/sacmusevents/sacramento-masjids) is its own outer frame (sets `ATHAN_SHELL`, loads `../masjidal-athanplus-display/app.html?masjid=…`). Keep `app.html`, `ATHAN_SHELL` and same-origin hosting stable, or update that repo too. It also sets `window.ATHAN_PICKER = true` (`PICKER` in `app.js`): the masjid params always stay in the URL, the "from this link" banner and the masjid form are hidden.
 - **Missed needs proof:** the engine saves a heartbeat (`athan.alive.v1`) every tick. A too-late Adhan is marked `missed` only if this page started before it and no heartbeat is newer than the Adhan time; otherwise `skipped` (another copy ran). The activity log is saved in `athan.log.v1` (3 days, 300 lines).
 - **Android app:** the wrapper app adds `AthanDisplayApp/<version>` to its WebView user agent; `IN_APP` in `app.js` reads it and hides the Full screen button (the app is already full screen). Keep the page working the same in normal browsers.
-- **Idle:** `lastActive` (real time; pointerdown/keydown, mouse moves) drives one 15 s interval: the folded button row (`setMore()`) closes after 5 min, and `html.idle` after 10 min hides `#themeBtn`, `#silentBtn` (not while `.silent-on`), `#timesBtn`, `#timesClose`, `#moreBtn` with `visibility` so the layout never shifts.
+- **Idle:** all activity tracking is in `js/idle.js` (`AthanIdle`); `app.js` only registers what happens: the button row folds after 5 min, `html.idle` after 10 min. To hide a control while idle, add `data-idle-hide` to it (one CSS rule handles them all; `.silent-on` stays visible). Closing the button row with its × sets `html.calm` (same hiding, except `data-idle-hide="idle-only"`, the dots) until `AthanIdle.nextActivity` sees a tap or key. The screensaver's start delay uses `AthanIdle.idleFor()` too.
+- **Edit mode:** controls marked `data-edit` (bells via `mkBell`, `#themeBtn`, `#silentBtn`, `#timesClose`, `#timesBtn`, `#clock`) only act while `html.edit` is set (`setEdit()`, the pencil `#moreBtn`); a capture-phase click handler swallows taps on them otherwise and pulses the pencil (`nudgeEdit()`), and `cycleClock()` checks `isEditing()` for keyboard use. Leaving edit mode sets `html.calm` (sticky until the pencil). Never put `data-edit` on a dismiss button.
 - **Silent mode** (`settings.silent`, the 🔔 button in the clock card's bottom-right corner (`.hero-tools`), `renderTopButtons()`): the engine marks each Athan `skipped` with reason *silent mode* and `cueTick()` skips the chime. While on, the button must read *Silent* in words, so silence is never hidden. The ◐ button next to it cycles `settings.theme`.
 - **Settings → Advanced** (`<details id="advanced">`) holds the fine-tuning: daily refresh, zikr all-night and frequency, brightness, Duha offset, the activity log. Put new parameter-style settings there.
 - **Brightness:** only through Fully Kiosk's `fully.setScreenBrightness` (`kiosk()` in `app.js`); the setting row is hidden in other browsers.
@@ -93,7 +94,7 @@ many system fonts misplace them around the Allah ligature.
 
 ## 4. Architecture map
 
-Scripts load in this order: `config → masjid → core → data → audio-store → audio-engine → app`.
+Scripts load in this order: `config → masjid → core → data → audio-store → audio-engine → idle → app`.
 
 | File | Global | Responsibility |
 |---|---|---|
@@ -103,6 +104,7 @@ Scripts load in this order: `config → masjid → core → data → audio-store
 | `js/data.js` | `AthanData` | Fetch → validate → cache per masjid. Source chain: live API, then snapshot (default masjid only), then localStorage. Refresh about every 45 min, with back-off of 1/2/5/10 min. Emits `onUpdate(reason)`. |
 | `js/audio-store.js` | `AthanStore` | IndexedDB (`athan-db`/`audio`) holding a cached copy of the Athan MP3. |
 | `js/audio-engine.js` | `AthanEngine` | One persistent `<audio>`, a silent-clip unlock, a 1-second scheduler, a 5-minute late window, the fired-set, health probes. |
+| `js/idle.js` | `AthanIdle` | Activity tracking (touch, key, mouse movement): `after(ms, onIdle, onActive)` and `idleFor()`. Elements marked `data-idle-hide` fade out while `html.idle` is set. |
 | `js/app.js` | (IIFE) | Rendering: clock, hero, countdown phases, today's table, Jumu'ah, monthly table, settings, banners and chips. |
 | `scripts/fetch-schedule.js` | Node CLI | Builds `data/schedule.json` for the default masjid (used by the GitHub Action). |
 

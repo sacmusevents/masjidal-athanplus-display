@@ -26,6 +26,7 @@
   // the masjid always stays in the URL, there is no "from this link" banner and no masjid form here
   // the Android app adds "AthanDisplayApp/<version>" to its user agent; it is already full screen
   var IN_APP = /\bAthanDisplayApp\//.test(navigator.userAgent || '');
+  if (IN_APP) document.documentElement.classList.add('in-app');
   var PICKER = (function () { try { return !!(SHELL && SHELL.ATHAN_PICKER); } catch (e) { return false; } })();
   function setTitle(t) { document.title = t; if (SHELL) SHELL.document.title = t; }
   function el(tag, cls, text) {
@@ -71,7 +72,8 @@
     cueMinutes:[1, inRange(1, 60)],
     cueEach:   [perPrayer(1, CUE_IDS), inRange(1, 120)],
     duhaMinutes: [15, oneOf([10, 15, 20, 25, 30])],
-    iqChange:  [true, isBool],                        // Fajr / Isha Iqamah different from the day before: orange + "changed"  // Duha = the masjid's sunrise + this many minutes
+    iqChange:  [true, isBool],
+    forbidWarn: [true, isBool],                       // see-through warning from sunrise until Duha, with a countdown                        // Fajr / Isha Iqamah different from the day before: orange + "changed"  // Duha = the masjid's sunrise + this many minutes
     // screen care (dhikr display against burn-in)
     dhikr:     [true, isBool],
     dhikrNight:[true, isBool],
@@ -114,10 +116,6 @@
     }
     for (i = 0; i < RECORDINGS.length; i++) if (RECORDINGS[i].id === settings.athan) return RECORDINGS[i];
     return RECORDINGS[0];
-  }
-  function footAthanText() {
-    var main = currentRecording(), fajr = currentRecording('fajr');
-    return main.name + (fajr !== main ? ' · Fajr: ' + fajr.name : '');
   }
 
   /* ---------- activity log ----------
@@ -281,6 +279,33 @@
     return c;
   }
 
+  /* ---------- edit mode ----------
+     The page is a display first. Controls marked data-edit (bells, theme, silent, the clock's
+     size tap, the prayer-times × and list icon) only act while html.edit is set; the pencil
+     under the cards turns it on and opens the page buttons, its × turns it off. Leaving edit
+     mode (or 5 idle minutes) sets html.calm: those controls stay hidden until the pencil is
+     tapped again. Dismiss buttons (Athan, reminders, screensaver, warnings) always work. */
+  function isEditing() { return document.documentElement.classList.contains('edit'); }
+  function setEdit(on) {
+    var d = document.documentElement, b = $('moreBtn');
+    d.classList.toggle('edit', on);
+    d.classList.toggle('calm', !on);
+    $('actions').classList.toggle('open', on);
+    b.setAttribute('aria-expanded', String(on));
+    b.setAttribute('aria-label', on ? 'Done editing' : 'Edit mode'); b.title = on ? 'Done' : 'Edit mode';
+    log(on ? 'Edit mode on' : 'Edit mode off');
+  }
+  /** a tap on a control outside edit mode: briefly point at the pencil */
+  var nudgeTimer = null;
+  function nudgeEdit() {
+    var b = $('moreBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+    clearTimeout(nudgeTimer); nudgeTimer = setTimeout(function () { b.classList.remove('nudge'); }, 1200);
+  }
+  function editOnly(node) { // the nearest data-edit element around a tap target, or null
+    for (var n = node; n && n.nodeType === 1; n = n.parentNode) if (n.hasAttribute('data-edit')) return n;
+    return null;
+  }
+
   var gregText = '';
   function hijriDayNum(day) { var m = day && /^(\d{1,2})\s/.exec(day.hijri || ''); return m ? +m[1] : 0; }
   /** true on the 12th of a Hijri month (tomorrow is the 13th): suggest the White Days fast.
@@ -386,6 +411,7 @@
      Duha or Jumu'ah time: the countdown + chime reminder for it. Sunrise itself has none. */
   function mkBell(kind, id) {
     var b = el('button', 'bell');
+    b.setAttribute('data-edit', '');                 // a tap only counts in edit mode
     b.type = 'button';
     b.setAttribute('data-kind', kind);
     b.setAttribute('data-id', id);
@@ -516,17 +542,39 @@
     }
     line.appendChild(el('span', 'k', 'Next: '));
     line.appendChild(document.createTextNode(momentText(plan.next)));
-    plan.items.forEach(function (m, i) {
-      if (i) row.appendChild(el('span', 'sep', ''));
-      var it = el('span', 'it');
+    plan.items.forEach(function (m) {
+      var it = el('span', 'it');                 // a small box: label on top, time below
       it.appendChild(el('span', 'lbl', m.name));
-      it.appendChild(document.createTextNode(' '));
       it.appendChild(el('strong', '', C.to12h(m.time)));
       var was = m.kind === 'iqamah' ? iqamahChangedFrom(m.ymd, m.prayer) : '';
       if (was) markChanged(it, was);
       row.appendChild(it);
     });
     note.hidden = !plan.note; note.textContent = plan.note;
+  }
+
+  /* Prohibited prayer time: from the masjid's sunrise until Duha (sunrise + settings.duhaMinutes),
+     a see-through warm overlay says so and counts down to its end. × closes it for that window.
+     Other prohibited times (before Dhuhr, after Asr) are in BACKLOG.md. */
+  var forbidClosed = '';
+  function forbidWindow(n) {
+    var ms = moments();
+    for (var i = 0; i < ms.length; i++) {
+      if (ms[i].kind !== 'sunrise' || ms[i].at > n) continue;
+      for (var j = i + 1; j < ms.length; j++) {
+        if (ms[j].kind === 'duha' && ms[j].ymd === ms[i].ymd) { if (n < ms[j].at) return { key: ms[i].ymd, end: ms[j].at }; break; }
+      }
+    }
+    return null;
+  }
+  function forbidTick(n) {
+    var w = settings.forbidWarn ? forbidWindow(n) : null, box = $('forbid');
+    var show = !!w && forbidClosed !== w.key;
+    if (box.hidden === show) box.hidden = !show;
+    if (!show) return;
+    var s = Math.max(0, Math.ceil((w.end - n) / 1000));
+    $('forbidLeft').textContent = Math.floor(s / 60) + ':' + C.pad(s % 60);
+    box.setAttribute('data-key', w.key);
   }
 
   /* The countdown sits on the progress bar like a tooltip: centred over the part still to go,
@@ -623,7 +671,10 @@
     s.setAttribute('aria-label', s.title);
   }
   function cycleClock() {
-    settings.clockMode = (settings.clockMode + 1) % 4; saveSettings();
+    if (!isEditing()) { nudgeEdit(); return; }
+    // big + seconds → small + seconds → big → small (saved values keep their meaning)
+    var order = [0, 3, 1, 2];
+    settings.clockMode = order[(order.indexOf(settings.clockMode) + 1) % order.length]; saveSettings();
     applyClockMode(); renderClock();
     log('Clock: ' + CLOCK_MODES[settings.clockMode]);
   }
@@ -650,7 +701,7 @@
     if (ev) {
       if (f.phase === 'now' && ev.iqamahAt && ev.iqamahAt > n) cd.innerHTML = fmtDur(ev.iqamahAt - n, true) + ' to iqamah';
       else if (f.phase === 'now') cd.innerHTML = 'Adhan ' + fmtDur(n - ev.at, true) + ' ago';
-      else cd.innerHTML = fmtDur(ev.at - n, true);
+      else cd.innerHTML = fmtDur(ev.at - n, true) + (f.phase === 'soon' ? '' : ' <span class="rem">remaining</span>');
       cd.className = 'countdown' + (f.phase === 'now' ? ' now' : f.phase === 'soon' ? ' soon' : '');
     } else {
       cd.textContent = ''; cd.className = 'countdown';
@@ -671,6 +722,7 @@
 
     $('btnStopNow').hidden = !E.isPlaying();
     cueTick(n);
+    forbidTick(n);
     dhikrTick(n, p);
 
     if (p.mi !== lastMinute) {
@@ -800,7 +852,7 @@
     if (dh.manual) return 'manual';
     // not in the first minutes after the page opens or after any touch, click or key press
     // (a round already on screen keeps going, so its own links do not close it)
-    if (!dh.shown && n - Math.max(bootAt, touchedAt) < (CFG.DHIKR_START_DELAY_MIN || 5) * 60000) return '';
+    if (!dh.shown && AthanIdle.idleFor() < (CFG.DHIKR_START_DELAY_MIN || 5) * 60000) return ''; // not right after a load or a touch
     if (!settings.dhikr || dhikrQuiet(n)) return '';
     var w = settings.dhikrNight ? dhikrNightWindow(n, p) : null;
     if (w) return n >= dh.nightOffUntil ? 'night' : '';
@@ -884,10 +936,6 @@
      fresh, and this also stops reload loops). Audio permission is not checked: the page assumes the
      browser allows sound, and allowing it after a reload is up to the user (Allow audio / any tap). */
   var bootAt = now(); // masjid clock (honours ?now= in test mode)
-  var touchedAt = 0;  // last touch, click or key press (delays the zikr screen like a fresh load)
-  ['pointerdown', 'keydown'].forEach(function (t) {
-    document.addEventListener(t, function () { touchedAt = now(); }, true);
-  });
   var LS_WATCHDOG = 'athan.watchdog.v1' + (offset ? '.test' : '');
   /** reload slots for a date: fixed times plus N minutes before that day's Fajr Adhan */
   function watchdogSlots(ymd) {
@@ -1112,16 +1160,13 @@
     }
     addOptions($('athanPick'), RECORDINGS);
     addOptions($('athanFajrPick'), [{ id: 'same', name: 'Same as the other prayers' }].concat(FAJR_RECORDINGS));
-    $('footAthan').textContent = footAthanText();
     bindSelect('athanPick', 'athan', function () {
       $('athanState').textContent = ''; $('athanFajrState').textContent = '';
-      $('footAthan').textContent = footAthanText();
       log('Athan recording: ' + currentRecording().name);
       E.preload();                             // download and keep the new recording now
     });
     bindSelect('athanFajrPick', 'athanFajr', function () {
       $('athanFajrState').textContent = '';
-      $('footAthan').textContent = footAthanText();
       log('Fajr Athan recording: ' + currentRecording('fajr').name);
       E.preload();
     });
@@ -1160,6 +1205,10 @@
     bindSwitch('dhikrSwitch', 'dhikr', 'Screensaver');
     bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Screensaver all night');
     bindSelect('dhikrEvery', 'dhikrEvery');
+    bindSwitch('forbidSwitch', 'forbidWarn', 'Prohibited-time warning', function () { renderClock(); });
+    $('forbidClose').addEventListener('click', function () {
+      forbidClosed = $('forbid').getAttribute('data-key') || ''; $('forbid').hidden = true; log('Prohibited-time warning closed');
+    });
     bindSwitch('iqChangeSwitch', 'iqChange', 'Mark Fajr and Isha Iqamah changes', function () { renderToday(); renderBells(); renderStatuses(); renderClock(); });
     bindSelect('duhaPick', 'duhaMinutes', function () { rebuildEvents(); renderToday(); renderBells(); renderClock(); log('Duha: ' + settings.duhaMinutes + ' min after sunrise'); });
     // top-bar buttons: light/dark (Auto → Light → Dark) and silent mode
@@ -1541,8 +1590,8 @@
       // window exactly screen-sized (not just larger: a zoomed-out page is larger too)
       return Math.abs(window.innerHeight - screen.height) <= 2 && Math.abs(window.innerWidth - screen.width) <= 2;
     }
-    /* The prayer-times card can be hidden in full screen (its ×). That lasts while full
-       screen lasts, reloads included, and ends when full screen is left. */
+    /* The prayer-times card can be hidden with its ×; the list icon in the clock card brings it
+       back. The choice lasts for this tab, reloads included. */
     var TIMES_KEY = 'athan.timesOff.v1';
     function setTimesOff(on) {
       document.documentElement.classList.toggle('times-off', on);
@@ -1551,18 +1600,17 @@
       try { if (on) sessionStorage.setItem(TIMES_KEY, '1'); else sessionStorage.removeItem(TIMES_KEY); } catch (e) { /* ignore */ }
     }
     try { if (sessionStorage.getItem(TIMES_KEY) === '1') setTimesOff(true); } catch (e) { /* ignore */ }
-    $('timesClose').addEventListener('click', function () { setTimesOff(true); log('Prayer times card hidden (until full screen ends)'); });
+    $('timesClose').addEventListener('click', function () { setTimesOff(true); log('Prayer times card hidden'); });
     // corner button: hide or show the prayer times (same as the card's ×)
     $('timesBtn').addEventListener('click', function () {
       var off = !document.documentElement.classList.contains('times-off');
-      setTimesOff(off); log(off ? 'Prayer times card hidden (until full screen ends)' : 'Prayer times card shown again');
+      setTimesOff(off); log(off ? 'Prayer times card hidden' : 'Prayer times card shown again');
     });
     /** one place that applies the full-screen look (page button, browser F11/kiosk, or restoring after a reload) */
     function applyFsLook() {
       var on = IN_APP || isFs() || fsRestorePending || browserFs();
       document.documentElement.classList.toggle('is-fullscreen', on);
       $('fsHint').hidden = !(fsRestorePending && !isFs());
-      if (!on && !leaving) setTimesOff(false);
       $('btnFullscreen').textContent = isFs() ? 'Exit full screen' : 'Full screen';
     }
     function onFs() {
@@ -1598,32 +1646,24 @@
     if (IN_APP || !(FSDOC.documentElement.requestFullscreen || FSDOC.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
 
     $('btnAudio').addEventListener('click', allowAudio);
-    // the page buttons fold behind three dots; open, they close again after 5 minutes without use
-    var moreOpen = false;
-    function setMore(open) {
-      moreOpen = open;
-      $('actions').classList.toggle('open', open);
-      $('moreBtn').setAttribute('aria-expanded', String(open));
-      $('moreBtn').setAttribute('aria-label', open ? 'Hide the buttons' : 'Show the buttons');
-      $('moreBtn').title = open ? 'Hide' : 'More';
-    }
-    $('moreBtn').addEventListener('click', function () { setMore($('moreBtn').getAttribute('aria-expanded') !== 'true'); });
-    /* Idle: no touch, key or mouse movement. After 5 minutes the page buttons fold back into the
-       dots; after 10 minutes the small controls fade out too (html.idle; they keep their space so
-       nothing moves). The next touch brings them back; it lands on empty space, so it can't
-       switch the theme, mute or close the prayer times by accident. */
-    var lastActive = Date.now();
-    function active() {
-      lastActive = Date.now();
-      if (document.documentElement.classList.contains('idle')) document.documentElement.classList.remove('idle');
-    }
-    ['pointerdown', 'keydown'].forEach(function (t) { document.addEventListener(t, active, true); });
-    document.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') active(); }, true);
-    setInterval(function () {
-      var idle = Date.now() - lastActive;
-      if (moreOpen && idle >= 5 * 60000) setMore(false);
-      if (idle >= 10 * 60000) document.documentElement.classList.add('idle');
-    }, 15000);
+    $('moreBtn').addEventListener('click', function () { setEdit(!isEditing()); });
+    // outside edit mode a tap on a data-edit control does nothing (capture: before its own handler)
+    document.addEventListener('click', function (e) {
+      if (isEditing() || !editOnly(e.target)) return;
+      e.preventDefault(); e.stopPropagation(); nudgeEdit();
+    }, true);
+    // idle (AthanIdle, js/idle.js): edit mode ends after 5 minutes; after 10 the
+    // data-idle-hide controls (the pencil too) fade out (html.idle) until the next touch
+    AthanIdle.after(5 * 60000, function () { if (isEditing()) setEdit(false); });
+    AthanIdle.after(10 * 60000,
+      function () { document.documentElement.classList.add('idle'); },
+      function () { document.documentElement.classList.remove('idle'); });
+    // the help note can be closed for good on this device
+    var LS_HELP = 'athan.helpHidden.v1';
+    try { if (localStorage.getItem(LS_HELP) === '1') $('help').hidden = true; } catch (e) { /* ignore */ }
+    $('helpClose').addEventListener('click', function () {
+      $('help').hidden = true; try { localStorage.setItem(LS_HELP, '1'); } catch (e) { /* ignore */ }
+    });
     $('audioHelpClose').addEventListener('click', function () { $('audioHelp').hidden = true; });
     $('audioChip').addEventListener('click', function () { $('btnSettings').click(); });
     // any tap anywhere re-enables audio while it is blocked (a TV remote "OK" on any button works),
