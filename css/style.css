@@ -207,15 +207,21 @@ small { color: var(--muted); }
   padding: .3em .7em; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .act:hover, .act:focus-visible { background: var(--line); color: var(--ink); }
 .act[aria-expanded="true"] { color: var(--blue); }
-.more-btn { position: relative; flex: none; width: 2.6em; height: 1.7em; padding: 0; border: 0; border-radius: 99px; background: transparent; color: var(--muted);
-  cursor: pointer; opacity: .7; -webkit-tap-highlight-color: transparent; }
+/* the pencil: a little larger; it widens to read "Edit mode" when nudged and "Exit edit mode" while editing */
+.more-btn { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 2.4em; height: 2.2em;
+  padding: 0 .55em; border: 0; border-radius: 99px; background: transparent; color: var(--muted); font: inherit; font-size: 1em;
+  cursor: pointer; opacity: .8; -webkit-tap-highlight-color: transparent; transition: background .2s ease, color .2s ease; }
 .more-btn:hover, .more-btn:focus-visible { opacity: 1; background: var(--line); }
-.more-btn .pen { display: flex; justify-content: center; align-items: center; height: 100%; transition: opacity .2s ease, transform .25s ease; }
-.more-btn .x { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.7em; line-height: 1;
-  opacity: 0; transform: rotate(-90deg) scale(.6); transition: opacity .2s ease, transform .25s ease; }
-.more-btn[aria-expanded="true"] .pen { opacity: 0; transform: scale(.4); }
-.more-btn[aria-expanded="true"] .x { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .act-side, .actions.open .act-side, .more-btn .pen, .more-btn .x, .more-btn.nudge { transition: none; animation: none; } }
+.more-btn .pen, .more-btn .x { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.more-btn .pen svg { width: 1.25em; height: 1.25em; }
+.more-btn .x { display: none; font-size: 1.45em; }
+.more-btn[aria-expanded="true"] .pen { display: none; }
+.more-btn[aria-expanded="true"] .x { display: inline-flex; }
+.more-lbl { display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; font-size: .85em; font-weight: 600;
+  transition: max-width .35s ease, opacity .25s ease, margin .35s ease; }
+.more-btn.show-lbl { opacity: 1; background: var(--line); color: var(--ink); }
+.more-btn.show-lbl .more-lbl { max-width: 9em; opacity: 1; margin-left: .4em; }
+@media (prefers-reduced-motion: reduce) { .act-side, .actions.open .act-side, .more-lbl, .more-btn.nudge { transition: none; animation: none; } }
 .btn {
   font: inherit; font-size: .85em; font-weight: 600; color: var(--blue); background: var(--card);
   border: 0; border-radius: 99px; box-shadow: var(--shadow); padding: .55em 1.3em; cursor: pointer; min-height: 44px;
@@ -330,8 +336,8 @@ input.switch:checked::after { transform: translateX(1.25em); }
 /* outside edit mode, edit-only controls don't look tappable; a tap on one makes the pencil pulse */
 html:not(.edit) [data-edit] { cursor: default; }
 html:not(.edit) .bell:hover { background: transparent; }
-.more-btn.nudge { opacity: 1; color: var(--blue); animation: nudge .6s ease 2; }
-@keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+.more-btn.nudge { color: var(--blue); animation: nudge .5s ease 2; }
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } 70% { transform: translateY(1px); } }
 /* idle (10 minutes without a touch) and calm (edit mode was closed with its ×): elements marked data-idle-hide fade out but keep their space;
    the dots (data-idle-hide="idle-only") stay in calm mode */
 [data-idle-hide] { transition: opacity .6s ease, visibility 0s linear 0s; }
@@ -488,3 +494,9 @@ html.in-app body { padding-bottom: 56px; }
 .dark .forbid { background: rgba(255, 170, 60, .14); }
 .dark .forbid-card { color: #FFD9A0; background: rgba(90, 55, 10, .82); }
 .dark .forbid-x { color: rgba(255, 217, 160, .6); }
+
+/* sound blocked by the browser: a see-through dark layer; a tap anywhere enables sound and it goes away */
+.sound-veil { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: rgba(0, 0, 0, .45); color: #fff; -webkit-tap-highlight-color: transparent; }
+.sound-veil[hidden] { display: none; }
+.sound-veil span { font-size: min(6vw, 2em); font-weight: 600; text-align: center; padding: 0 1em; text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }

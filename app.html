@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=55">
+  <link rel="stylesheet" href="css/style.css?v=56">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -26,6 +26,9 @@
     <div class="cue-num" id="cueNum"></div>
     <div class="cue-msg" id="cueMsg"></div>
   </div>
+
+  <!-- Sound is blocked by this browser until a tap: a see-through dark layer says so; any tap enables it -->
+  <div id="btnAudio" class="sound-veil" role="button" tabindex="0" hidden><span>Tap anywhere to enable sound</span></div>
 
   <!-- Prohibited prayer time (sunrise until Duha): a see-through warm warning with a countdown to its end -->
   <div id="forbid" class="forbid" role="status" aria-live="polite" hidden>
@@ -89,8 +92,6 @@
   </main>
 
   <div class="actions-wrap">
-  <!-- shown only when sound is blocked, so it stays visible even with the buttons folded away -->
-  <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp" hidden>Tap anywhere to enable sound</button>
   <!-- edit mode: the pencil opens the page buttons (one line, × at its right end) and makes the controls tappable -->
   <nav class="actions" id="actions" aria-label="Page actions">
     <span class="act-side">
@@ -100,7 +101,7 @@
       <button class="act" id="btnFullscreen" type="button">Full screen</button>
       <button class="act" id="btnDhikr" type="button">Screensaver</button>
     </span>
-    <button class="more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="actions" aria-label="Edit mode" title="Edit mode" data-idle-hide="idle-only"><span class="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="x" aria-hidden="true">×</span></button>
+    <button class="more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="actions" aria-label="Edit mode" title="Edit mode" data-idle-hide="idle-only"><span class="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="x" aria-hidden="true">×</span><span class="more-lbl" id="moreLbl" aria-hidden="true"></span></button>
   </nav>
   </div>
 
@@ -244,13 +245,13 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=55"></script>
-  <script src="js/masjid.js?v=55"></script>
-  <script src="js/core.js?v=55"></script>
-  <script src="js/data.js?v=55"></script>
-  <script src="js/audio-store.js?v=55"></script>
-  <script src="js/audio-engine.js?v=55"></script>
-  <script src="js/idle.js?v=55"></script>
-  <script src="js/app.js?v=55"></script>
+  <script src="js/config.js?v=56"></script>
+  <script src="js/masjid.js?v=56"></script>
+  <script src="js/core.js?v=56"></script>
+  <script src="js/data.js?v=56"></script>
+  <script src="js/audio-store.js?v=56"></script>
+  <script src="js/audio-engine.js?v=56"></script>
+  <script src="js/idle.js?v=56"></script>
+  <script src="js/app.js?v=56"></script>
 </body>
 </html>

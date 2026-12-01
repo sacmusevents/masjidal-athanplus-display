@@ -286,20 +286,24 @@
      mode (or 5 idle minutes) sets html.calm: those controls stay hidden until the pencil is
      tapped again. Dismiss buttons (Athan, reminders, screensaver, warnings) always work. */
   function isEditing() { return document.documentElement.classList.contains('edit'); }
-  function setEdit(on) {
+  function setEdit(on, quiet) {
     var d = document.documentElement, b = $('moreBtn');
     d.classList.toggle('edit', on);
     d.classList.toggle('calm', !on);
     $('actions').classList.toggle('open', on);
     b.setAttribute('aria-expanded', String(on));
-    b.setAttribute('aria-label', on ? 'Done editing' : 'Edit mode'); b.title = on ? 'Done' : 'Edit mode';
-    log(on ? 'Edit mode on' : 'Edit mode off');
+    b.setAttribute('aria-label', on ? 'Exit edit mode' : 'Edit mode'); b.title = on ? 'Exit edit mode' : 'Edit mode';
+    $('moreLbl').textContent = on ? 'Exit edit mode' : 'Edit mode';
+    b.classList.toggle('show-lbl', on);
+    if (!quiet) log(on ? 'Edit mode on' : 'Edit mode off');
   }
-  /** a tap on a control outside edit mode: briefly point at the pencil */
+  /** any tap outside edit mode: the pencil bounces and reads "Edit mode" for a few seconds */
   var nudgeTimer = null;
   function nudgeEdit() {
-    var b = $('moreBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
-    clearTimeout(nudgeTimer); nudgeTimer = setTimeout(function () { b.classList.remove('nudge'); }, 1200);
+    if (isEditing()) return;
+    var b = $('moreBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge', 'show-lbl');
+    clearTimeout(nudgeTimer);
+    nudgeTimer = setTimeout(function () { b.classList.remove('nudge'); if (!isEditing()) b.classList.remove('show-lbl'); }, 3000);
   }
   function editOnly(node) { // the nearest data-edit element around a tap target, or null
     for (var n = node; n && n.nodeType === 1; n = n.parentNode) if (n.hasAttribute('data-edit')) return n;
@@ -1645,12 +1649,23 @@
     applyFsLook();
     if (IN_APP || !(FSDOC.documentElement.requestFullscreen || FSDOC.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
 
-    $('btnAudio').addEventListener('click', allowAudio);
     $('moreBtn').addEventListener('click', function () { setEdit(!isEditing()); });
-    // outside edit mode a tap on a data-edit control does nothing (capture: before its own handler)
+    // a tap on the sound layer enables sound (the page-wide tap handler does the unlocking); if sound
+    // already works, the layer just goes away
+    $('btnAudio').addEventListener('click', function () { if (E.isUnlocked()) updateAudioButton(); });
+    // TV remotes: OK on the sound layer counts as the tap that enables sound
+    $('btnAudio').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('btnAudio').click(); } });
+    // the page opens in edit mode (buttons out); it ends with "Exit edit mode" or after 5 idle minutes
+    setEdit(true, true);
+    // outside edit mode: a tap on a data-edit control does nothing (capture: before its own handler),
+    // and any tap anywhere points at the pencil so people know where editing starts
     document.addEventListener('click', function (e) {
-      if (isEditing() || !editOnly(e.target)) return;
-      e.preventDefault(); e.stopPropagation(); nudgeEdit();
+      if (isEditing()) return;
+      for (var n = e.target; n && n.nodeType === 1; n = n.parentNode) {
+        if (n.id === 'moreBtn' || n.id === 'dhikr' || n.id === 'cue' || n.id === 'btnStopNow' || n.id === 'btnAudio') return;
+      }
+      nudgeEdit();
+      if (editOnly(e.target)) { e.preventDefault(); e.stopPropagation(); }
     }, true);
     // idle (AthanIdle, js/idle.js): edit mode ends after 5 minutes; after 10 the
     // data-idle-hide controls (the pencil too) fade out (html.idle) until the next touch
