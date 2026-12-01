@@ -75,7 +75,10 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 - **Dark mode:** Athan settings → Display → *Appearance*: Auto (follows the device), Light or Dark. Saved in the browser; the Sacramento picker follows it too.
 - **Hero area:**
   - a large clock in the masjid's time zone; tap it to cycle four looks (big or small, with or without seconds)
-  - the next prayer with its Adhan and Iqamah times
+  - the date under the clock (e.g. *Tue 1, Dec*), then one line naming the very next moment in time order: *Next: Asr at 2:25 PM* (the Adhan), *Next: Iqamah at 2:35 PM*, *Next: Sunrise at 7:05 AM*, *Next: Duha at 7:20 AM* or *Next: 2nd Jumu'ah at 1:30 PM*
+  - under it, a row of times: that prayer's Adhan and Iqamah (*Asr 2:25 PM · Iqamah 2:35 PM*); after Fajr, *Sunrise · Duha* with a note that there is no prayer from sunrise until Duha
+  - on Fridays the row lists the Jumu'ah shifts (*1st 12:15 · 2nd 1:30 · 3rd 3:30*). Once the 2nd shift starts, Asr and its Iqamah join in time order; a shift that started stays until the next listed item begins, and Asr leaves after its Iqamah. When the last shift starts the row returns to the next prayer
+  - the Hijri date at the bottom; on the 12th of a Hijri month a small orange note says *Tomorrow: White Days fasting (13, 14, 15)* (never in Dhul Hijjah, when the 13th is a day of Tashreeq)
   - a quiet countdown, for example *2h 30m remaining*, with a progress bar; seconds appear only in the last 5 minutes
   - **Within 30 minutes before an Adhan**, the countdown grows and turns orange.
   - **Within 30 minutes after an Adhan**, it turns green and counts down to the Iqamah.
@@ -83,16 +86,16 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
   - Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha
   - the next prayer highlighted, and past prayers dimmed
   - **two bells per prayer, both tappable switches:** the one next to the Adhan time turns that prayer's Athan on or off; the one next to the Iqamah time turns its Iqamah reminder on or off
-  - Sunrise and each Jumu'ah time have their own reminder bell
+  - Duha (shown in the Sunrise row; *Athan settings → Iqamah reminders → Duha time*, 10–30 minutes after the masjid's published sunrise, default 15) and each Jumu'ah time have their own reminder bell; Sunrise itself has none
   - each prayer's Athan result: played, missed or failed
   - Jumu'ah times
   - the Hijri date
-- **Iqamah reminder:** before each selected Iqamah (and optionally Sunrise and each Jumu'ah), the whole screen turns into a blue countdown. It lasts 1 minute by default; **Athan settings → Iqamah reminders → Countdown length** sets one length for all (1–30 minutes; a longer one suits a home), or **Custom for each prayer…** opens a minutes box per reminder (1–120, e.g. Fajr 20, Maghrib 13). Longer countdowns read like *14m 59s*, the last minute counts down in seconds. The countdown runs for its full length even when that starts before the Adhan (for example a 15-minute countdown to a Maghrib Iqamah that is 10 minutes after its Adhan); the Athan still plays at its time.
-  - A quiet line at the top shows the title (if set), the time, the prayer with its Adhan and Iqamah times, and the date. At zero it shows **“Please silence your phones”** (or “Fajr time has ended” at Sunrise) for a minute and plays a short chime.
+- **Iqamah reminder:** before each selected Iqamah, Duha and (optionally) each Jumu'ah, the whole screen turns into a blue countdown. It lasts 1 minute by default; **Athan settings → Iqamah reminders → Countdown length** sets one length for all (1–30 minutes; a longer one suits a home), or **Custom for each prayer…** opens a minutes box per reminder (1–120, e.g. Fajr 20, Maghrib 13). Longer countdowns read like *14m 59s*, the last minute counts down in seconds. The countdown runs for its full length even when that starts before the Adhan (for example a 15-minute countdown to a Maghrib Iqamah that is 10 minutes after its Adhan); the Athan still plays at its time.
+  - A quiet line at the top shows the title (if set), the time, the prayer with its Adhan and Iqamah times, and the date. At zero it shows the Iqamah's name with a large 📵 (phones off), or **Duha time**, for a minute and plays a short chime.
   - The chime is generated in the browser, so it needs no file and works offline. It never interrupts an Athan.
   - Each reminder fires once; a reload does not repeat it. Tap **×** to close the screen early.
   - On Fridays the Jumu'ah reminders replace the Dhuhr one.
-  - Defaults: on for the five Iqamahs, off for Sunrise and every Jumu'ah. Change them with the bells or under **Athan settings → Iqamah reminders**, which also has a 10-second **Test reminder** button.
+  - Defaults: on for the five Iqamahs and Duha, off for every Jumu'ah. Change them with the bells or under **Athan settings → Iqamah reminders**, which also has a 10-second **Test reminder** button.
 - **Screen care (burn-in protection):** a full-screen display of dhikr (Subhan Allah, Alhamdulillah, La ilaha illa Allah, Allahu Akbar, La hawla wa la quwwata illa billah), one phrase at a time with a soft fade, in Arabic and transliteration, over slowly moving theme colours.
   - **Daytime:** every 30 minutes (on the hour and half hour) it plays **one round** of the five phrases (about 45 seconds), then closes.
   - **Night** (1 hour after Isha's Iqamah until 30 minutes before Fajr): it loops and is **see-through**, so the times stay readable underneath.

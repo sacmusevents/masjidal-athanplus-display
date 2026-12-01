@@ -15,10 +15,10 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=34">
+  <link rel="stylesheet" href="css/style.css?v=36">
 </head>
 <body>
-  <!-- Iqamah reminder: last-minute countdown, then "silence your phones" with a chime -->
+  <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
   <div id="cue" class="cue" role="alert" aria-live="assertive" hidden>
     <button id="cueClose" class="cue-x" type="button" aria-label="Close this reminder" data-unlock>×</button>
     <div class="cue-top"><div id="cueTop1"></div><div id="cueTop2"></div></div>
@@ -54,17 +54,17 @@
   <main class="layout">
     <section class="hero card" aria-label="Current time and next prayer">
       <div class="hero-row">
-        <div id="clock" class="clock" aria-live="off" role="button" tabindex="0" title="Tap to change the clock size and seconds">--:--</div>
+        <div id="clock" class="clock" aria-live="off" role="button" tabindex="0" title="Tap to change the clock size and seconds"><span id="clockTime">--:--</span><span class="clock-date" id="clockDate"></span></div>
         <div class="next" id="nextBox">
-          <div class="next-label" id="nextLabel">Next prayer</div>
-          <div class="next-name" id="nextName">—</div>
-          <div class="next-time"><span class="lbl">Adhan</span> <strong id="nextAdhan">—</strong> <span class="sep"></span> <span class="lbl">Iqamah</span> <strong id="nextIqamah">—</strong></div>
+          <div class="next-line" id="nextLine">—</div>
+          <div class="next-time" id="nextRow">—</div>
+          <div class="next-note" id="nextNote" hidden></div>
           <div class="countdown" id="countdown" aria-live="off"></div>
           <div class="next-sub" id="nextSub"></div>
         </div>
       </div>
       <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
-      <div class="dates"><span id="gregDate">—</span><span class="dot">|</span><span id="hijriDate">—</span></div>
+      <div class="dates"><span id="hijriDate">—</span><span class="white-days" id="whiteDays" hidden>Tomorrow: White Days fasting (13, 14, 15)</span></div>
     </section>
 
     <section class="today card" aria-labelledby="todayTitle">
@@ -129,8 +129,8 @@
 
     <h3>Iqamah reminders</h3>
     <p class="fine">Before each selected time, the screen shows a full-screen countdown (1 minute by default; change it below). At zero it shows
-      “Please silence your phones” and plays a short chime. The bells next to the Iqamah, Sunrise and Jumu'ah times in the table switch these too.
-      On Fridays the Jumu'ah reminders replace the Dhuhr one.</p>
+      the Iqamah's name with 📵 (phones off) and plays a short chime; the Duha reminder shows “Duha time”. The bells next to the Iqamah, Duha and
+      Jumu'ah times in the table switch these too. On Fridays the Jumu'ah reminders replace the Dhuhr one.</p>
     <div id="cueSwitches" class="prayer-switches"></div>
     <label class="range-row cue-len"><span><strong>Countdown length</strong><br><small>One length for all, or “Custom for each prayer” to set minutes per prayer (e.g. 20, 18, 13). 1 minute suits a masjid; at home a longer countdown works well. It runs for the full length, even if that starts before the Adhan (the Athan still plays on time).</small></span>
       <select id="cueMinutes">
@@ -141,6 +141,10 @@
       </select>
     </label>
     <div id="cueEach" class="prayer-switches" hidden></div>
+    <label class="range-row cue-len"><span><strong>Duha time</strong><br><small>Minutes after the masjid's published sunrise time</small></span>
+      <select id="duhaPick"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option>
+        <option value="25">25 minutes</option><option value="30">30 minutes</option></select>
+    </label>
     <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder (10 s)</button></div>
 
     <h3>Screen care</h3>
@@ -244,12 +248,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=34"></script>
-  <script src="js/masjid.js?v=34"></script>
-  <script src="js/core.js?v=34"></script>
-  <script src="js/data.js?v=34"></script>
-  <script src="js/audio-store.js?v=34"></script>
-  <script src="js/audio-engine.js?v=34"></script>
-  <script src="js/app.js?v=34"></script>
+  <script src="js/config.js?v=36"></script>
+  <script src="js/masjid.js?v=36"></script>
+  <script src="js/core.js?v=36"></script>
+  <script src="js/data.js?v=36"></script>
+  <script src="js/audio-store.js?v=36"></script>
+  <script src="js/audio-engine.js?v=36"></script>
+  <script src="js/app.js?v=36"></script>
 </body>
 </html>

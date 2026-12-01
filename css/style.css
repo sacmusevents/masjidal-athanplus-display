@@ -80,11 +80,18 @@ small { color: var(--muted); }
 .clock { font-size: min(6.5em, 15vw); font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
 .clock small { font-size: .26em; font-weight: 500; color: var(--blue); margin-left: .18em; letter-spacing: 0; }
 .next { min-width: 12em; text-align: center; }
-.next-label { color: var(--blue); font-weight: 600; font-size: .85em; }
-.next-name { font-size: 1.7em; font-weight: 700; line-height: 1.15; }
+/* date under the clock: about a quarter of the clock's size, same font, weight and colour */
+.clock-date { display: block; font-size: .25em; letter-spacing: 0; margin-top: .2em; }
+/* one line naming the next event: "Next: Asr Adhan at 3:12 PM" (or Iqamah, or Sunrise) */
+.next-line { font-size: 1.35em; font-weight: 600; line-height: 1.2; color: var(--ink); }
+.next-line .k { color: var(--blue); }
 .next-time { color: var(--text2); font-size: 1.2em; }
 .next-time .lbl { font-size: .68em; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.next-time strong { font-weight: 600; color: var(--ink); }
+.next-time strong { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.next-time .it { white-space: nowrap; }
+.next-note { color: var(--muted); font-size: .8em; margin-top: .2em; font-style: italic; }
+.next-note[hidden] { display: none; }
+.duha-l { font-size: .6em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: .3em; }
 .next-time .sep { display: inline-block; width: .9em; }
 .countdown { margin-top: .4em; font-size: .95em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .countdown b { font-weight: 600; color: var(--text2); }
@@ -101,7 +108,10 @@ small { color: var(--muted); }
 .progress span { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 99px; }
 .progress.soon span { background: var(--soon); }
 .progress.now span { background: var(--now); }
-.dates { text-align: center; color: var(--text2); font-size: .9em; }
+.dates { text-align: center; color: var(--text2); font-size: .9em; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .4em .8em; }
+/* Hijri 12th: a small orange note suggesting the White Days fast (13th–15th) */
+.white-days { color: var(--soon); background: var(--soon-bg); font-weight: 600; padding: .15em .7em; border-radius: 99px; }
+.white-days[hidden] { display: none; }
 .dot { margin: 0 .55em; color: var(--faint); }
 
 /* ---------- today's prayers ---------- */
@@ -244,10 +254,9 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .cue-label { font-size: 2.2em; font-weight: 600; opacity: .92; letter-spacing: -.01em; }
 .cue-num { font-size: min(38vh, 34vw); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
 .cue-msg { font-size: 1.6em; opacity: .85; }
-.cue.done .cue-label { font-size: 2.6em; opacity: 1; }
+.cue.done .cue-label { font-size: min(9vw, 5.5em); font-weight: 800; opacity: 1; line-height: 1.1; }
 .cue.done .cue-num { display: none; }
-.cue.done .cue-msg { font-size: min(9vw, 5.5em); font-weight: 800; opacity: 1; line-height: 1.1; margin-top: .3em; max-width: 14em; }
-.cue.done .cue-msg::before { content: "📵"; display: block; font-size: .9em; margin-bottom: .2em; }
+.cue.done .cue-msg { font-size: min(14vw, 8em); opacity: 1; line-height: 1.1; margin-top: .2em; }
 .cue-x { position: absolute; top: .5em; right: .7em; font: inherit; font-size: 2.2em; font-weight: 300; line-height: 1; padding: .1em .3em;
   border: 0; background: none; color: rgba(255,255,255,.55); cursor: pointer; }
 .cue-x:hover, .cue-x:focus-visible { color: #fff; }
@@ -264,7 +273,7 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .is-fullscreen.times-off .today { display: none; }
 .is-fullscreen.times-off .layout { grid-template-columns: 1fr; }
 .is-fullscreen.times-off .clock { font-size: min(13em, 20vw); }
-.is-fullscreen.times-off .next-name { font-size: 2.6em; }
+.is-fullscreen.times-off .next-line { font-size: 2em; }
 @media (display-mode: fullscreen) {
   .help, .foot, #audioHelp { display: none !important; }
 }
@@ -315,7 +324,7 @@ input.switch:checked::after { transform: translateX(1.25em); }
 /* big screens / TVs */
 @media (min-width: 1000px) {
   .clock { font-size: min(7em, 8.6vw); }
-  .next-name { font-size: 2em; }
+  .next-line { font-size: 1.6em; }
 }
 
 /* after a full browser reload, full screen needs one tap (browser rule); a quiet hint says so */

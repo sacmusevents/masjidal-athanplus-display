@@ -52,7 +52,7 @@
   function inRange(lo, hi) { return function (v) { return typeof v === 'number' && v >= lo && v <= hi; }; }
   function oneOf(list) { return function (v) { return list.indexOf(v) >= 0; }; }
   function perPrayer(v, ids) { var o = {}; ids.forEach(function (k) { o[k] = v; }); return o; }
-  var CUE_IDS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah1', 'jumuah2', 'jumuah3'];
+  var CUE_IDS = ['fajr', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah1', 'jumuah2', 'jumuah3'];
   var RECORDINGS = CFG.ATHAN_RECORDINGS || [];
   var SCHEMA = {
     master:    [true, isBool],                       // automatic Athan on/off
@@ -61,11 +61,12 @@
     volume:    [0.8, inRange(0, 1)],
     wakeLock:  [false, isBool],
     watchdog:  [true, isBool],
-    // iqamah reminder (countdown + chime) per prayer, Sunrise and each Jumu'ah
-    cue:       [{ fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: false, jumuah2: false, jumuah3: false }, isBool],
+    // iqamah reminder (countdown + chime) per prayer, Duha and each Jumu'ah
+    cue:       [{ fajr: true, duha: true, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: false, jumuah2: false, jumuah3: false }, isBool],
     cueMode:   ['all', oneOf(['all', 'custom'])],    // one countdown length for all, or one per reminder
     cueMinutes:[1, inRange(1, 60)],
     cueEach:   [perPrayer(1, CUE_IDS), inRange(1, 120)],
+    duhaMinutes: [15, oneOf([10, 15, 20, 25, 30])],  // Duha = the masjid's sunrise + this many minutes
     // screen care (dhikr display against burn-in)
     dhikr:     [true, isBool],
     dhikrNight:[true, isBool],
@@ -93,7 +94,7 @@
     try { saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null'); } catch (e) { saved = null; }
     settings = readSettings(saved);
     if (saved && saved.cue && saved.cueDefaults !== 2) { // saved under the old defaults: Sunrise and Jumu'ah now start off
-      settings.cue.sunrise = settings.cue.jumuah1 = settings.cue.jumuah2 = settings.cue.jumuah3 = false;
+      settings.cue.jumuah1 = settings.cue.jumuah2 = settings.cue.jumuah3 = false;
       saveSettings();
     }
   })();
@@ -183,9 +184,17 @@
   var upcoming = []; // yesterday..+2 days, for countdown & scheduler
   var cues = [];     // iqamah / sunrise / Jumu'ah reminders, yesterday..tomorrow
 
-  var CUE_LABEL = { fajr: 'Fajr iqamah', sunrise: 'Sunrise', dhuhr: 'Dhuhr iqamah', asr: 'Asr iqamah', maghrib: 'Maghrib iqamah',
+  var CUE_LABEL = { fajr: 'Fajr iqamah', duha: 'Duha', dhuhr: 'Dhuhr iqamah', asr: 'Asr iqamah', maghrib: 'Maghrib iqamah',
     isha: 'Isha iqamah', jumuah1: 'Jumu\'ah 1', jumuah2: 'Jumu\'ah 2', jumuah3: 'Jumu\'ah 3' };
-  /** reminders for one day; times are the masjid's own (iqamah, sunrise, Jumu'ah) */
+  /** "06:58" + 15 -> "07:13" */
+  function addMin(hhmm, m) {
+    var x = parseInt(hhmm.slice(0, 2), 10) * 60 + parseInt(hhmm.slice(3, 5), 10) + m;
+    return C.pad(Math.floor(x / 60) % 24) + ':' + C.pad(x % 60);
+  }
+  /** Duha begins settings.duhaMinutes after the masjid's own published sunrise (not a calculated time) */
+  function duhaTime(day) { return day && day.adhan.sunrise ? addMin(day.adhan.sunrise, settings.duhaMinutes) : ''; }
+
+  /** reminders for one day; times are the masjid's own (iqamah, Jumu'ah; Duha = sunrise + offset) */
   function dayCues(ymd) {
     var day = D.getDay(ymd), out = [];
     if (!day) return out;
@@ -195,11 +204,12 @@
       out.push({ id: id, key: 'cue|' + ymd + '|' + id, at: C.zonedToEpoch(ymd, hhmm, tz()), title: title, before: before,
         msg: msg, info: info });
     }
-    var SILENT = 'Please silence your phones';
-    add('sunrise', day.adhan.sunrise, 'Sunrise', 'Sunrise in', 'Fajr time has ended', 'Sunrise ' + C.to12h(day.adhan.sunrise));
+    var SILENT = '\uD83D\uDCF5'; // 📵 under the Iqamah name: phones off
+    var du = duhaTime(day);
+    add('duha', du, 'Duha time', 'Duha in', '', 'Sunrise ' + C.to12h(day.adhan.sunrise) + '  ·  Duha ' + C.to12h(du));
     C.PRAYERS.forEach(function (p) {
       if (p === 'dhuhr' && jt.length) return; // on Friday Jumu'ah replaces the Dhuhr iqamah
-      add(p, day.iqamah[p], LABEL[p] + ' iqamah', LABEL[p] + ' iqamah in', SILENT,
+      add(p, day.iqamah[p], LABEL[p] + ' Iqamah', LABEL[p] + ' iqamah in', SILENT,
         LABEL[p] + '  ·  Adhan ' + C.to12h(day.adhan[p]) + '  ·  Iqamah ' + C.to12h(day.iqamah[p]));
     });
     jt.forEach(function (x, i) {
@@ -209,6 +219,7 @@
     return out;
   }
   function rebuildEvents() {
+    momentsCache = null;
     var t = D.todayYmd(), list = [];
     for (var k = -1; k <= 2; k++) list = list.concat(dayEvents(C.addDays(t, k)));
     upcoming = list;
@@ -241,12 +252,28 @@
     return c;
   }
 
+  var gregText = '';
+  function hijriDayNum(day) { var m = day && /^(\d{1,2})\s/.exec(day.hijri || ''); return m ? +m[1] : 0; }
+  /** true on the 12th of a Hijri month (tomorrow is the 13th): suggest the White Days fast.
+      Uses tomorrow's own Hijri date when the schedule has it. Never in Dhul Hijjah, where the
+      13th is a day of Tashreeq and fasting it is not allowed. */
+  function whiteDaysTomorrow(t) {
+    var today = D.getDay(t), tom = D.getDay(C.addDays(t, 1));
+    var hit = tom && hijriDayNum(tom) ? hijriDayNum(tom) === 13 : hijriDayNum(today) === 12;
+    var month = (tom && tom.hijri) || (today && today.hijri) || '';
+    return hit && !/hij/i.test(month);
+  }
+
   function renderToday() {
     var t = D.todayYmd(), day = D.getDay(t);
     renderedYmd = t;
-    var p = C.ymdToUTC(t);
-    $('gregDate').textContent = new Date(p).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    var p = C.ymdToUTC(t), dt = new Date(p);
+    gregText = dt.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    // under the clock: "Mon 30, Nov" (3-letter weekday, day number, comma, 3-letter month)
+    $('clockDate').textContent = dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + ' ' +
+      dt.getUTCDate() + ', ' + dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
     $('hijriDate').textContent = day && day.hijri ? day.hijri : '—';
+    $('whiteDays').hidden = !whiteDaysTomorrow(t);
 
     var body = $('timesBody');
     body.innerHTML = '';
@@ -257,15 +284,17 @@
       tr.appendChild(el('td', 'pn', LABEL[k]));
       tr.appendChild(timeCell('td', 'ad', day ? day.adhan[k] : null));
       var ab = el('td', 'bcol');
-      ab.appendChild(k === 'sunrise' ? mkBell('cue', 'sunrise') : mkBell('adhan', k));
+      if (k !== 'sunrise') ab.appendChild(mkBell('adhan', k));
       tr.appendChild(ab);
-      var iq = timeCell('td', 'iq', k === 'sunrise' ? '' : (day ? day.iqamah[k] : null));
+      // Sunrise row: the Iqamah column holds Duha (sunrise + offset), and its bell is the Duha reminder
+      var iq = timeCell('td', 'iq', k === 'sunrise' ? (day ? duhaTime(day) : null) : (day ? day.iqamah[k] : null));
+      if (k === 'sunrise' && iq.firstChild) iq.insertBefore(el('small', 'duha-l', 'Duha '), iq.firstChild);
       if (day && k !== 'sunrise' && k !== 'fajr' && day.iqamah[k] && day.adhan[k] && day.iqamah[k] < day.adhan[k]) {
         iq.appendChild(el('span', 'flag', ' *')); flagged = true;
       }
       tr.appendChild(iq);
       var ib = el('td', 'bcol');
-      if (k !== 'sunrise') ib.appendChild(mkBell('cue', k));
+      ib.appendChild(mkBell('cue', k === 'sunrise' ? 'duha' : k));
       tr.appendChild(ib);
       var st = el('td', 'st-col');
       if (k !== 'sunrise') st.appendChild(el('span', 'st', ''));
@@ -321,7 +350,7 @@
   }
 
   /* Bells are switches. Next to an Adhan time: that prayer's Athan. Next to an Iqamah,
-     Sunrise or Jumu'ah time: the last-minute countdown + chime reminder for it. */
+     Duha or Jumu'ah time: the countdown + chime reminder for it. Sunrise itself has none. */
   function mkBell(kind, id) {
     var b = el('button', 'bell');
     b.type = 'button';
@@ -340,7 +369,7 @@
       b.setAttribute('aria-pressed', String(on));
       if (adhan) b.title = !settings.master ? 'Automatic Athan is off (tap to open Athan settings)' :
         LABEL[id] + ' Athan ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
-      else b.title = CUE_LABEL[id] + ' reminder (1-minute countdown and chime) ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
+      else b.title = CUE_LABEL[id] + ' reminder (countdown and chime) ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
       b.setAttribute('aria-label', b.title);
     }
   }
@@ -374,6 +403,95 @@
       if (e.at <= n) return (e.iqamahAt && e.iqamahAt > n) ? e : null;
     }
     return null;
+  }
+
+  /* ---------- the hero's "Next:" line and the row under it ----------
+     moments(): yesterday..tomorrow in time order: each Adhan and Iqamah, Sunrise, Duha and, on
+     Fridays, each Jumu'ah shift (Jumu'ah replaces the Dhuhr Iqamah). Cached until the schedule,
+     the date or the Duha offset changes (rebuildEvents clears it). */
+  var momentsCache = null, momentsKey = '';
+  function ordinal(i) { return ['1st', '2nd', '3rd'][i] || (i + 1) + 'th'; }
+  function moments() {
+    var t = D.todayYmd(), key = t + '|' + settings.duhaMinutes;
+    if (momentsCache && momentsKey === key) return momentsCache;
+    var out = [];
+    [C.addDays(t, -1), t, C.addDays(t, 1)].forEach(function (ymd) {
+      var d = D.getDay(ymd);
+      if (!d) return;
+      var jt = C.weekday(ymd) === 5 ? jumuahTimes(d) : [];
+      function push(hhmm, m) { if (hhmm) { m.at = C.zonedToEpoch(ymd, hhmm, tz()); m.time = hhmm; m.ymd = ymd; out.push(m); } }
+      push(d.adhan.sunrise, { kind: 'sunrise', name: 'Sunrise' });
+      push(duhaTime(d), { kind: 'duha', name: 'Duha' });
+      C.PRAYERS.forEach(function (p) {
+        push(d.adhan[p], { kind: 'adhan', prayer: p, name: LABEL[p] });
+        if (!(p === 'dhuhr' && jt.length)) push(d.iqamah[p], { kind: 'iqamah', prayer: p, name: 'Iqamah' });
+      });
+      jt.forEach(function (x, i) { push(x, { kind: 'jumuah', idx: i, name: jt.length > 1 ? ordinal(i) : 'Jumu\'ah' }); });
+    });
+    momentsCache = out.sort(function (a, b) { return a.at - b.at; }); momentsKey = key;
+    return momentsCache;
+  }
+  /** "Dhuhr at 11:55 AM", "Iqamah at 1:30 PM", "Sunrise at 7:05 AM", "2nd Jumu'ah at 1:30 PM" */
+  function momentText(m) {
+    return (m.kind === 'jumuah' && m.name !== 'Jumu\'ah' ? m.name + ' Jumu\'ah' : m.name) + ' at ' + C.to12h(m.time);
+  }
+  /** what the hero shows: the next moment, the row of times under it, and an optional note.
+      Row: that prayer's Adhan + Iqamah; Sunrise + Duha while either is next; on Fridays the
+      Jumu'ah shifts until the last one starts (Asr joins in time order once the 2nd has started). */
+  function heroPlan(n) {
+    var ms = moments(), nx = null, i;
+    for (i = 0; i < ms.length; i++) if (ms[i].at > n) { nx = ms[i]; break; }
+    if (!nx) return null;
+    function find(kind, prayer) {
+      for (var j = 0; j < ms.length; j++) if (ms[j].ymd === nx.ymd && ms[j].kind === kind && (!prayer || ms[j].prayer === prayer)) return ms[j];
+      return null;
+    }
+    var plan = { next: nx, items: [], note: '' };
+    if (nx.kind === 'sunrise' || nx.kind === 'duha') {
+      plan.items = [find('sunrise'), find('duha')].filter(Boolean);
+      plan.note = 'No prayer from sunrise until Duha time';
+      return plan;
+    }
+    var sh = ms.filter(function (m) { return m.kind === 'jumuah' && m.ymd === nx.ymd; });
+    if (sh.length && nx.prayer !== 'fajr' && n < sh[sh.length - 1].at) {
+      if (sh.length < 3 || n < sh[1].at) { plan.items = sh; return plan; }
+      var asrA = find('adhan', 'asr'), asrI = find('iqamah', 'asr'), c = sh.slice(1);
+      if (asrA) c.push(asrA);
+      if (asrA && asrI && n >= asrA.at) c.push(asrI);
+      // a shift that has started stays listed until a later item on the list begins
+      var all = c.slice();
+      c = c.filter(function (s) {
+        if (s.kind !== 'jumuah') return true;
+        for (var k = 0; k < all.length; k++) if (all[k].at > s.at && all[k].at <= n) return false;
+        return true;
+      });
+      // Asr and its Iqamah leave together once that Iqamah has passed
+      if (asrI && n >= asrI.at) c = c.filter(function (m) { return m.prayer !== 'asr'; });
+      plan.items = c.sort(function (a, b) { return a.at - b.at; });
+      return plan;
+    }
+    plan.items = [find('adhan', nx.prayer), find('iqamah', nx.prayer)].filter(Boolean);
+    return plan;
+  }
+  function renderHero(n) {
+    var plan = heroPlan(n), line = $('nextLine'), row = $('nextRow'), note = $('nextNote');
+    line.innerHTML = ''; row.innerHTML = '';
+    if (!plan) {
+      line.textContent = (D.meta().source === 'none' && !D.meta().lastError) ? 'Loading…' : 'No schedule';
+      row.textContent = '—'; note.hidden = true;
+      return;
+    }
+    line.appendChild(el('span', 'k', 'Next: '));
+    line.appendChild(document.createTextNode(momentText(plan.next)));
+    plan.items.forEach(function (m, i) {
+      if (i) row.appendChild(el('span', 'sep', ''));
+      var it = el('span', 'it');
+      it.appendChild(el('span', 'lbl', m.name));
+      it.appendChild(document.createTextNode(' '));
+      it.appendChild(el('strong', '', C.to12h(m.time)));
+      row.appendChild(it);
+    });
+    note.hidden = !plan.note; note.textContent = plan.note;
   }
 
   var WINDOW = 30 * 60000; // ±30 minutes around an Adhan gets the prominent countdown
@@ -434,9 +552,10 @@
   function renderClock() {
     var n = now(), p = C.zonedParts(n, tz());
     var h12 = p.h % 12 === 0 ? 12 : p.h % 12;
-    $('clock').innerHTML = '';
-    $('clock').appendChild(document.createTextNode(h12 + ':' + C.pad(p.mi) + (clockSecs() ? ':' + C.pad(p.s) : '')));
-    $('clock').appendChild(el('small', '', p.h >= 12 ? 'PM' : 'AM'));
+    var ct = $('clockTime');
+    ct.innerHTML = '';
+    ct.appendChild(document.createTextNode(h12 + ':' + C.pad(p.mi) + (clockSecs() ? ':' + C.pad(p.s) : '')));
+    ct.appendChild(el('small', '', p.h >= 12 ? 'PM' : 'AM'));
 
     // date rollover (masjid time zone) — re-render and refresh, no page reload
     if (p.ymd !== renderedYmd) {
@@ -448,21 +567,13 @@
     }
 
     var f = featured(n), ev = f.ev, cd = $('countdown');
+    renderHero(n);
     if (ev) {
-      var when = ev.date === p.ymd ? '' : ev.date === C.addDays(p.ymd, 1) ? ' (tomorrow)' :
-        ' (' + new Date(C.ymdToUTC(ev.date)).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ')';
-      $('nextLabel').textContent = f.phase === 'now' ? 'Current prayer' : 'Next prayer';
-      $('nextName').textContent = ev.label + when;
-      $('nextAdhan').textContent = C.to12h(ev.adhan);
-      $('nextIqamah').textContent = C.to12h(ev.iqamah);
       if (f.phase === 'now' && ev.iqamahAt && ev.iqamahAt > n) cd.innerHTML = fmtDur(ev.iqamahAt - n, true) + ' to iqamah';
       else if (f.phase === 'now') cd.innerHTML = 'Adhan ' + fmtDur(n - ev.at, true) + ' ago';
       else cd.innerHTML = fmtDur(ev.at - n, true) + ' remaining';
       cd.className = 'countdown' + (f.phase === 'now' ? ' now' : f.phase === 'soon' ? ' soon' : '');
     } else {
-      $('nextLabel').textContent = 'Next prayer';
-      $('nextName').textContent = (D.meta().source === 'none' && !D.meta().lastError) ? 'Loading…' : 'No schedule';
-      $('nextAdhan').textContent = $('nextIqamah').textContent = '—';
       cd.textContent = ''; cd.className = 'countdown';
     }
     var bar = $('progressBar'), from = 0, to = 0;
@@ -537,12 +648,12 @@
     // quiet context line at the top: place name, time, prayer times, date
     var p = C.zonedParts(n, tz()), h12 = p.h % 12 === 0 ? 12 : p.h % 12;
     $('cueTop1').textContent = [currentTitle(), h12 + ':' + C.pad(p.mi) + ' ' + (p.h >= 12 ? 'PM' : 'AM')].filter(Boolean).join('  ·  ');
-    $('cueTop2').textContent = [show.c.info, $('gregDate').textContent, $('hijriDate').textContent !== '—' ? $('hijriDate').textContent : '']
+    $('cueTop2').textContent = [show.c.info, gregText, $('hijriDate').textContent !== '—' ? $('hijriDate').textContent : '']
       .filter(Boolean).join('  ·  ');
   }
   function testReminder() {
     testCue = { test: true, id: 'test', key: 'cue|test|' + Date.now(), at: now() + 10000,
-      title: 'Test iqamah', before: 'Test iqamah in', msg: 'Please silence your phones', info: 'Test reminder' };
+      title: 'Test Iqamah', before: 'Test iqamah in', msg: '\uD83D\uDCF5', info: 'Test reminder' };
     renderClock();
   }
 
@@ -960,6 +1071,7 @@
     bindSwitch('dhikrSwitch', 'dhikr', 'Zikr screen');
     bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Zikr screen all night');
     bindSelect('dhikrEvery', 'dhikrEvery');
+    bindSelect('duhaPick', 'duhaMinutes', function () { rebuildEvents(); renderToday(); renderBells(); renderClock(); log('Duha: ' + settings.duhaMinutes + ' min after sunrise'); });
     bindSelect('themePick', 'theme', function () { applyTheme(); log('Appearance: ' + settings.theme); });
     applyTheme();
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* old browser */ }

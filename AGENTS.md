@@ -45,7 +45,14 @@ plainly. Do not invent times and do not switch to calculated times without telli
 
 ### Iqamah reminders (cues)
 
-`dayCues()` in `app.js` builds reminders from the masjid's own Iqamah, Sunrise and Jumu'ah times (Friday: Jumu'ah replaces Dhuhr).
+`dayCues()` in `app.js` builds reminders from the masjid's own Iqamah and Jumu'ah times, plus Duha (Friday: Jumu'ah replaces Dhuhr).
+Duha is `duhaTime(day)`: the masjid's published sunrise + `settings.duhaMinutes` (10–30, default 15). It is an offset the user chooses, not a calculated prayer time.
+
+### Hero "Next:" line
+
+`moments()` lists yesterday..tomorrow in time order (Adhan, Iqamah, Sunrise, Duha, Jumu'ah shifts; Friday's Dhuhr Iqamah is replaced by the shifts), cached until `rebuildEvents()`.
+`heroPlan(n)` picks the next one for the line (*Next: Asr at …*, *Next: Iqamah at …*) and the row under it: that prayer's Adhan + Iqamah;
+Sunrise + Duha (with the no-prayer note) while either is next; on Fridays the shifts until the last one starts, with Asr and its Iqamah joining in time order once the 2nd has started.
 `cueTick()` runs every second from the clock: the last `cueLen(id)` minutes (`settings.cueMinutes` for all, or `settings.cueEach[id]` when `settings.cueMode === 'custom'`; default 1; it may start before the Adhan) shows the full-screen `#cue` countdown, at zero it calls
 `AthanEngine.chime()` (an in-memory WAV on the same unlocked `<audio>` element; it never interrupts an Athan) and shows the
 message for 60 s. Each reminder is recorded in localStorage (`athan.cues.v1`) so it fires once, and it is skipped if the
