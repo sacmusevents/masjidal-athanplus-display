@@ -74,7 +74,7 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 - **Times come only from the masjid's own published schedule.** Nothing is calculated, so the page always agrees with the masjid's timetable, Iqamah changes included.
 - **Dark mode:** the ◐ / ☀ / ☾ button in the clock card's bottom-right corner cycles Auto (follows the device) → Light → Dark. Saved in the browser; the Sacramento picker follows it too.
 - **Silent mode:** the 🔔 button next to it. While on it reads **🔕 Silent** (orange): no Athan plays (the table shows it as skipped, reason *silent mode*) and reminders still show but without the chime. It stays on through reloads until you tap it again.
-- **Settings → Advanced** (collapsed): daily page refresh, zikr screen all night and how often, screen brightness (Fully Kiosk), Duha time, a *Refresh times now* button and the activity log.
+- **Settings → Advanced** (collapsed): daily page refresh, zikr screen all night and how often, screen brightness (Fully Kiosk), Duha time and the activity log.
 - **Hero area:**
   - a large clock in the masjid's time zone; tap it to cycle four looks (big or small, with or without seconds)
   - the date under the clock (e.g. *Tue 1, Dec*), then one line naming the very next moment in time order: *Next: Asr at 2:25 PM* (the Adhan), *Next: Iqamah at 2:35 PM*, *Next: Sunrise at 7:05 AM*, *Next: Duha at 7:20 AM* or *Next: 2nd Jumu'ah at 1:30 PM*

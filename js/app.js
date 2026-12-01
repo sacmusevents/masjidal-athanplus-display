@@ -951,7 +951,7 @@
     $('footUpdated').textContent = 'Last live update: ' + fmtAgo(m.lastLiveOk) + (m.lastError ? ' · last error: ' + m.lastError : '');
 
     if (!today) {
-      setBanner('data', 'err', 'No prayer times are available for today yet. Check the internet connection; the page retries automatically.', 'Retry now', function () { D.refresh('manual'); });
+      setBanner('data', 'err', 'Waiting for today\'s prayer times…', 'Retry now', function () { D.refresh('manual'); });
     } else if (m.lastLiveOk && Date.now() - m.lastLiveOk > CFG.STALE_HOURS * 3600000) {
       setBanner('data', 'warn', 'Could not reach Masjidal for ' + fmtAgo(m.lastLiveOk).replace(' ago', '') + '. Showing the last saved times. Iqamah changes may be missing.', 'Retry now', function () { D.refresh('manual'); });
     } else {
@@ -1046,10 +1046,10 @@
       settings.volume = vol.value / 100; $('volOut').textContent = vol.value + '%'; E.setVolume(settings.volume);
     });
     vol.addEventListener('change', saveSettings);
-    if (!('wakeLock' in navigator)) $('wakeInfo').textContent = 'Not supported by this browser: disable sleep in the device settings instead';
+    if (!('wakeLock' in navigator)) $('wakeInfo').textContent = 'Not supported here: turn off sleep in the device settings';
     bindSwitch('wakeSwitch', 'wakeLock', 'Keep screen awake', applyWakeLock);
-    $('watchdogInfo').textContent = 'Reloads the page at ' + CFG.WATCHDOG_TIMES.map(function (t) { return C.to12h(t); }).join(', ') +
-      (CFG.WATCHDOG_BEFORE_FAJR_MINUTES ? ' and ' + CFG.WATCHDOG_BEFORE_FAJR_MINUTES + ' minutes before Fajr' : '') + ' (masjid time), never near a prayer';
+    $('watchdogInfo').textContent = CFG.WATCHDOG_TIMES.map(function (t) { return C.to12h(t); }).join(', ') +
+      (CFG.WATCHDOG_BEFORE_FAJR_MINUTES ? ' and ' + CFG.WATCHDOG_BEFORE_FAJR_MINUTES + ' min before Fajr' : '');
     bindSwitch('watchdogSwitch', 'watchdog', 'Daily page refresh');
     $('btnStop').addEventListener('click', function () { E.stop(); });
     $('btnStopNow').addEventListener('click', function () { E.stop(); $('btnStopNow').hidden = true; log('Athan stopped'); });
@@ -1121,7 +1121,6 @@
       if (settings.silent && E.isPlaying()) { E.stop(); $('btnStopNow').hidden = true; }
       renderTopButtons(); log('Silent mode ' + (settings.silent ? 'on: no Athan and no chimes' : 'off'));
     });
-    $('btnRefresh2').addEventListener('click', function () { $('btnRefresh').click(); });
     renderTopButtons();
     applyTheme();
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* old browser */ }
@@ -1184,7 +1183,7 @@
     $('curMasjid').textContent = a.name + ' (' + a.id + ', ' + a.tz + ')';
     $('curMasjidSrc').textContent = { link: '(from this link, not saved)', saved: '(your saved choice)', 'default': '(default)' }[M.source()] || '';
     $('mId').value = a.id; $('mName').value = a.name; $('mTz').value = a.tz;
-    if (PICKER) { $('masjidForm').hidden = true; $('masjidHelp').textContent = 'Use “Change masjid” at the top of the page to switch.'; }
+    if (PICKER) { $('masjidForm').hidden = true; $('masjidHelp').textContent = 'Use “Change masjid” at the top to switch.'; }
     syncUrl();
     if (!PICKER && (M.source() === 'link' || (urlTitle !== null && urlTitle !== savedTitle()))) {
       setBanner('masjid', 'warn', 'Showing ' + (M.source() === 'link' ? a.name : 'this title') + ' from this link (not saved on this device).', 'Keep these settings', function () {
@@ -1268,12 +1267,12 @@
     if (settings.wakeLock && !wakeLock && !document.hidden) {
       navigator.wakeLock.request('screen').then(function (l) {
         wakeLock = l;
-        $('wakeInfo').textContent = 'Screen will stay on while this page is visible';
+        $('wakeInfo').textContent = '';
         l.addEventListener('release', function () { wakeLock = null; });
       }, function (err) { $('wakeInfo').textContent = 'Wake lock refused: ' + err.message; });
     } else if (!settings.wakeLock && wakeLock) {
       wakeLock.release(); wakeLock = null;
-      $('wakeInfo').textContent = 'Uses the Screen Wake Lock API where supported';
+      $('wakeInfo').textContent = '';
     }
   }
 
@@ -1351,9 +1350,9 @@
     $('audioResult').textContent = 'Checking…';
     p.then(function (ok) {
       if (ok) {
-        $('audioResult').textContent = '✓ Sound is allowed. You should hear the Iqamah chime now.';
+        $('audioResult').textContent = '✓ Sound is on.';
       } else {
-        $('audioResult').textContent = '✗ This browser still refused sound. Follow the steps below, then reload the page.';
+        $('audioResult').textContent = '✗ This browser still blocks sound. Follow the steps below, then reload.';
       }
       updateAudioButton();
       $('audioHelp').scrollIntoView({ behavior: 'smooth', block: 'center' });

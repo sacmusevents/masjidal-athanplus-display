@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=39">
+  <link rel="stylesheet" href="css/style.css?v=40">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -92,8 +92,7 @@
   <section id="audioHelp" class="panel card" hidden aria-labelledby="audioHelpTitle" aria-live="polite">
     <div class="month-head"><h2 id="audioHelpTitle">Audio</h2><button class="banner-x" id="audioHelpClose" type="button" aria-label="Close">×</button></div>
     <p id="audioResult"></p>
-    <p class="fine">A web page cannot change the browser's own sound permission by itself. The tap you just made allows sound until
-      the page is reloaded or the browser restarts. To allow it for good, set it once in the browser:</p>
+    <p class="fine">This tap allows sound until the page reloads. To allow it for good:</p>
     <p id="audioSteps"></p>
   </section>
 
@@ -101,7 +100,7 @@
     <h2 id="settingsTitle">Athan settings</h2>
     <div class="settings-grid">
       <label class="switch-row">
-        <span><strong>Automatic Athan playback</strong><br><small>Master switch for all prayers</small></span>
+        <span><strong>Automatic Athan</strong></span>
         <input type="checkbox" id="masterSwitch" class="switch">
       </label>
       <label class="range-row">
@@ -109,7 +108,7 @@
         <input type="range" id="volume" min="0" max="100" step="1" value="80">
       </label>
       <label class="switch-row">
-        <span><strong>Keep screen awake</strong><br><small id="wakeInfo">Uses the Screen Wake Lock API where supported</small></span>
+        <span><strong>Keep screen awake</strong><br><small id="wakeInfo"></small></span>
         <input type="checkbox" id="wakeSwitch" class="switch">
       </label>
       <div class="btn-row">
@@ -117,7 +116,7 @@
       </div>
     </div>
 
-    <h3>Athan for each prayer</h3>
+    <h3>Athan</h3>
     <label class="range-row cue-len"><span><strong>Recording</strong> <small id="athanState"></small></span>
       <select id="athanPick" aria-label="Athan recording"></select>
     </label>
@@ -128,11 +127,9 @@
     <div class="btn-row"><button class="btn" id="btnTest" type="button">▶ Test Athan</button> <button class="btn" id="btnTestFajr" type="button">▶ Test Fajr Athan</button></div>
 
     <h3>Iqamah reminders</h3>
-    <p class="fine">Before each selected time, the screen shows a full-screen countdown (1 minute by default; change it below). At zero it shows
-      the Iqamah's name with 📵 (phones off) and plays a short chime; the Duha reminder shows “Duha time”. The bells next to the Iqamah, Duha and
-      Jumu'ah times in the table switch these too. On Fridays the Jumu'ah reminders replace the Dhuhr one.</p>
+    <p class="fine">A full-screen countdown before each selected time, then a chime.</p>
     <div id="cueSwitches" class="prayer-switches"></div>
-    <label class="range-row cue-len"><span><strong>Countdown length</strong><br><small>One length for all, or “Custom for each prayer” to set minutes per prayer (e.g. 20, 18, 13). 1 minute suits a masjid; at home a longer countdown works well. It runs for the full length, even if that starts before the Adhan (the Athan still plays on time).</small></span>
+    <label class="range-row cue-len"><span><strong>Countdown length</strong></span>
       <select id="cueMinutes">
         <option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option>
         <option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
@@ -141,28 +138,23 @@
       </select>
     </label>
     <div id="cueEach" class="prayer-switches" hidden></div>
-    <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder (10 s)</button></div>
+    <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder</button></div>
 
     <h3>Screen care</h3>
-    <p class="fine">To protect the screen from burn-in, a full-screen zikr display with slowly changing colours plays one round of
-      zikr at regular times between prayers, and runs all night (see-through, so the times stay readable) from an hour after
-      Isha until 30 minutes before Fajr. It never appears within 5 minutes of the page opening or of any touch or key press, from 15 minutes before
-      an Adhan until 5 minutes after it, from just before the Iqamah countdown until 10 minutes after the Iqamah, or over an
-      Athan or a reminder. The × closes it: during the day that round only, at night for the rest of the night.</p>
+    <p class="fine">Zikr over slowly moving colours protects the screen from burn-in. It stays clear of prayer times.</p>
     <div class="settings-grid">
       <label class="switch-row"><span><strong>Zikr screen between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
     </div>
-    <div class="btn-row" style="margin-top:.7em"><button class="btn" id="btnDhikrNow" type="button">▶ Show zikr screen now</button></div>
+    <div class="btn-row" style="margin-top:.7em"><button class="btn" id="btnDhikrNow" type="button">▶ Show now</button></div>
 
     <h3>Display</h3>
-    <label class="masjid-form title-form">Title shown at the top (optional, empty = no title)
+    <label class="masjid-form title-form">Title (optional)
       <input id="titleInput" maxlength="80" placeholder="e.g. your masjid's name">
     </label>
 
     <h3>Masjid</h3>
     <p class="fine">Currently showing <strong id="curMasjid"></strong> <span id="curMasjidSrc"></span>.
-      <span id="masjidHelp">Enter another masjid's Masjidal ID to switch. It is the <code>masjid_id=…</code> part of the masjid's
-      AthanPlus / Masjidal timetable link. Your choice is saved in this browser (local storage and a cookie).</span></p>
+      <span id="masjidHelp">To switch, enter the <code>masjid_id=…</code> from the masjid's AthanPlus or Masjidal link.</span></p>
     <form id="masjidForm" class="masjid-form" autocomplete="off">
       <label>Masjidal ID<input id="mId" required maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" spellcheck="false" autocapitalize="off"></label>
       <label>Name (optional)<input id="mName" maxlength="80"></label>
@@ -173,28 +165,26 @@
         <button class="btn" type="button" id="mReset">Reset to default</button>
       </div>
       <p class="fine" id="mMsg" role="status"></p>
-      <p class="fine">Link with your current choices (the address bar also updates, so you can bookmark it): <a id="mLink" href="#"></a></p>
+      <p class="fine">Link to this setup: <a id="mLink" href="#"></a></p>
     </form>
 
     <details class="advanced" id="advanced">
       <summary>Advanced</summary>
-      <p class="fine">Fine-tuning that most screens never need. Light/dark and silent mode are the small buttons in the clock card's corner.</p>
       <div class="settings-grid">
         <label class="switch-row"><span><strong>Daily page refresh</strong><br><small id="watchdogInfo"></small></span>
           <input type="checkbox" id="watchdogSwitch" class="switch"></label>
-        <label class="switch-row"><span><strong>Zikr screen all night</strong><br><small>After Isha until before Fajr</small></span>
+        <label class="switch-row"><span><strong>Zikr screen all night</strong></span>
           <input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
         <label class="switch-row"><span><strong>Zikr screen between prayers</strong></span>
           <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select>
           min, one round</span></label>
-        <label class="switch-row" id="brightRow" hidden><span><strong>Screen brightness</strong><br><small>Fully Kiosk Browser keeps it at this level</small></span>
+        <label class="switch-row" id="brightRow" hidden><span><strong>Screen brightness</strong></span>
           <select id="brightness"><option value="0">Device setting</option><option value="40">40%</option><option value="60">60%</option><option value="80">80%</option><option value="100">100%</option></select></label>
       </div>
-      <label class="range-row cue-len"><span><strong>Duha time</strong><br><small>Minutes after the masjid's published sunrise time</small></span>
-        <select id="duhaPick"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option>
-          <option value="25">25 minutes</option><option value="30">30 minutes</option></select>
+      <label class="range-row cue-len"><span><strong>Duha</strong></span>
+        <select id="duhaPick"><option value="10">10 min after sunrise</option><option value="15">15 min after sunrise</option><option value="20">20 min after sunrise</option>
+          <option value="25">25 min after sunrise</option><option value="30">30 min after sunrise</option></select>
       </label>
-      <div class="btn-row"><button class="btn" id="btnRefresh2" type="button">Refresh times now</button></div>
       <h3>Activity log</h3>
       <ol id="log" class="log" reversed></ol>
     </details>
@@ -219,31 +209,14 @@
   </section>
 
   <section id="help" class="panel card help" aria-labelledby="helpTitle">
-    <h2 id="helpTitle">Important: how automatic Athan works</h2>
+    <h2 id="helpTitle">For the Athan to play</h2>
     <ul>
-      <li><strong>Keep this page open and the device awake.</strong> A web page can only play the Athan while it is open.
-        If the browser is closed, the tab is discarded, or the device sleeps, the Athan cannot play.
-        Turn on <em>Keep screen awake</em>, plug the device in, and disable auto-sleep / screen saver for TV or tablet use.</li>
-      <li><strong>Keep the tab in the foreground.</strong> Browsers slow down or freeze background tabs. Phones (especially iPhone/iPad)
-        suspend pages when the screen locks. An Athan that comes due during sleep is played on wake-up if it is at most
-        <span id="lateMin">5</span> minutes late, and otherwise is shown as <em>missed</em> (only when the page was open but paused at that time; the activity log says when). It is never played twice.</li>
-      <li><strong>Sound.</strong> Some browsers block sound until someone taps the page. The page never interrupts you about it:
-        any tap anywhere on the page allows sound until the next reload, and <em>Allow audio</em> at the bottom does the same,
-        plays a short test chime and shows how to allow sound for good in your browser.
-        Browsers that let this site play sound by itself never need the tap:
-        <em>Brave</em> (allowed by default), <em>Microsoft Edge</em> (Site permissions → Media autoplay → <em>Allow</em>),
-        <em>Safari on Mac</em> (Settings for this website → Auto-Play → <em>Allow All Auto-Play</em>) and
-        <em>Firefox</em> (site permissions → Autoplay → <em>Allow Audio and Video</em>). Chrome and Opera have no such setting;
-        for an unattended screen use one of the others, or start a kiosk browser with
-        <code>--autoplay-policy=no-user-gesture-required</code>. iPhone and iPad always need a tap after a reload.</li>
-      <li><strong>Bells.</strong> In the table, the bell next to an Adhan time switches that prayer's Athan. The bell next to an Iqamah,
-        Sunrise or Jumu'ah time switches its reminder: a one-minute full-screen countdown, then “Please silence your phones” and a chime.</li>
-      <li><strong>Daily refresh.</strong> The page reloads itself at 1:15 AM, 10:00 AM and 30 minutes before Fajr (masjid time), never near a prayer,
-        to stay healthy over weeks. Turn it off under Athan settings.</li>
-      <li><strong>Times come from the selected masjid only.</strong> They are loaded live from that masjid's own Masjidal schedule.
-        Nothing is calculated. Times refresh automatically every ~45 minutes, when the date changes, when the tab becomes visible,
-        and when the connection returns. If the internet drops, the last valid schedule stays in use, and it is retried automatically.</li>
-      <li>The Athan recording is downloaded once and kept in this browser, so it still plays without internet. Volume on iPhone/iPad follows the device's hardware buttons.</li>
+      <li><strong>Keep this page open, in front, and the device awake and plugged in.</strong> A closed or sleeping page can't play sound.
+        An Athan up to <span id="lateMin">5</span> minutes late plays on wake-up; it never plays twice.</li>
+      <li><strong>Sound:</strong> some browsers need one tap on the page after each reload. To skip it:
+        Brave needs nothing; Edge: Site permissions → Media autoplay → Allow; Safari on Mac: Settings for this website → Auto-Play → Allow All Auto-Play;
+        Firefox: site permissions → Autoplay → Allow Audio and Video. Chrome, Opera, iPhone and iPad always need the tap.</li>
+      <li><strong>Times</strong> come only from the masjid's own Masjidal schedule, never calculated. Offline, the last saved schedule and Athan keep working.</li>
     </ul>
   </section>
 
@@ -254,12 +227,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=39"></script>
-  <script src="js/masjid.js?v=39"></script>
-  <script src="js/core.js?v=39"></script>
-  <script src="js/data.js?v=39"></script>
-  <script src="js/audio-store.js?v=39"></script>
-  <script src="js/audio-engine.js?v=39"></script>
-  <script src="js/app.js?v=39"></script>
+  <script src="js/config.js?v=40"></script>
+  <script src="js/masjid.js?v=40"></script>
+  <script src="js/core.js?v=40"></script>
+  <script src="js/data.js?v=40"></script>
+  <script src="js/audio-store.js?v=40"></script>
+  <script src="js/audio-engine.js?v=40"></script>
+  <script src="js/app.js?v=40"></script>
 </body>
 </html>

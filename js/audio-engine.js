@@ -154,12 +154,12 @@
       if (sl.src !== src) return athanSource(prayer); // changed again while downloading
       sl.url = URL.createObjectURL(new Blob([rec.data], { type: rec.type }));
       athanMode = 'cached';
-      status('info', rec0.name + ' ready (saved in this browser)', tag);
+      status('info', 'ready offline', tag);
       return sl.url;
     }, function (err) {
       if (sl.src === src) sl.p = null;  // try caching again next time
       athanMode = 'stream';
-      status('info', rec0.name + ' will stream from ' + src + ' (could not save a copy: ' + ((err && err.message) || err) + ')', tag);
+      status('info', 'streams online only (could not save a copy)', tag);
       return src;
     });
     return sl.p;
