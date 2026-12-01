@@ -72,9 +72,9 @@ The page keeps the screen awake by itself while it is open (where the browser su
 ## Features
 
 - **Times come only from the masjid's own published schedule.** Nothing is calculated, so the page always agrees with the masjid's timetable, Iqamah changes included.
-- **Dark mode:** the button in the clock card's bottom-right corner shows the next look (☀ while dark, ☾ while light). Right after a switch it offers **A Auto** for 5 seconds; tap it again to follow the device. Saved in the browser; the Sacramento picker follows it too.
+- **Dark mode:** the button in the clock card's bottom-right corner shows the next look (☀ while dark, ☾ while light). Right after a switch it shows **A** for 5 seconds; tap it to follow the device (it then reads *Auto* briefly). Saved in the browser; the Sacramento picker follows it too.
 - **Iqamah changes:** when the Fajr or Isha Iqamah differs from the day before, it shows in orange with a small *changed* tag (under the clock and in the table) for that day. Turn it off under **Settings → Advanced**.
-- **Hide the prayer times** (full screen and the Android app): the list icon in the same corner, or the × on the prayer-times card.
+- **Hide the prayer times** (full screen and the Android app): the × on the prayer-times card; the list icon in the clock card's corner brings them back.
 - **Silent mode:** the bell button in the same corner. While on it reads **🔕 Silent** (orange): no Athan plays (the table shows it as skipped, reason *silent mode*) and reminders still show but without the chime. It stays on through reloads until you tap it again.
 - **Settings → Advanced** (collapsed): daily page refresh, screensaver all night and how often, screen brightness (Fully Kiosk), Duha time and the activity log.
 - **Hero area:**

@@ -66,9 +66,8 @@ small { color: var(--muted); }
   background: transparent; color: var(--muted); cursor: pointer; opacity: .75; }
 .icon-chip:hover, .icon-chip:focus-visible { opacity: 1; background: var(--line); }
 .icon-chip.silent-on { color: #fff; background: var(--soon); opacity: 1; font-weight: 600; }
-/* theme button right after a switch: "A Auto" offered (tap again for Auto), then shown briefly once chosen */
+/* theme button: "Auto" shown briefly once Auto is chosen */
 .icon-chip.theme-chip { opacity: 1; font-weight: 600; color: var(--ink); background: var(--line); white-space: pre; }
-.icon-chip.theme-chip.offer { color: var(--blue); }
 @media (max-width: 700px) { .hero-tools { position: static; order: 9; justify-content: flex-end; margin: -.5em -.2em -.3em 0; } }
 /* Settings → Advanced: collapsed fine-tuning */
 .advanced { margin-top: 1.6em; border-top: 1px solid var(--line); padding-top: .4em; }
@@ -112,13 +111,22 @@ small { color: var(--muted); }
 .next-note[hidden] { display: none; }
 .duha-l { font-size: .6em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: .3em; }
 .next-time .sep { display: inline-block; width: .9em; }
-.countdown { margin-top: .4em; font-size: .95em; color: var(--muted); font-variant-numeric: tabular-nums; }
-.countdown b { font-weight: 600; color: var(--text2); }
-/* within 30 minutes before an Adhan */
-.countdown.soon { display: inline-block; font-size: 1.55em; font-weight: 700; color: var(--soon); background: var(--soon-bg); padding: .15em .6em; border-radius: 14px; }
+.progress-wrap { position: relative; padding-top: 2.5em; }
+.progress-wrap.big { padding-top: 3.2em; }
+/* the time left, like a tooltip standing on the bar over the part still to go */
+.countdown { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); font-size: 1.15em; line-height: 1.2;
+  color: var(--text2); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .15em .6em;
+  white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.countdown:empty { display: none; }
+.countdown::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; width: 10px; height: 10px;
+  background: inherit; border: inherit; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+.countdown b { font-weight: 600; color: var(--ink); }
+/* within 30 minutes before an Adhan (orange) or after it (green): larger, pinned to the right end */
+.countdown.soon, .countdown.now { left: auto; right: 0; transform: none; font-size: 1.5em; font-weight: 700; border-radius: 14px; }
+.countdown.soon::after, .countdown.now::after { left: auto; right: 1em; margin-left: 0; }
+.countdown.soon { color: var(--soon); background: var(--soon-bg); border-color: var(--soon-bg); }
 .countdown.soon b { color: var(--soon); font-weight: 700; }
-/* within 30 minutes after an Adhan */
-.countdown.now { display: inline-block; font-size: 1.55em; font-weight: 700; color: var(--now); background: var(--now-bg); padding: .15em .6em; border-radius: 14px; }
+.countdown.now { color: var(--now); background: var(--now-bg); border-color: var(--now-bg); }
 .countdown.now b { color: var(--now); font-weight: 700; }
 .next-sub { color: var(--muted); font-size: .82em; min-height: 1.2em; margin-top: .3em; }
 .next-sub b { color: var(--text2); font-weight: 600; }
@@ -293,7 +301,7 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .is-fullscreen.times-off .today { display: none; }
 /* corner button that hides / shows the prayer times (full screen and the app, like the card's ×) */
 .times-btn { display: none; }
-.is-fullscreen .times-btn { display: inline-block; }
+.is-fullscreen.times-off .times-btn { display: inline-block; } /* only to bring the times back; the card's × hides them */
 .times-off .times-btn { color: var(--blue); opacity: 1; }
 .is-fullscreen.times-off .layout { grid-template-columns: 1fr; }
 .is-fullscreen.times-off .clock { font-size: min(13em, 20vw); }

@@ -528,6 +528,19 @@
     note.hidden = !plan.note; note.textContent = plan.note;
   }
 
+  /* The countdown sits on the progress bar like a tooltip: centred over the part still to go,
+     moving as the bar fills (kept inside the bar's ends). In the 30-minute windows it is
+     larger, coloured and pinned to the right end. */
+  function placeCountdown(cd, bar, pinned) {
+    var wrap = cd.parentNode, track = bar.parentNode;
+    wrap.className = 'progress-wrap' + (pinned ? ' big' : '');
+    if (pinned || !cd.innerHTML) { cd.style.left = ''; return; }
+    var w = track.clientWidth, lw = cd.offsetWidth, pct = parseFloat(bar.style.width) || 0;
+    var x = (pct + (100 - pct) / 2) / 100 * w;
+    x = Math.max(lw / 2, Math.min(w - lw / 2, x));
+    cd.style.left = x.toFixed(1) + 'px';
+  }
+
   var WINDOW = 30 * 60000; // ±30 minutes around an Adhan gets the prominent countdown
 
   /** which prayer the hero shows: one whose Adhan was ≤30 min ago ('now'), else the next one */
@@ -582,13 +595,13 @@
   }
   var THEME_ICON = { light: '\u2600\uFE0E', dark: '\u263E\uFE0E' }; // ☀ ☾ (text style, not emoji)
   var BELL_MONO = '<svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
-  var themeOffer = null, themeNote = null; // timers: "A Auto" offered after a switch / shown after choosing it
+  var themeOffer = null, themeNote = null; // timers: "A" offered after a switch / "Auto" shown after choosing it
   function renderTopButtons() {
     var t = $('themeBtn'), s = $('silentBtn'), dark = isDarkNow();
     // the icon is the next action (☀ while dark, ☾ while light). Right after a switch it offers
-    // "A Auto" for a few seconds; choosing Auto says so briefly, like Silent does.
-    if (themeNote) { t.textContent = 'A  Auto'; t.className = 'icon-chip theme-chip'; t.title = 'Appearance: Auto (follows the device)'; }
-    else if (themeOffer) { t.textContent = 'A  Auto'; t.className = 'icon-chip theme-chip offer'; t.title = 'Tap for Auto (follows the device)'; }
+    // "A" (Auto) for a few seconds; choosing it shows "Auto" briefly, like Silent does.
+    if (themeNote) { t.textContent = 'Auto'; t.className = 'icon-chip theme-chip'; t.title = 'Appearance: Auto (follows the device)'; }
+    else if (themeOffer) { t.textContent = 'A'; t.className = 'icon-chip'; t.title = 'Auto (follow the device)'; }
     else { t.textContent = dark ? THEME_ICON.light : THEME_ICON.dark; t.className = 'icon-chip'; t.title = dark ? 'Switch to light' : 'Switch to dark'; }
     t.setAttribute('aria-label', t.title);
     // silent mode is never hidden: while on, the button says so in words
@@ -626,7 +639,7 @@
     if (ev) {
       if (f.phase === 'now' && ev.iqamahAt && ev.iqamahAt > n) cd.innerHTML = fmtDur(ev.iqamahAt - n, true) + ' to iqamah';
       else if (f.phase === 'now') cd.innerHTML = 'Adhan ' + fmtDur(n - ev.at, true) + ' ago';
-      else cd.innerHTML = fmtDur(ev.at - n, true) + ' remaining';
+      else cd.innerHTML = fmtDur(ev.at - n, true);
       cd.className = 'countdown' + (f.phase === 'now' ? ' now' : f.phase === 'soon' ? ' soon' : '');
     } else {
       cd.textContent = ''; cd.className = 'countdown';
@@ -639,6 +652,7 @@
     }
     bar.style.width = (from && to > from ? Math.min(100, Math.max(0, (n - from) / (to - from) * 100)) : 0).toFixed(2) + '%';
     bar.parentNode.className = 'progress' + (f.phase === 'now' ? ' now' : f.phase === 'soon' ? ' soon' : '');
+    placeCountdown(cd, bar, f.phase === 'now' || f.phase === 'soon');
 
     var cur = currentEvent(n);
     if (ev && f.phase === 'now') $('nextSub').innerHTML = 'Adhan was ' + fmtDur(n - ev.at, true) + ' ago';
