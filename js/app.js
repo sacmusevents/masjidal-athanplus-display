@@ -274,6 +274,7 @@
     $('clockDate').textContent = dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + ' ' +
       dt.getUTCDate() + ', ' + dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
     $('hijriDate').textContent = day && day.hijri ? day.hijri : '—';
+    $('masjidName').textContent = M.active().name || ''; // the masjid's name, after the Hijri date
     $('whiteDays').hidden = !whiteDaysTomorrow(t);
 
     var body = $('timesBody');
@@ -552,7 +553,7 @@
     t.setAttribute('aria-label', t.title);
     // silent mode is never hidden: while on, the button says so in words
     s.textContent = settings.silent ? '\uD83D\uDD15 Silent' : '\uD83D\uDD14';
-    s.className = 'chip chip-btn icon-chip' + (settings.silent ? ' silent-on' : '');
+    s.className = 'icon-chip' + (settings.silent ? ' silent-on' : '');
     s.setAttribute('aria-pressed', String(settings.silent));
     s.title = settings.silent ? 'Silent mode is on: no Athan and no chimes. Tap to turn sound back on.' : 'Sound on. Tap for silent mode (no Athan, no chimes).';
     s.setAttribute('aria-label', s.title);
@@ -1134,7 +1135,8 @@
     try { return decodeURIComponent(m[1].replace(/\+/g, ' ')).replace(/[<>]/g, '').trim().slice(0, 80); } catch (e) { return null; }
   })();
   function savedTitle() { try { return localStorage.getItem(LS_TITLE) || ''; } catch (e) { return ''; } }
-  function currentTitle() { return urlTitle !== null ? urlTitle : savedTitle(); }
+  // in a picker page (Sacramento masjids) only an explicit ?title= shows a heading: its own bar names the masjid
+  function currentTitle() { return urlTitle !== null ? urlTitle : PICKER ? '' : savedTitle(); }
   function saveTitle(v) { try { if (v) localStorage.setItem(LS_TITLE, v); else localStorage.removeItem(LS_TITLE); } catch (e) { /* ignore */ } urlTitle = null; }
   function renderTitle() {
     var t = currentTitle();

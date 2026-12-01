@@ -72,15 +72,15 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 ## Features
 
 - **Times come only from the masjid's own published schedule.** Nothing is calculated, so the page always agrees with the masjid's timetable, Iqamah changes included.
-- **Dark mode:** the ◐ / ☀ / ☾ button at the top cycles Auto (follows the device) → Light → Dark. Saved in the browser; the Sacramento picker follows it too.
-- **Silent mode:** the 🔔 button at the top. While on it reads **🔕 Silent** (orange): no Athan plays (the table shows it as skipped, reason *silent mode*) and reminders still show but without the chime. It stays on through reloads until you tap it again.
+- **Dark mode:** the ◐ / ☀ / ☾ button in the clock card's bottom-right corner cycles Auto (follows the device) → Light → Dark. Saved in the browser; the Sacramento picker follows it too.
+- **Silent mode:** the 🔔 button next to it. While on it reads **🔕 Silent** (orange): no Athan plays (the table shows it as skipped, reason *silent mode*) and reminders still show but without the chime. It stays on through reloads until you tap it again.
 - **Settings → Advanced** (collapsed): daily page refresh, zikr screen all night and how often, screen brightness (Fully Kiosk), Duha time, a *Refresh times now* button and the activity log.
 - **Hero area:**
   - a large clock in the masjid's time zone; tap it to cycle four looks (big or small, with or without seconds)
   - the date under the clock (e.g. *Tue 1, Dec*), then one line naming the very next moment in time order: *Next: Asr at 2:25 PM* (the Adhan), *Next: Iqamah at 2:35 PM*, *Next: Sunrise at 7:05 AM*, *Next: Duha at 7:20 AM* or *Next: 2nd Jumu'ah at 1:30 PM*
   - under it, a row of times: that prayer's Adhan and Iqamah (*Asr 2:25 PM · Iqamah 2:35 PM*); after Fajr, *Sunrise · Duha* with a note that there is no prayer from sunrise until Duha
   - on Fridays the row lists the Jumu'ah shifts (*1st 12:15 · 2nd 1:30 · 3rd 3:30*). Once the 2nd shift starts, Asr and its Iqamah join in time order; a shift that started stays until the next listed item begins, and Asr leaves after its Iqamah. When the last shift starts the row returns to the next prayer
-  - the Hijri date at the bottom; on the 12th of a Hijri month a small orange note says *Tomorrow: White Days fasting (13, 14, 15)* (never in Dhul Hijjah, when the 13th is a day of Tashreeq)
+  - the Hijri date at the bottom, followed by the masjid's name; on the 12th of a Hijri month a small orange note says *Tomorrow: White Days fasting (13, 14, 15)* (never in Dhul Hijjah, when the 13th is a day of Tashreeq)
   - a quiet countdown, for example *2h 30m remaining*, with a progress bar; seconds appear only in the last 5 minutes
   - **Within 30 minutes before an Adhan**, the countdown grows and turns orange.
   - **Within 30 minutes after an Adhan**, it turns green and counts down to the Iqamah.
