@@ -295,6 +295,7 @@
     b.setAttribute('aria-label', on ? 'Exit edit mode' : 'Edit mode'); b.title = on ? 'Exit edit mode' : 'Edit mode';
     $('moreLbl').textContent = on ? 'Exit edit mode' : 'Edit mode';
     b.classList.toggle('show-lbl', on);
+    if (!on) closePanel('btnSettings', 'settings'); // leaving edit mode closes Settings (the Timetable may stay)
     if (!quiet) log(on ? 'Edit mode on' : 'Edit mode off');
   }
   /** any tap outside edit mode: the pencil bounces and reads "Edit mode" for a few seconds */
@@ -1244,7 +1245,7 @@
       setInterval(applyBrightness, 5 * 60000);
     }
     $('btnDhikrNow').addEventListener('click', startDhikrManual);
-    $('btnDhikr').addEventListener('click', startDhikrManual);
+    $('btnDhikr').addEventListener('click', function () { if (isEditing()) setEdit(false); startDhikrManual(); });
     $('dhikrClose').addEventListener('click', dismissDhikr);
     $('dhikrSee').addEventListener('click', function () {
       settings.dhikrSeeThrough = !settings.dhikrSeeThrough; saveSettings(); renderDhikrLook();
@@ -1358,6 +1359,8 @@
     });
   }
 
+  /** close a panel opened by toggle() (no-op when it is already closed) */
+  function closePanel(btnId, panelId) { $(panelId).hidden = true; $(btnId).setAttribute('aria-expanded', 'false'); }
   function toggle(btn, panel, onOpen) {
     btn.addEventListener('click', function () {
       var open = panel.hidden;
@@ -1555,7 +1558,14 @@
     window.addEventListener('online', function () { log('Connection restored'); D.refresh('online'); });
     window.addEventListener('offline', function () { log('Connection lost; keeping saved schedule', true); });
 
-    toggle($('btnSettings'), $('settings'));
+    // one panel at a time: Settings and the Timetable never show together, and any other page
+    // button closes Settings
+    toggle($('btnSettings'), $('settings'), function () { closePanel('btnMonthly', 'monthly'); });
+    $('actions').addEventListener('click', function (e) {
+      for (var n = e.target; n && n !== this; n = n.parentNode) {
+        if (n.tagName === 'BUTTON') { if (n.id !== 'btnSettings' && n.id !== 'moreBtn') closePanel('btnSettings', 'settings'); return; }
+      }
+    });
     toggle($('btnMonthly'), $('monthly'), function () { renderMonth(true); });
     $('monthPrev').addEventListener('click', function () { if (--monthM < 1) { monthM = 12; monthY--; } renderMonth(false); });
     $('monthNext').addEventListener('click', function () { if (++monthM > 12) { monthM = 1; monthY++; } renderMonth(false); });
