@@ -315,8 +315,9 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .cue.done .cue-label { font-size: min(9vw, 5.5em); font-weight: 800; opacity: 1; line-height: 1.1; }
 .cue.done .cue-num { display: none; }
 .cue.done .cue-msg { font-size: min(14vw, 8em); opacity: 1; line-height: 1.1; margin-top: .2em; }
-.cue-x { position: absolute; top: .5em; right: .7em; font: inherit; font-size: 2.2em; font-weight: 300; line-height: 1; padding: .1em .3em;
-  border: 0; background: none; color: rgba(255,255,255,.55); cursor: pointer; }
+.cue-x { position: absolute; z-index: 5; top: max(.5em, env(safe-area-inset-top)); right: max(.7em, env(safe-area-inset-right));
+  font: inherit; font-size: 2.2em; font-weight: 300; line-height: 1; padding: .1em .3em;
+  border: 0; background: none; color: rgba(255,255,255,.7); cursor: pointer; } /* always on top of the pop-up's content, so it can always be tapped */
 .cue-x:hover, .cue-x:focus-visible { color: #fff; }
 
 /* full screen (the page's button, or the browser's own full screen): the display only, filling the screen */
@@ -488,7 +489,7 @@ html.in-app body { padding-bottom: 56px; }
 .forbid-title { font-size: min(8vw, 3.2em); font-weight: 800; letter-spacing: -.01em; line-height: 1.1; }
 .forbid-left { font-size: min(5vw, 1.8em); font-weight: 500; margin-top: .25em; }
 .forbid-left b { font-weight: 800; font-variant-numeric: tabular-nums; }
-.forbid-x { position: absolute; top: .4em; right: .6em; font: inherit; font-size: 2.2em; font-weight: 300; line-height: 1; padding: .1em .3em;
+.forbid-x { position: absolute; z-index: 5; top: max(.4em, env(safe-area-inset-top)); right: max(.6em, env(safe-area-inset-right)); font: inherit; font-size: 2.2em; font-weight: 300; line-height: 1; padding: .1em .3em;
   border: 0; background: transparent; color: rgba(122, 74, 0, .6); cursor: pointer; }
 .forbid-x:hover, .forbid-x:focus-visible { color: #7A4A00; }
 .dark .forbid { background: rgba(255, 170, 60, .14); }

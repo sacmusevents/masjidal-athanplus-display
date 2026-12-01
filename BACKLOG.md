@@ -2,6 +2,23 @@
 
 Ideas agreed in discussion but not built yet. Newest at the top. Move an item to the README once it ships.
 
+## Peek at the prayer times without edit mode
+
+When the prayer-times card is hidden and the screen is not in edit mode, let anyone bring the times up **temporarily** (30–60 s), then they slide away again by themselves.
+
+The hard part is making it read as temporary, not as the permanent split view that edit mode gives. Ideas to try:
+- an **overlay** (a sheet over the clock card, not the side-by-side layout), with a thin bar that visibly drains while it's up
+- opened by a tap on a small edge tab or the clock card's corner, closed by any tap or the timer
+- no arrow that implies "move this here for good"
+
+## Android app: "Athan Display+", any masjid (planned in steps)
+
+1. **Rename the app** to *Athan Display+* (app label and launcher name only; package id unchanged). Android app session, tiny.
+2. **Picker: "Another masjid…"** at the end of the Sacramento list (`sacramento-masjids/picker.js`): a Masjidal ID box plus an optional name. Check the ID live (`masjidal.com/api/v1/time?masjid_id=`, same test as `scripts/check-masjids.js`), use the device's time zone, save it in the browser like a list choice, and show it in the bar ("Change masjid" still works). No change to the display or the app.
+3. **Later, a wider list:** keep the Sacramento list as the default, add more areas to the same `masjids.json` shape (or one file per area), then a search box / "near me". Only then consider a neutral picker URL and repo name.
+
+Each step stands alone, so none of them has to be redone for the next.
+
 ## Accessibility: tap anywhere to hear the times
 
 A switch in **Settings → Advanced → Accessibility**. While on, a tap anywhere on the display (outside edit mode) reads out the main information with the browser's built-in speech (no files, works offline where the device has a voice): the current time, the next prayer and when it is, and the next Iqamah. For example: "It is 10:05 AM. Next: Dhuhr at 11:54 AM. Iqamah at 1:30 PM."
