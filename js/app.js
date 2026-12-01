@@ -559,14 +559,15 @@
     document.documentElement.classList.toggle('clock-small', settings.clockMode >= 2);
     document.documentElement.classList.toggle('no-secs', !clockSecs());
   }
-  var THEME_ICON = { auto: '\u25D0', light: '\u2600\uFE0E', dark: '\u263E' }; // ◐ ☀ ☾
+  var THEME_ICON = { auto: 'A', light: '\u2600\uFE0E', dark: '\u263E\uFE0E' }; // A ☀ ☾ (text style, not emoji)
+  var BELL_MONO = '<svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
   function renderTopButtons() {
     var t = $('themeBtn'), s = $('silentBtn');
     t.textContent = THEME_ICON[settings.theme];
     t.title = 'Appearance: ' + { auto: 'Auto (follows the device)', light: 'Light', dark: 'Dark' }[settings.theme] + '. Tap to change.';
     t.setAttribute('aria-label', t.title);
     // silent mode is never hidden: while on, the button says so in words
-    s.textContent = settings.silent ? '\uD83D\uDD15 Silent' : '\uD83D\uDD14';
+    if (settings.silent) s.textContent = '\uD83D\uDD15 Silent'; else s.innerHTML = BELL_MONO; // quiet outline bell until silent is on
     s.className = 'icon-chip' + (settings.silent ? ' silent-on' : '');
     s.setAttribute('aria-pressed', String(settings.silent));
     s.title = settings.silent ? 'Silent mode is on: no Athan and no chimes. Tap to turn sound back on.' : 'Sound on. Tap for silent mode (no Athan, no chimes).';
@@ -1495,9 +1496,10 @@
     }
     try { if (sessionStorage.getItem(TIMES_KEY) === '1') document.documentElement.classList.add('times-off'); } catch (e) { /* ignore */ }
     $('timesClose').addEventListener('click', function () { setTimesOff(true); log('Prayer times card hidden (until full screen ends)'); });
+    $('timesBack').addEventListener('click', function () { setTimesOff(false); log('Prayer times card shown again'); });
     /** one place that applies the full-screen look (page button, browser F11/kiosk, or restoring after a reload) */
     function applyFsLook() {
-      var on = isFs() || fsRestorePending || browserFs();
+      var on = IN_APP || isFs() || fsRestorePending || browserFs();
       document.documentElement.classList.toggle('is-fullscreen', on);
       $('fsHint').hidden = !(fsRestorePending && !isFs());
       if (!on && !leaving) setTimesOff(false);

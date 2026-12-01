@@ -284,6 +284,12 @@ input.switch:checked::after { transform: translateX(1.25em); }
 .card-x:hover, .card-x:focus-visible { color: var(--text2); }
 .is-fullscreen .card-x { display: block; }
 .is-fullscreen.times-off .today { display: none; }
+/* with the prayer times hidden, a small down arrow in the clock card brings them back */
+.times-back { display: none; order: 10; align-self: center; margin: -.5em 0 -.6em; width: 2.6em; height: 1.8em; padding: 0;
+  border: 0; border-radius: 99px; background: transparent; color: var(--muted); cursor: pointer; opacity: .7; }
+.times-back svg { width: 1.4em; height: 1.4em; }
+.times-back:hover, .times-back:focus-visible { opacity: 1; background: var(--line); }
+.is-fullscreen.times-off .times-back { display: block; }
 .is-fullscreen.times-off .layout { grid-template-columns: 1fr; }
 .is-fullscreen.times-off .clock { font-size: min(13em, 20vw); }
 .is-fullscreen.times-off .next-line { font-size: 2em; }
@@ -388,3 +394,28 @@ html.dark {
   box-shadow: 0 6px 24px rgba(0, 0, 0, .4), inset 0 -3px 0 rgba(240, 163, 155, .10); }
 .dark .stop-float:hover, .dark .stop-float:focus-visible { background: rgba(36, 37, 45, .95); color: #F6B8B1; }
 .dark .stop-x { background: rgba(240, 163, 155, .16); color: #F0A39B; }
+
+/* ---------- landscape phones (kept last so they win over the rules above) ---------- */
+/* phones and small tablets held sideways: clock and prayer times side by side too */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 999px) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+  .clock { font-size: min(6.5em, 10vw, 24vh); }
+  .hero-tools { position: absolute; order: 0; margin: 0; }
+}
+/* short landscape screens (phones): everything fits the height, no scrolling */
+@media (orientation: landscape) and (max-height: 520px) {
+  body { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
+  .layout { gap: .6em; }
+  .card { padding: .7em .9em; }
+  .today { padding-left: 0; padding-right: 0; }
+  .hero { gap: .45em; }
+  .times { font-size: 1em; }
+  .times td { padding: .28em .5em; }
+  .times th { padding-bottom: .25em; }
+  .next-line { font-size: 1.15em; }
+  .next-time { font-size: 1em; }
+  .countdown.soon, .countdown.now { font-size: 1.2em; }
+  .chip { margin-bottom: .4em; }
+  .is-fullscreen.times-off .clock { font-size: min(13em, 20vw, 30vh); }
+  .is-fullscreen.times-off.clock-small .clock { font-size: min(9.8em, 15vw, 23vh); }
+}
