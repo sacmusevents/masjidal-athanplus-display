@@ -74,7 +74,8 @@
     dhikrSeeThrough: [true, isBool],                 // night and manual display: see-through
     brightness:[80, oneOf([0, 40, 60, 80, 100])],
     clockMode: [0, oneOf([0, 1, 2, 3])],
-    theme:     ['auto', oneOf(['auto', 'light', 'dark'])], // auto = the device's light/dark setting             // tap the clock: 0 big + seconds, 1 big, 2 small, 3 small + seconds    // Fully Kiosk Browser only; 0 = leave as the device sets it
+    theme:     ['auto', oneOf(['auto', 'light', 'dark'])],
+    silent:    [false, isBool],                      // silent mode: no Athan, no chimes (shown at the top while on) // auto = the device's light/dark setting             // tap the clock: 0 big + seconds, 1 big, 2 small, 3 small + seconds    // Fully Kiosk Browser only; 0 = leave as the device sets it
     cueDefaults: [2, oneOf([2])]                     // version of the reminder defaults (2: Sunrise/Jumu'ah off)
   };
   function readSettings(saved) {
@@ -543,6 +544,19 @@
     document.documentElement.classList.toggle('clock-small', settings.clockMode >= 2);
     document.documentElement.classList.toggle('no-secs', !clockSecs());
   }
+  var THEME_ICON = { auto: '\u25D0', light: '\u2600\uFE0E', dark: '\u263E' }; // ◐ ☀ ☾
+  function renderTopButtons() {
+    var t = $('themeBtn'), s = $('silentBtn');
+    t.textContent = THEME_ICON[settings.theme];
+    t.title = 'Appearance: ' + { auto: 'Auto (follows the device)', light: 'Light', dark: 'Dark' }[settings.theme] + '. Tap to change.';
+    t.setAttribute('aria-label', t.title);
+    // silent mode is never hidden: while on, the button says so in words
+    s.textContent = settings.silent ? '\uD83D\uDD15 Silent' : '\uD83D\uDD14';
+    s.className = 'chip chip-btn icon-chip' + (settings.silent ? ' silent-on' : '');
+    s.setAttribute('aria-pressed', String(settings.silent));
+    s.title = settings.silent ? 'Silent mode is on: no Athan and no chimes. Tap to turn sound back on.' : 'Sound on. Tap for silent mode (no Athan, no chimes).';
+    s.setAttribute('aria-label', s.title);
+  }
   function cycleClock() {
     settings.clockMode = (settings.clockMode + 1) % 4; saveSettings();
     applyClockMode(); renderClock();
@@ -625,7 +639,7 @@
         cueDone[c.key] = Date.now();
         if (!c.test) saveCues();
         if (-d < 60000) {
-          try { if (E.chime) E.chime(); } catch (e) { /* the visual reminder still shows */ }
+          if (!settings.silent) try { if (E.chime) E.chime(); } catch (e) { /* the visual reminder still shows */ }
           if (!c.test) log(c.title + ' reminder' + (c.msg ? ': ' + c.msg : ''));
         }
       }
@@ -1072,7 +1086,18 @@
     bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Zikr screen all night');
     bindSelect('dhikrEvery', 'dhikrEvery');
     bindSelect('duhaPick', 'duhaMinutes', function () { rebuildEvents(); renderToday(); renderBells(); renderClock(); log('Duha: ' + settings.duhaMinutes + ' min after sunrise'); });
-    bindSelect('themePick', 'theme', function () { applyTheme(); log('Appearance: ' + settings.theme); });
+    // top-bar buttons: light/dark (Auto → Light → Dark) and silent mode
+    $('themeBtn').addEventListener('click', function () {
+      settings.theme = { auto: 'light', light: 'dark', dark: 'auto' }[settings.theme]; saveSettings();
+      applyTheme(); renderTopButtons(); log('Appearance: ' + settings.theme);
+    });
+    $('silentBtn').addEventListener('click', function () {
+      settings.silent = !settings.silent; saveSettings();
+      if (settings.silent && E.isPlaying()) { E.stop(); $('btnStopNow').hidden = true; }
+      renderTopButtons(); log('Silent mode ' + (settings.silent ? 'on: no Athan and no chimes' : 'off'));
+    });
+    $('btnRefresh2').addEventListener('click', function () { $('btnRefresh').click(); });
+    renderTopButtons();
     applyTheme();
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* old browser */ }
     applyClockMode();

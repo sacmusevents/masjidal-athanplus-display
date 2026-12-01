@@ -72,7 +72,9 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
 ## Features
 
 - **Times come only from the masjid's own published schedule.** Nothing is calculated, so the page always agrees with the masjid's timetable, Iqamah changes included.
-- **Dark mode:** Athan settings → Display → *Appearance*: Auto (follows the device), Light or Dark. Saved in the browser; the Sacramento picker follows it too.
+- **Dark mode:** the ◐ / ☀ / ☾ button at the top cycles Auto (follows the device) → Light → Dark. Saved in the browser; the Sacramento picker follows it too.
+- **Silent mode:** the 🔔 button at the top. While on it reads **🔕 Silent** (orange): no Athan plays (the table shows it as skipped, reason *silent mode*) and reminders still show but without the chime. It stays on through reloads until you tap it again.
+- **Settings → Advanced** (collapsed): daily page refresh, zikr screen all night and how often, screen brightness (Fully Kiosk), Duha time, a *Refresh times now* button and the activity log.
 - **Hero area:**
   - a large clock in the masjid's time zone; tap it to cycle four looks (big or small, with or without seconds)
   - the date under the clock (e.g. *Tue 1, Dec*), then one line naming the very next moment in time order: *Next: Asr at 2:25 PM* (the Adhan), *Next: Iqamah at 2:35 PM*, *Next: Sunrise at 7:05 AM*, *Next: Duha at 7:20 AM* or *Next: 2nd Jumu'ah at 1:30 PM*
@@ -86,7 +88,7 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
   - Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha
   - the next prayer highlighted, and past prayers dimmed
   - **two bells per prayer, both tappable switches:** the one next to the Adhan time turns that prayer's Athan on or off; the one next to the Iqamah time turns its Iqamah reminder on or off
-  - Duha (shown in the Sunrise row; *Athan settings → Iqamah reminders → Duha time*, 10–30 minutes after the masjid's published sunrise, default 15) and each Jumu'ah time have their own reminder bell; Sunrise itself has none
+  - Duha (shown in the Sunrise row; *Athan settings → Advanced → Duha time*, 10–30 minutes after the masjid's published sunrise, default 15) and each Jumu'ah time have their own reminder bell; Sunrise itself has none
   - each prayer's Athan result: played, missed or failed
   - Jumu'ah times
   - the Hijri date
@@ -111,7 +113,7 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
   - It **stays on through the scheduled refreshes and Refresh page**: `index.html` is a thin outer page that holds full screen and never reloads, and those refreshes reload only the app inside it (`app.html`).
   - If the whole page is reloaded by hand (F5, pull to refresh), browsers drop full screen and do not let a page re-enter it without a tap. The full-screen layout returns at once with a quiet "Tap anywhere to return to full screen" hint, and the first tap or key press anywhere (a TV remote's OK works) restores it. Esc cancels it.
   - **Always full screen on Android:** install the page (Chrome menu → *Add to Home screen* → *Install*). The installed app opens full screen every time, reloads included, with no tap.
-  - **Screen brightness:** a web page cannot change it. On Android, turn off *Adaptive brightness* and battery saver. In [Fully Kiosk Browser](https://www.fully-kiosk.com/), Athan settings → Screen care shows a *Screen brightness* choice (default 80%) that the page re-applies every 5 minutes.
+  - **Screen brightness:** a web page cannot change it. On Android, turn off *Adaptive brightness* and battery saver. In [Fully Kiosk Browser](https://www.fully-kiosk.com/), Athan settings → Advanced shows a *Screen brightness* choice (default 80%) that the page re-applies every 5 minutes.
   - **In full screen, a small × on the prayer-times card hides it**, leaving only the large clock card. It stays hidden through refreshes until full screen is left.
   - For screens nobody touches, the browser's own full screen (F11, or kiosk mode such as `brave --kiosk <url>`) is kept across reloads with no tap.
 - **Status chips appear only when something needs attention:** audio not enabled yet, automatic Athan switched off, or the schedule offline.
@@ -190,7 +192,7 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
   - It is skipped while an Athan plays and within 15 minutes of any Adhan, Iqamah or enabled reminder. It does not check audio permission: the page assumes the browser allows sound (if a browser needs a tap after a reload, that is up to the user).
   - It runs only if the page was already open before the slot time; a page opened after it is already fresh. Each slot runs once a day.
   - Backups: besides the check in the clock loop, a separate once-a-minute check and a timer aimed at 2 minutes after each slot can trigger it, and if the browser ignores the reload it is retried after 30 s and 90 s. All of them share the same guards and the once-a-day record, so the page never reloads twice for one slot.
-  - Turn it off under **Athan settings → Daily page refresh**.
+  - Turn it off under **Athan settings → Advanced → Daily page refresh**.
   - **To try it by hand:** press **Refresh times** (reloads the schedule); for 30 seconds the button then reads **Refresh page**, and pressing it reloads the page exactly the way the scheduled refresh does.
 
 ### Browser limitations (please read)

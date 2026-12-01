@@ -186,6 +186,7 @@
     if (fired[ev.key]) return;
     var s = opts.getSettings();
     if (!s.master) { mark(ev.key, 'skipped', 'automatic playback off'); return; }
+    if (s.silent) { mark(ev.key, 'skipped', 'silent mode'); return; }
     if (!s.enabled[ev.prayer]) { mark(ev.key, 'skipped', ev.label + ' disabled'); return; }
     mark(ev.key, 'playing');           // recorded BEFORE playing: no double-fire
     play(ev.prayer, ev.label, ev.key).then(function () {
@@ -242,7 +243,7 @@
 
   root.AthanEngine = {
     /**
-     * opts: { clock(), getSettings() -> {master, enabled:{}, volume}, athan() -> {url, name}, store,
+     * opts: { clock(), getSettings() -> {master, silent, enabled:{}, volume}, athan() -> {url, name}, store,
      *         onStatus(kind,msg), onFired(key,rec), onWake(gapMs), lateMinutes, fmtTime(ms) }
      */
     init: function (o) {

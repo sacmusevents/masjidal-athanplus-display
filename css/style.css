@@ -58,6 +58,12 @@ small { color: var(--muted); }
 .chip.warn { color: var(--warn); }
 .chip.err { color: #fff; background: var(--err); }
 .chip-btn { cursor: pointer; }
+/* top-bar buttons: light/dark and silent mode */
+.icon-chip { min-width: 2.6em; padding: .4em .8em; }
+.icon-chip.silent-on { color: #fff; background: var(--soon); }
+/* Settings → Advanced: collapsed fine-tuning */
+.advanced { margin-top: 1.6em; border-top: 1px solid var(--line); padding-top: .4em; }
+.advanced > summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: .6em 0; }
 
 /* ---------- banners ---------- */
 .banners { display: grid; gap: .5em; margin-bottom: .8em; }
