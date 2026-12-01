@@ -78,6 +78,7 @@ many system fonts misplace them around the Allah ligature.
 - **Each Athan plays at most once.** This is guaranteed by the fired-set in localStorage, keyed `YYYY-MM-DD|prayer`. Keep it.
 - **Never disable playback silently.** Failures must surface as a visible banner.
 - **Time math uses the masjid's time zone** (`CFG.TIMEZONE`) via `core.js` helpers, not the device's zone.
+- **Visit counter:** a single invisible Stats4U `<script>` (`data-id="9700514213"`, `data-style="980"`, `async`) at the end of `index.html` only. Never move it into `app.html` (watchdog reloads and the sacramento-masjids frame would be counted) and never make the app depend on it. Results: `https://www.stats4u.net/live/9700514213`.
 - After changing any file in the app shell, bump `CACHE` in `sw.js` (for example `athan-shell-v10` → `v11`) **and** the `?v=` number on every script and stylesheet link in `app.html` (for example `?v=10` → `?v=11`), so browsers never mix old and new files after an update or a watchdog reload.
 
 ## 4. Architecture map

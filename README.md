@@ -233,6 +233,18 @@ for f in js/*.js sw.js scripts/*.js; do node --check "$f"; done
 | `sw.js`, `manifest.webmanifest`, `icon.svg` | Offline app shell and home-screen install |
 | `AGENTS.md`, `llms.txt` | Guides for AI coding agents and assistants |
 
+## Visit counter
+
+The hosted page counts visits with an invisible [Stats4U](https://www.stats4u.net) counter
+(#9700514213, design `980`: a 1×1 transparent pixel with no link, so nothing appears on screen).
+
+- **See the numbers:** https://www.stats4u.net/live/9700514213 (counter settings are on the same page once signed in).
+- **Where it is:** one `<script>` at the end of `index.html`, the outer page. It is deliberately **not** in `app.html`:
+  the watchdog reloads `app.html`, and [sacramento-masjids](https://github.com/sacmusevents/sacramento-masjids) loads it in a frame,
+  so a counter there would count reloads and that site's visitors too. Opening `app.html` directly is not counted.
+- **Offline or blocked:** the script loads `async` from another site and the service worker ignores it, so the display works the same without it.
+- **Forks:** remove that `<script>` from `index.html`, or replace the `data-id` with your own counter.
+
 ## For AI assistants and coding agents
 
 If you are an AI agent helping someone set up a prayer-time display for their masjid, read **[AGENTS.md](AGENTS.md)**.
