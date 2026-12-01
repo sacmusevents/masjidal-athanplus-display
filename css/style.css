@@ -28,7 +28,8 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; } /* no bounce or stretch at the top and bottom */
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; scrollbar-width: none; } /* no page scrollbar */
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; } /* no bounce or stretch at the top and bottom */
 body {
   margin: 0 auto; max-width: 1800px;
   background: var(--bg); color: var(--ink);

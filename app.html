@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=42">
+  <link rel="stylesheet" href="css/style.css?v=43">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -33,11 +33,11 @@
   </button>
 
   <!-- Screen care: dhikr over slowly moving colours (prevents burn-in). × dismisses it. -->
-  <div id="dhikr" class="dhikr" hidden role="dialog" aria-label="Zikr">
+  <div id="dhikr" class="dhikr" hidden role="dialog" aria-label="Screensaver">
     <div class="dhikr-bg"></div>
     <div class="dhikr-stage" id="dhikrStage"></div>
     <div class="dhikr-foot" id="dhikrFoot1"></div>
-    <button id="dhikrClose" class="cue-x" type="button" aria-label="Dismiss the zikr screen">×</button>
+    <button id="dhikrClose" class="cue-x" type="button" aria-label="Close the screensaver">×</button>
     <button id="dhikrSee" class="dhikr-see" type="button" hidden aria-pressed="true">Make solid</button>
   </div>
 
@@ -81,11 +81,11 @@
   </main>
 
   <nav class="actions" aria-label="Page actions">
-    <button class="btn" id="btnMonthly" type="button" aria-expanded="false" aria-controls="monthly">Monthly timetable</button>
-    <button class="btn" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Athan settings</button>
-    <button class="btn" id="btnRefresh" type="button">Refresh times</button>
+    <button class="btn" id="btnMonthly" type="button" aria-expanded="false" aria-controls="monthly">Timetable</button>
+    <button class="btn" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+    <button class="btn" id="btnRefresh" type="button">Refresh</button>
     <button class="btn" id="btnFullscreen" type="button">Full screen</button>
-    <button class="btn" id="btnDhikr" type="button" title="Shows the zikr screen until you dismiss it">Zikr screen</button>
+    <button class="btn" id="btnDhikr" type="button">Screensaver</button>
     <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp" hidden>Allow audio</button>
   </nav>
 
@@ -97,7 +97,7 @@
   </section>
 
   <section id="settings" class="panel card" hidden aria-labelledby="settingsTitle">
-    <h2 id="settingsTitle">Athan settings</h2>
+    <h2 id="settingsTitle">Settings</h2>
     <div class="settings-grid">
       <label class="switch-row">
         <span><strong>Automatic Athan</strong></span>
@@ -135,10 +135,10 @@
     <div id="cueEach" class="prayer-switches" hidden></div>
     <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder</button></div>
 
-    <h3>Screen care</h3>
+    <h3>Screensaver</h3>
     <p class="fine">Zikr over slowly moving colours protects the screen from burn-in. It stays clear of prayer times.</p>
     <div class="settings-grid">
-      <label class="switch-row"><span><strong>Zikr screen between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
+      <label class="switch-row"><span><strong>Screensaver between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
     </div>
     <div class="btn-row" style="margin-top:.7em"><button class="btn" id="btnDhikrNow" type="button">▶ Show now</button></div>
 
@@ -168,9 +168,9 @@
       <div class="settings-grid">
         <label class="switch-row"><span><strong>Daily page refresh</strong><br><small id="watchdogInfo"></small></span>
           <input type="checkbox" id="watchdogSwitch" class="switch"></label>
-        <label class="switch-row"><span><strong>Zikr screen all night</strong></span>
+        <label class="switch-row"><span><strong>Screensaver all night</strong></span>
           <input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
-        <label class="switch-row"><span><strong>Zikr screen between prayers</strong></span>
+        <label class="switch-row"><span><strong>Screensaver between prayers</strong></span>
           <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select>
           min, one round</span></label>
         <label class="switch-row" id="brightRow" hidden><span><strong>Screen brightness</strong></span>
@@ -224,12 +224,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=42"></script>
-  <script src="js/masjid.js?v=42"></script>
-  <script src="js/core.js?v=42"></script>
-  <script src="js/data.js?v=42"></script>
-  <script src="js/audio-store.js?v=42"></script>
-  <script src="js/audio-engine.js?v=42"></script>
-  <script src="js/app.js?v=42"></script>
+  <script src="js/config.js?v=43"></script>
+  <script src="js/masjid.js?v=43"></script>
+  <script src="js/core.js?v=43"></script>
+  <script src="js/data.js?v=43"></script>
+  <script src="js/audio-store.js?v=43"></script>
+  <script src="js/audio-engine.js?v=43"></script>
+  <script src="js/app.js?v=43"></script>
 </body>
 </html>
