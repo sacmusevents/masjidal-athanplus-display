@@ -24,6 +24,8 @@
   var TOPWIN = SHELL || window, FSDOC = TOPWIN.document;
   // an outer page that chooses the masjid itself (e.g. the Sacramento picker) sets ATHAN_PICKER:
   // the masjid always stays in the URL, there is no "from this link" banner and no masjid form here
+  // the Android app adds "AthanDisplayApp/<version>" to its user agent; it is already full screen
+  var IN_APP = /\bAthanDisplayApp\//.test(navigator.userAgent || '');
   var PICKER = (function () { try { return !!(SHELL && SHELL.ATHAN_PICKER); } catch (e) { return false; } })();
   function setTitle(t) { document.title = t; if (SHELL) SHELL.document.title = t; }
   function el(tag, cls, text) {
@@ -61,7 +63,7 @@
     athan:     [CFG.ATHAN_DEFAULT, oneOf(RECORDINGS.map(function (r) { return r.id; }))],
     athanFajr: [CFG.FAJR_DEFAULT || 'same', oneOf(['same'].concat(FAJR_RECORDINGS.map(function (r) { return r.id; })))], // 'same' = the recording above
     volume:    [0.8, inRange(0, 1)],
-    wakeLock:  [false, isBool],
+    wakeLock:  [true, isBool],                       // always on (no setting): the screen stays awake while the page is visible
     watchdog:  [true, isBool],
     // iqamah reminder (countdown + chime) per prayer, Duha and each Jumu'ah
     cue:       [{ fajr: true, duha: true, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: false, jumuah2: false, jumuah3: false }, isBool],
@@ -96,6 +98,7 @@
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null'); } catch (e) { saved = null; }
     settings = readSettings(saved);
+    settings.wakeLock = true; // no longer a setting: always keep the screen awake
     if (saved && saved.cue && saved.cueDefaults !== 2) { // saved under the old defaults: Sunrise and Jumu'ah now start off
       settings.cue.jumuah1 = settings.cue.jumuah2 = settings.cue.jumuah3 = false;
       saveSettings();
@@ -1046,8 +1049,6 @@
       settings.volume = vol.value / 100; $('volOut').textContent = vol.value + '%'; E.setVolume(settings.volume);
     });
     vol.addEventListener('change', saveSettings);
-    if (!('wakeLock' in navigator)) $('wakeInfo').textContent = 'Not supported here: turn off sleep in the device settings';
-    bindSwitch('wakeSwitch', 'wakeLock', 'Keep screen awake', applyWakeLock);
     $('watchdogInfo').textContent = CFG.WATCHDOG_TIMES.map(function (t) { return C.to12h(t); }).join(', ') +
       (CFG.WATCHDOG_BEFORE_FAJR_MINUTES ? ' and ' + CFG.WATCHDOG_BEFORE_FAJR_MINUTES + ' min before Fajr' : '');
     bindSwitch('watchdogSwitch', 'watchdog', 'Daily page refresh');
@@ -1073,7 +1074,6 @@
       log('Fajr Athan recording: ' + currentRecording('fajr').name);
       E.preload();
     });
-    buildList('prayerSwitches', 'enabled', C.PRAYERS, LABEL);
     $('btnTest').setAttribute('data-unlock', '');
     $('btnTest').addEventListener('click', function () {
       // a tap is a user gesture: this also unlocks audio if needed
@@ -1085,7 +1085,6 @@
     });
 
     // Iqamah reminders: switches, countdown length (one for all, or per reminder), test
-    buildList('cueSwitches', 'cue', CUE_IDS, CUE_LABEL);
     buildList('cueEach', 'cueEach', CUE_IDS, CUE_LABEL);
     var cm = $('cueMinutes'), each = $('cueEach');
     cm.value = settings.cueMode === 'custom' ? 'custom' : String(settings.cueMinutes);
@@ -1267,12 +1266,10 @@
     if (settings.wakeLock && !wakeLock && !document.hidden) {
       navigator.wakeLock.request('screen').then(function (l) {
         wakeLock = l;
-        $('wakeInfo').textContent = '';
         l.addEventListener('release', function () { wakeLock = null; });
-      }, function (err) { $('wakeInfo').textContent = 'Wake lock refused: ' + err.message; });
+      }, function (err) { log('Keep screen awake refused: ' + err.message); });
     } else if (!settings.wakeLock && wakeLock) {
       wakeLock.release(); wakeLock = null;
-      $('wakeInfo').textContent = '';
     }
   }
 
@@ -1314,9 +1311,8 @@
     if (settings.master) { c.hidden = true; return; }
     c.hidden = false; c.textContent = 'Automatic Athan is off'; c.className = 'chip chip-btn warn';
   }
-  function updateAudioButton() {
-    $('btnAudio').textContent = E.isUnlocked() ? 'Audio allowed ✓' : 'Allow audio';
-  }
+  /** "Allow audio" shows only while this browser is blocking sound */
+  function updateAudioButton() { $('btnAudio').hidden = E.isUnlocked(); }
 
   /** what this browser needs to play sound without a tap, as plain steps */
   function browserSteps() {
@@ -1537,7 +1533,7 @@
       });
     }
     applyFsLook();
-    if (!(FSDOC.documentElement.requestFullscreen || FSDOC.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
+    if (IN_APP || !(FSDOC.documentElement.requestFullscreen || FSDOC.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
 
     $('btnAudio').addEventListener('click', allowAudio);
     $('audioHelpClose').addEventListener('click', function () { $('audioHelp').hidden = true; });

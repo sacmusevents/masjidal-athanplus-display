@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=40">
+  <link rel="stylesheet" href="css/style.css?v=42">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -86,7 +86,7 @@
     <button class="btn" id="btnRefresh" type="button">Refresh times</button>
     <button class="btn" id="btnFullscreen" type="button">Full screen</button>
     <button class="btn" id="btnDhikr" type="button" title="Shows the zikr screen until you dismiss it">Zikr screen</button>
-    <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp">Allow audio</button>
+    <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp" hidden>Allow audio</button>
   </nav>
 
   <section id="audioHelp" class="panel card" hidden aria-labelledby="audioHelpTitle" aria-live="polite">
@@ -107,10 +107,6 @@
         <span><strong>Volume</strong> <output id="volOut">80%</output></span>
         <input type="range" id="volume" min="0" max="100" step="1" value="80">
       </label>
-      <label class="switch-row">
-        <span><strong>Keep screen awake</strong><br><small id="wakeInfo"></small></span>
-        <input type="checkbox" id="wakeSwitch" class="switch">
-      </label>
       <div class="btn-row">
         <button class="btn" id="btnStop" type="button">Stop Athan</button>
       </div>
@@ -123,12 +119,11 @@
     <label class="range-row cue-len"><span><strong>Fajr recording</strong> <small id="athanFajrState"></small></span>
       <select id="athanFajrPick" aria-label="Fajr Athan recording"></select>
     </label>
-    <div id="prayerSwitches" class="prayer-switches"></div>
+    <p class="fine">Turn each prayer's Athan on or off with its bell in the prayer table.</p>
     <div class="btn-row"><button class="btn" id="btnTest" type="button">▶ Test Athan</button> <button class="btn" id="btnTestFajr" type="button">▶ Test Fajr Athan</button></div>
 
     <h3>Iqamah reminders</h3>
-    <p class="fine">A full-screen countdown before each selected time, then a chime.</p>
-    <div id="cueSwitches" class="prayer-switches"></div>
+    <p class="fine">A full-screen countdown, then a chime. Turn each one on or off with its bell next to the Iqamah, Duha or Jumu'ah time.</p>
     <label class="range-row cue-len"><span><strong>Countdown length</strong></span>
       <select id="cueMinutes">
         <option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option>
@@ -185,6 +180,8 @@
         <select id="duhaPick"><option value="10">10 min after sunrise</option><option value="15">15 min after sunrise</option><option value="20">20 min after sunrise</option>
           <option value="25">25 min after sunrise</option><option value="30">30 min after sunrise</option></select>
       </label>
+      <p class="fine">Source code: <a href="https://github.com/sacmusevents/masjidal-athanplus-display" target="_blank" rel="noopener">masjidal-athanplus-display</a>
+        · <a href="https://github.com/sacmusevents/sacramento-masjids" target="_blank" rel="noopener">sacramento-masjids</a></p>
       <h3>Activity log</h3>
       <ol id="log" class="log" reversed></ol>
     </details>
@@ -227,12 +224,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=40"></script>
-  <script src="js/masjid.js?v=40"></script>
-  <script src="js/core.js?v=40"></script>
-  <script src="js/data.js?v=40"></script>
-  <script src="js/audio-store.js?v=40"></script>
-  <script src="js/audio-engine.js?v=40"></script>
-  <script src="js/app.js?v=40"></script>
+  <script src="js/config.js?v=42"></script>
+  <script src="js/masjid.js?v=42"></script>
+  <script src="js/core.js?v=42"></script>
+  <script src="js/data.js?v=42"></script>
+  <script src="js/audio-store.js?v=42"></script>
+  <script src="js/audio-engine.js?v=42"></script>
+  <script src="js/app.js?v=42"></script>
 </body>
 </html>

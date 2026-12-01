@@ -64,8 +64,8 @@ The choice is saved in that browser (localStorage plus a cookie) and survives re
 **Bookmarkable address.** Whenever you change the masjid or the title in the settings, the address bar updates to a link that
 reproduces them (for example `?masjid=…&tz=…&name=…&title=…`). Bookmark it or copy it to another screen.
 
-**First time on each device.** The page never interrupts you about sound. If the browser blocks sound until a tap, any tap on the page allows it; **Allow audio** at the bottom does the same, plays a test chime and shows how to allow sound for good in that browser. Browsers such as Brave allow it by themselves (see [Browser limitations](#browser-limitations-please-read)).
-For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
+**First time on each device.** The page never interrupts you about sound. If the browser blocks sound until a tap, any tap on the page allows it; **Allow audio** at the bottom (shown only while sound is blocked) does the same, plays a test chime and shows how to allow sound for good in that browser. Browsers such as Brave allow it by themselves (see [Browser limitations](#browser-limitations-please-read)).
+The page keeps the screen awake by itself while it is open (where the browser supports it).
 
 ---
 
@@ -107,7 +107,7 @@ For a TV or tablet, also turn on **Athan settings → Keep screen awake**.
   - Each phrase lands in a slightly different spot and the colours never stop moving. A dim footer line shows the title, the time, the next prayer and the time left (like *in 2h 34m 5s*).
   - **Athan settings → Screen care:** on/off, all night on/off, every 15/30/60 minutes, and **Show zikr screen now**. Defaults and quiet windows are in `js/config.js` (`DHIKR_*`).
 - **Monthly timetable** for any month, read from the same schedule.
-- **Automatic Athan** at every Adhan time. There is a master switch, per-prayer switches, volume and a test button. While an Athan plays, a wide, soft **Dismiss Athan ×** button (mostly white and see-through, muted red text, with a round × badge after the words so it clearly reads as a button) floats at the top of the screen, above everything, so anyone can stop it with one tap without it inviting them to. The recording is downloaded once and cached, so it plays even when the internet is down.
+- **Automatic Athan** at every Adhan time. There is a master switch, a bell per prayer in the table, volume and a test button. While an Athan plays, a wide, soft **Dismiss Athan ×** button (mostly white and see-through, muted red text, with a round × badge after the words so it clearly reads as a button) floats at the top of the screen, above everything, so anyone can stop it with one tap without it inviting them to. The recording is downloaded once and cached, so it plays even when the internet is down.
 - **Optional title** at the top, set in **Athan settings → Display** or with `?title=`. There is none by default.
 - **Full screen** shows only the display: the help text and footer are hidden and the cards fill the screen. This also applies to the browser's own full screen (F11, View → Enter Full Screen, kiosk mode).
   - It **stays on through the scheduled refreshes and Refresh page**: `index.html` is a thin outer page that holds full screen and never reloads, and those refreshes reload only the app inside it (`app.html`).
@@ -173,7 +173,7 @@ This project is **not affiliated with Masjidal or AthanPlus**. It only reads the
 - **Sound permission belongs to the browser, not the page.** On load, the page silently checks whether the browser lets it play sound.
   - If it may, the Athan plays with no tap at all, and the page never asks.
   - If it may not, the page stays quiet about it (no pop-up, no warning). **Any tap anywhere** on the page allows sound until the next reload, because browsers treat a tap as permission.
-  - **Allow audio** (bottom button) does this on purpose: it enables sound, asks the browser to keep the Athan recording stored, plays the Iqamah chime as its test sound, and shows the exact setting for the visitor's browser (Brave, Edge, Safari, Firefox, Chrome, Opera, Samsung Internet, iPhone/iPad). A page cannot change the browser's own permission itself; only that setting makes it permanent.
+  - **Allow audio** (bottom button, shown only while sound is blocked) does this on purpose: it enables sound, asks the browser to keep the Athan recording stored, plays the Iqamah chime as its test sound, and shows the exact setting for the visitor's browser (Brave, Edge, Safari, Firefox, Chrome, Opera, Samsung Internet, iPhone/iPad). A page cannot change the browser's own permission itself; only that setting makes it permanent.
   - If a scheduled Athan really is blocked, a red banner says so at that moment and offers **Allow audio**.
   - The tap lasts until the page reloads or the browser restarts. Background schedule refreshes never undo it.
   - To never need the tap, use a browser that can allow sound for the site (see [Browser limitations](#browser-limitations-please-read)).
@@ -265,5 +265,5 @@ Please keep the project dependency-free and build-free (see [AGENTS.md](AGENTS.m
 ## Credits and license
 
 - **Prayer times:** each masjid's own schedule, via Masjidal / AthanPlus (not affiliated).
-- **Athan recordings** (in `assets/athan/`): Al-Hussaini (default, from [praytimes.org](https://praytimes.org)), Nasser Alqatami, Hamad Deghreri, Suhaib Khatba and Mansour al-Zahrani; for Fajr, Fajr Athan 1, 2 and 3 (default: Fajr Athan 1). All files have their tags and cover art removed.
+- **Athan recordings** (in `assets/athan/`): Mansour al-Zahrani (default), Al-Hussaini (from [praytimes.org](https://praytimes.org)), Nasser Alqatami, Hamad Deghreri and Suhaib Khatba; for Fajr, Fajr Athan 1, 2 and 3 (default: Fajr Athan 1). All files have their tags and cover art removed.
 - **Code:** [MIT License](LICENSE). Use it, fork it and adapt it for your masjid.

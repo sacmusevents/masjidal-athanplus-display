@@ -34,8 +34,7 @@ How to get the values:
    - Never guess an ID. If you cannot find it, ask the user for the masjid's AthanPlus or Masjidal link.
 3. **Find the time zone** of the masjid's city as an IANA name, such as `America/New_York` or `Europe/London`. The API does not return it.
 4. **Give the user the link, plus these one-time device steps:**
-   - Tap the page once (or **Allow audio** at the bottom) on browsers that block sound; Brave and browsers set to allow autoplay need nothing. There is no pop-up.
-   - Turn on **Athan settings → Keep screen awake**.
+   - Tap the page once (or **Allow audio** at the bottom, shown only while sound is blocked) on browsers that block sound; Brave and browsers set to allow autoplay need nothing. There is no pop-up.
    - Tap **Keep these settings** on the banner, so the choice is remembered on that device.
    - Optional `title=` adds a heading. After any change in the settings the address bar holds a bookmarkable link.
    - Leave the page open, in the foreground, with the device plugged in. Browsers cannot play audio from closed or sleeping pages.
@@ -79,6 +78,7 @@ many system fonts misplace them around the Allah ligature.
 - **Two pages:** `index.html` is a thin outer frame (sets `window.ATHAN_SHELL`, loads `app.html` + the same query string in a full-size iframe). It holds full screen and is never reloaded; the app's `location.reload()` reloads only the iframe, so full screen survives. In `app.js`, `SHELL` / `TOPWIN` / `FSDOC` route full screen, the address bar (`syncUrl`) and the tab title (`setTitle`) to the outer page. `app.html` still works on its own.
 - **Other sites rely on this shell contract:** [sacmusevents/sacramento-masjids](https://github.com/sacmusevents/sacramento-masjids) is its own outer frame (sets `ATHAN_SHELL`, loads `../masjidal-athanplus-display/app.html?masjid=…`). Keep `app.html`, `ATHAN_SHELL` and same-origin hosting stable, or update that repo too. It also sets `window.ATHAN_PICKER = true` (`PICKER` in `app.js`): the masjid params always stay in the URL, the "from this link" banner and the masjid form are hidden.
 - **Missed needs proof:** the engine saves a heartbeat (`athan.alive.v1`) every tick. A too-late Adhan is marked `missed` only if this page started before it and no heartbeat is newer than the Adhan time; otherwise `skipped` (another copy ran). The activity log is saved in `athan.log.v1` (3 days, 300 lines).
+- **Android app:** the wrapper app adds `AthanDisplayApp/<version>` to its WebView user agent; `IN_APP` in `app.js` reads it and hides the Full screen button (the app is already full screen). Keep the page working the same in normal browsers.
 - **Silent mode** (`settings.silent`, the 🔔 button in the clock card's bottom-right corner (`.hero-tools`), `renderTopButtons()`): the engine marks each Athan `skipped` with reason *silent mode* and `cueTick()` skips the chime. While on, the button must read *Silent* in words, so silence is never hidden. The ◐ button next to it cycles `settings.theme`.
 - **Settings → Advanced** (`<details id="advanced">`) holds the fine-tuning: daily refresh, zikr all-night and frequency, brightness, Duha offset, the activity log. Put new parameter-style settings there.
 - **Brightness:** only through Fully Kiosk's `fully.setScreenBrightness` (`kiosk()` in `app.js`); the setting row is hidden in other browsers.

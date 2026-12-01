@@ -8,7 +8,7 @@
 - Any masjid: https://sacmusevents.github.io/masjidal-athanplus-display/?masjid=<MasjidalID>&tz=<IANA time zone>&name=<URL-encoded name>
 - The Masjidal ID is the `masjid_id=` value in the masjid's AthanPlus/Masjidal timetable link (e.g. https://timing.athanplus.com/masjid/widgets/monthly?masjid_id=XXXXXXXX).
 - Check an ID: https://masjidal.com/api/v1/time?masjid_id=<ID> (status "success" = valid).
-- On each device: tap the page or "Allow audio" once on browsers that block sound (Brave and configured browsers need nothing), tap "Keep these settings", turn on "Keep screen awake", and keep the page open in the foreground.
+- On each device: tap the page or "Allow audio" once on browsers that block sound (Brave and configured browsers need nothing), tap "Keep these settings", and keep the page open in the foreground.
 - Testing: add &now=YYYY-MM-DDTHH:MM:SS to fake the clock (masjid local time).
 
 ## Docs

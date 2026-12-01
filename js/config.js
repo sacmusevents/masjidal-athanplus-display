@@ -37,7 +37,7 @@
     { id: 'suhaib-khatba', name: 'Suhaib Khatba', url: 'assets/athan/suhaib-khatba.mp3' },
     { id: 'mansour-al-zahrani', name: 'Mansour al-Zahrani', url: 'assets/athan/mansour-al-zahrani.mp3' }
   ],
-  ATHAN_DEFAULT: 'al-hussaini',
+  ATHAN_DEFAULT: 'mansour-al-zahrani',
   // Fajr can play its own recording (Athan settings -> Fajr recording); the other prayers keep
   // the one above. FAJR_DEFAULT is used until someone changes it ('same' = the recording above).
   FAJR_RECORDINGS: [
