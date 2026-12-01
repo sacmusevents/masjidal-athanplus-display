@@ -144,7 +144,7 @@ python3 -m http.server 8765        # open http://localhost:8765/
   - Write an adapter that produces the normalized day shape above.
   - Plug it into `data.js` next to the Masjidal fetch.
   - Keep validation (`AthanCore.validDay`) and the cache and fallback chain.
-- **A different Athan recording:** add the MP3 to `assets/athan/` and an entry to `CFG.ATHAN_RECORDINGS` (`ATHAN_DEFAULT` = default id). The chosen one is `settings.athan`; the engine reads it through `opts.athan()` and re-downloads when it changes. A per-prayer recording (e.g. a separate Fajr Athan) would extend `currentRecording()`.
+- **A different Athan recording:** add the MP3 to `assets/athan/` and an entry to `CFG.ATHAN_RECORDINGS` (`ATHAN_DEFAULT` = default id). The chosen one is `settings.athan`; Fajr uses `settings.athanFajr` (from `CFG.FAJR_RECORDINGS`, `FAJR_DEFAULT`; `'same'` = `settings.athan`). `currentRecording(prayer)` resolves both; the engine reads it through `opts.athan(prayer)`, keeps one IndexedDB copy per slot (`athan`, `athan-fajr`) and re-downloads when it changes. Strip tags and cover art from new MP3s without re-encoding (`ffmpeg -i in.mp3 -map 0:a -map_metadata -1 -c:a copy -id3v2_version 0 -write_id3v1 0 -write_xing 0 out.mp3`).
 - **Settings:** add a key to `SCHEMA` in `app.js` (default + validator); bind it with `bindSwitch` / `bindSelect`, or `buildList` for per-prayer maps. Do not hand-write load/save code.
 - **Translations / RTL:** the UI strings are in `app.html` and `app.js`. There is no i18n framework, so keep it simple.
 

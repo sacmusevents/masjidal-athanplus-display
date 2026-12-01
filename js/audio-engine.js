@@ -34,10 +34,10 @@
 
   /* ---------- helpers ---------- */
   function now() { return opts.clock(); }
-  function status(kind, msg) {
+  function status(kind, msg, slot) {
     if (kind === 'error') lastError = msg;
     if (kind === 'ok') lastError = '';
-    try { opts.onStatus(kind, msg); } catch (e) { /* ui errors must not break engine */ }
+    try { opts.onStatus(kind, msg, slot); } catch (e) { /* ui errors must not break engine */ }
   }
   function loadFired() {
     try { fired = JSON.parse(localStorage.getItem(LS_FIRED) || '{}') || {}; } catch (e) { fired = {}; }
@@ -121,46 +121,53 @@
   }
 
   /*
-   * The chosen Athan recording (opts.athan() -> {url, name}) is downloaded once and kept in
-   * IndexedDB so it still plays when the network is down. Choosing another recording
-   * replaces the stored copy. If caching is impossible, the file is streamed from its URL.
+   * The chosen Athan recordings are downloaded once and kept in IndexedDB so they still play
+   * when the network is down. opts.athan(prayer) -> {url, name}. There are two slots: 'athan'
+   * (every prayer) and 'athan-fajr' (Fajr, only when it has its own recording). Choosing
+   * another recording replaces that slot's stored copy. If caching is impossible, the file
+   * is streamed from its URL.
    */
-  var athanSrc = null, athanP = null, athanMode = '', athanFor = '';
-  function athanSource() {
-    var src = opts.athan().url;
-    if (athanFor !== src) {                 // a different recording was chosen
-      if (athanSrc) { try { URL.revokeObjectURL(athanSrc); } catch (e) { /* ignore */ } }
-      athanSrc = null; athanP = null; athanFor = src;
+  var slots = {}, athanMode = '';
+  function slotKey(prayer) {
+    return prayer === 'fajr' && opts.athan('fajr').url !== opts.athan().url ? 'athan-fajr' : 'athan';
+  }
+  function athanSource(prayer) {
+    var key = slotKey(prayer), rec0 = opts.athan(prayer), src = rec0.url;
+    var sl = slots[key] || (slots[key] = { url: null, p: null, src: '' });
+    var tag = key === 'athan-fajr' ? 'fajr' : 'main';
+    if (sl.src !== src) {                   // a different recording was chosen
+      if (sl.url) { try { URL.revokeObjectURL(sl.url); } catch (e) { /* ignore */ } }
+      sl.url = null; sl.p = null; sl.src = src;
     }
-    if (athanSrc) return Promise.resolve(athanSrc);
-    if (athanP) return athanP;
-    athanP = opts.store.get('athan').then(function (rec) {
+    if (sl.url) return Promise.resolve(sl.url);
+    if (sl.p) return sl.p;
+    sl.p = opts.store.get(key).then(function (rec) {
       if (rec && rec.src === src && rec.data && rec.data.byteLength > 1000) return rec;
       return fetch(src, { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.arrayBuffer();
       }).then(function (buf) {
         var fresh = { src: src, type: 'audio/mpeg', data: buf, savedAt: Date.now() };
-        return opts.store.put('athan', fresh).then(function () { return fresh; }, function () { return fresh; });
+        return opts.store.put(key, fresh).then(function () { return fresh; }, function () { return fresh; });
       });
     }).then(function (rec) {
-      if (athanFor !== src) return athanSource(); // changed again while downloading
-      athanSrc = URL.createObjectURL(new Blob([rec.data], { type: rec.type }));
+      if (sl.src !== src) return athanSource(prayer); // changed again while downloading
+      sl.url = URL.createObjectURL(new Blob([rec.data], { type: rec.type }));
       athanMode = 'cached';
-      status('info', 'Athan recording ready (saved in this browser)');
-      return athanSrc;
+      status('info', rec0.name + ' ready (saved in this browser)', tag);
+      return sl.url;
     }, function (err) {
-      athanP = null;          // try caching again next time
+      if (sl.src === src) sl.p = null;  // try caching again next time
       athanMode = 'stream';
-      status('info', 'Athan recording will stream from ' + src + ' (could not save a copy: ' + ((err && err.message) || err) + ')');
+      status('info', rec0.name + ' will stream from ' + src + ' (could not save a copy: ' + ((err && err.message) || err) + ')', tag);
       return src;
     });
-    return athanP;
+    return sl.p;
   }
 
   /* ---------- playback ---------- */
   function play(prayer, label, eventKey) {
-    return athanSource().then(function (url) {
+    return athanSource(prayer).then(function (url) {
       el.pause();
       el.src = url;
       el.currentTime = 0;
@@ -170,7 +177,7 @@
       var p = el.play();
       return (p && p.then ? p : Promise.resolve()).then(function () {
         unlocked = true;
-        status('playing', label + ' Athan playing (' + opts.athan().name + ')');
+        status('playing', label + ' Athan playing (' + opts.athan(prayer).name + ')');
       });
     }).catch(function (err) {
       playingKey = null;
@@ -243,8 +250,8 @@
 
   root.AthanEngine = {
     /**
-     * opts: { clock(), getSettings() -> {master, silent, enabled:{}, volume}, athan() -> {url, name}, store,
-     *         onStatus(kind,msg), onFired(key,rec), onWake(gapMs), lateMinutes, fmtTime(ms) }
+     * opts: { clock(), getSettings() -> {master, silent, enabled:{}, volume}, athan(prayer) -> {url, name}, store,
+     *         onStatus(kind,msg,slot), onFired(key,rec), onWake(gapMs), lateMinutes, fmtTime(ms) }
      */
     init: function (o) {
       if (el) return; // never re-create
@@ -316,7 +323,8 @@
       return false;
     },
 
-    testPlay: function (label) { return play('test', label || 'Test', null); },
+    /** prayer: optional ('fajr' tests the Fajr recording) */
+    testPlay: function (label, prayer) { return play(prayer || 'test', label || 'Test', null); },
     /** Short chime (iqamah / sunrise reminder) on the same unlocked element.
         Never interrupts an Athan. Resolves true if it played. */
     chime: function () {
@@ -346,6 +354,12 @@
     isUnlocked: function () { return unlocked; },
     isPlaying: function () { return !!playingKey; },
     lastError: function () { return lastError; },
-    preload: function () { return athanSource(); }
+    /** download + keep the recordings now (every prayer, then Fajr if it has its own) */
+    preload: function () {
+      return athanSource('test').then(function () {
+        if (slotKey('fajr') === 'athan') { opts.store.remove('athan-fajr'); return null; }
+        return athanSource('fajr');
+      });
+    }
   };
 })(this);

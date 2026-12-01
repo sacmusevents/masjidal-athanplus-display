@@ -139,7 +139,7 @@ You only need to fork if you want **your own default masjid** at a bare URL with
 
 Any static host also works: Netlify, Cloudflare Pages, a Raspberry Pi running `python3 -m http.server`, and so on. There is no build step.
 
-Athan recordings live in `assets/athan/` and are listed in `ATHAN_RECORDINGS` in `js/config.js` (`ATHAN_DEFAULT` picks the default). To add one, drop an MP3 into `assets/athan/` and add a line to the list; it then appears under **Athan settings → Recording**.
+Athan recordings live in `assets/athan/` and are listed in `ATHAN_RECORDINGS` in `js/config.js` (`ATHAN_DEFAULT` picks the default). To add one, drop an MP3 into `assets/athan/` and add a line to the list; it then appears under **Athan settings → Recording**. Fajr has its own choice, **Fajr recording** (`FAJR_RECORDINGS`, default `FAJR_DEFAULT`; *Same as the other prayers* turns it off), with a **▶ Test Fajr Athan** button. Both chosen recordings are kept in the browser.
 Visitors can't change the recording from the page.
 
 ---
@@ -265,5 +265,5 @@ Please keep the project dependency-free and build-free (see [AGENTS.md](AGENTS.m
 ## Credits and license
 
 - **Prayer times:** each masjid's own schedule, via Masjidal / AthanPlus (not affiliated).
-- **Athan recordings** (in `assets/athan/`): Al-Hussaini (default, from [praytimes.org](https://praytimes.org)), Nasser Alqatami, Hamad Deghreri, Suhaib Khatba and Mansour al-Zahrani.
+- **Athan recordings** (in `assets/athan/`): Al-Hussaini (default, from [praytimes.org](https://praytimes.org)), Nasser Alqatami, Hamad Deghreri, Suhaib Khatba and Mansour al-Zahrani; for Fajr, Fajr Athan 1, 2 and 3 (default: Fajr Athan 1). All files have their tags and cover art removed.
 - **Code:** [MIT License](LICENSE). Use it, fork it and adapt it for your masjid.

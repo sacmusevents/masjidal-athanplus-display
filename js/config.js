@@ -38,6 +38,14 @@
     { id: 'mansour-al-zahrani', name: 'Mansour al-Zahrani', url: 'assets/athan/mansour-al-zahrani.mp3' }
   ],
   ATHAN_DEFAULT: 'al-hussaini',
+  // Fajr can play its own recording (Athan settings -> Fajr recording); the other prayers keep
+  // the one above. FAJR_DEFAULT is used until someone changes it ('same' = the recording above).
+  FAJR_RECORDINGS: [
+    { id: 'fajr-athan-1', name: 'Fajr Athan 1', url: 'assets/athan/fajr-athan-1.mp3' },
+    { id: 'fajr-athan-2', name: 'Fajr Athan 2', url: 'assets/athan/fajr-athan-2.mp3' },
+    { id: 'fajr-athan-3', name: 'Fajr Athan 3', url: 'assets/athan/fajr-athan-3.mp3' }
+  ],
+  FAJR_DEFAULT: 'fajr-athan-1',
 
   REFRESH_MINUTES: 45,          // routine refresh cadence (jittered ±5 min)
   RETRY_MINUTES: [1, 2, 5, 10], // back-off after a failed refresh

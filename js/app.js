@@ -54,10 +54,12 @@
   function perPrayer(v, ids) { var o = {}; ids.forEach(function (k) { o[k] = v; }); return o; }
   var CUE_IDS = ['fajr', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah1', 'jumuah2', 'jumuah3'];
   var RECORDINGS = CFG.ATHAN_RECORDINGS || [];
+  var FAJR_RECORDINGS = CFG.FAJR_RECORDINGS || [];
   var SCHEMA = {
     master:    [true, isBool],                       // automatic Athan on/off
     enabled:   [perPrayer(true, C.PRAYERS), isBool], // Athan per prayer
     athan:     [CFG.ATHAN_DEFAULT, oneOf(RECORDINGS.map(function (r) { return r.id; }))],
+    athanFajr: [CFG.FAJR_DEFAULT || 'same', oneOf(['same'].concat(FAJR_RECORDINGS.map(function (r) { return r.id; })))], // 'same' = the recording above
     volume:    [0.8, inRange(0, 1)],
     wakeLock:  [false, isBool],
     watchdog:  [true, isBool],
@@ -100,9 +102,18 @@
     }
   })();
   function saveSettings() { try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ } }
-  function currentRecording() {
-    for (var i = 0; i < RECORDINGS.length; i++) if (RECORDINGS[i].id === settings.athan) return RECORDINGS[i];
+  /** the recording for a prayer: Fajr uses settings.athanFajr unless it is 'same' */
+  function currentRecording(prayer) {
+    var i;
+    if (prayer === 'fajr' && settings.athanFajr !== 'same') {
+      for (i = 0; i < FAJR_RECORDINGS.length; i++) if (FAJR_RECORDINGS[i].id === settings.athanFajr) return FAJR_RECORDINGS[i];
+    }
+    for (i = 0; i < RECORDINGS.length; i++) if (RECORDINGS[i].id === settings.athan) return RECORDINGS[i];
     return RECORDINGS[0];
+  }
+  function footAthanText() {
+    var main = currentRecording(), fajr = currentRecording('fajr');
+    return main.name + (fajr !== main ? ' · Fajr: ' + fajr.name : '');
   }
 
   /* ---------- activity log ----------
@@ -1044,20 +1055,33 @@
     $('btnStopNow').addEventListener('click', function () { E.stop(); $('btnStopNow').hidden = true; log('Athan stopped'); });
 
     // Athan: recording, per-prayer switches, test
-    var pick = $('athanPick');
-    RECORDINGS.forEach(function (r) { var o = document.createElement('option'); o.value = r.id; o.textContent = r.name; pick.appendChild(o); });
-    $('footAthan').textContent = currentRecording().name;
+    function addOptions(sel, list) {
+      list.forEach(function (r) { var o = document.createElement('option'); o.value = r.id; o.textContent = r.name; sel.appendChild(o); });
+    }
+    addOptions($('athanPick'), RECORDINGS);
+    addOptions($('athanFajrPick'), [{ id: 'same', name: 'Same as the other prayers' }].concat(FAJR_RECORDINGS));
+    $('footAthan').textContent = footAthanText();
     bindSelect('athanPick', 'athan', function () {
-      $('athanState').textContent = '';
-      $('footAthan').textContent = currentRecording().name;
+      $('athanState').textContent = ''; $('athanFajrState').textContent = '';
+      $('footAthan').textContent = footAthanText();
       log('Athan recording: ' + currentRecording().name);
       E.preload();                             // download and keep the new recording now
+    });
+    bindSelect('athanFajrPick', 'athanFajr', function () {
+      $('athanFajrState').textContent = '';
+      $('footAthan').textContent = footAthanText();
+      log('Fajr Athan recording: ' + currentRecording('fajr').name);
+      E.preload();
     });
     buildList('prayerSwitches', 'enabled', C.PRAYERS, LABEL);
     $('btnTest').setAttribute('data-unlock', '');
     $('btnTest').addEventListener('click', function () {
       // a tap is a user gesture: this also unlocks audio if needed
       E.testPlay('Test').then(function () { updateAudioButton(); }, function () {});
+    });
+    $('btnTestFajr').setAttribute('data-unlock', '');
+    $('btnTestFajr').addEventListener('click', function () {
+      E.testPlay('Test Fajr', 'fajr').then(function () { updateAudioButton(); }, function () {});
     });
 
     // Iqamah reminders: switches, countdown length (one for all, or per reminder), test
@@ -1352,7 +1376,7 @@
       fmtTime: fmtTime,
       athan: currentRecording,
       getSettings: function () { return settings; },
-      onStatus: function (kind, msg) {
+      onStatus: function (kind, msg, slot) {
         if (kind === 'error') {
           log(msg, true);
           setBanner('audio', 'err', msg, 'Allow audio', allowAudio);
@@ -1364,7 +1388,7 @@
         } else if (kind === 'ok') {
           setBanner('audio', '', '');
         } else if (kind === 'info') {
-          $('athanState').textContent = '· ' + msg;
+          $(slot === 'fajr' ? 'athanFajrState' : 'athanState').textContent = '· ' + msg;
         }
         updateAudioChip();
       },

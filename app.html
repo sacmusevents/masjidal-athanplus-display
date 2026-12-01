@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=38">
+  <link rel="stylesheet" href="css/style.css?v=39">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -121,8 +121,11 @@
     <label class="range-row cue-len"><span><strong>Recording</strong> <small id="athanState"></small></span>
       <select id="athanPick" aria-label="Athan recording"></select>
     </label>
+    <label class="range-row cue-len"><span><strong>Fajr recording</strong> <small id="athanFajrState"></small></span>
+      <select id="athanFajrPick" aria-label="Fajr Athan recording"></select>
+    </label>
     <div id="prayerSwitches" class="prayer-switches"></div>
-    <div class="btn-row"><button class="btn" id="btnTest" type="button">▶ Test Athan</button></div>
+    <div class="btn-row"><button class="btn" id="btnTest" type="button">▶ Test Athan</button> <button class="btn" id="btnTestFajr" type="button">▶ Test Fajr Athan</button></div>
 
     <h3>Iqamah reminders</h3>
     <p class="fine">Before each selected time, the screen shows a full-screen countdown (1 minute by default; change it below). At zero it shows
@@ -251,12 +254,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=38"></script>
-  <script src="js/masjid.js?v=38"></script>
-  <script src="js/core.js?v=38"></script>
-  <script src="js/data.js?v=38"></script>
-  <script src="js/audio-store.js?v=38"></script>
-  <script src="js/audio-engine.js?v=38"></script>
-  <script src="js/app.js?v=38"></script>
+  <script src="js/config.js?v=39"></script>
+  <script src="js/masjid.js?v=39"></script>
+  <script src="js/core.js?v=39"></script>
+  <script src="js/data.js?v=39"></script>
+  <script src="js/audio-store.js?v=39"></script>
+  <script src="js/audio-engine.js?v=39"></script>
+  <script src="js/app.js?v=39"></script>
 </body>
 </html>

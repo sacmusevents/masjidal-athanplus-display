@@ -1,7 +1,7 @@
 /*
  * Masjidal / AthanPlus Prayer Times & Athan Display — https://github.com/sacmusevents/masjidal-athanplus-display
  * audio-store.js — small IndexedDB wrapper. Holds the downloaded copy of the
- * fixed Athan recording (key 'athan') so it plays even when offline.
+ * chosen Athan recordings (keys 'athan' and 'athan-fajr') so it plays even when offline.
  * Data is stored as ArrayBuffer + MIME type (more widely supported than
  * storing Blob objects on older Safari / TV browsers).
  */
