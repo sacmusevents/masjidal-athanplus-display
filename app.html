@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=48">
+  <link rel="stylesheet" href="css/style.css?v=50">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -79,14 +79,18 @@
     </section>
   </main>
 
-  <nav class="actions" aria-label="Page actions">
+  <div class="actions-wrap">
+  <button class="more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="actions" aria-label="Show the buttons" title="More"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="x" aria-hidden="true">×</span></button>
+  <!-- shown only when sound is blocked, so it stays visible even with the buttons folded away -->
+  <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp" hidden>Allow audio</button>
+  <nav class="actions" id="actions" aria-label="Page actions">
     <button class="btn" id="btnMonthly" type="button" aria-expanded="false" aria-controls="monthly">Timetable</button>
     <button class="btn" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
     <button class="btn" id="btnRefresh" type="button">Refresh</button>
     <button class="btn" id="btnFullscreen" type="button">Full screen</button>
     <button class="btn" id="btnDhikr" type="button">Screensaver</button>
-    <button class="btn" id="btnAudio" type="button" data-unlock aria-controls="audioHelp" hidden>Allow audio</button>
   </nav>
+  </div>
 
   <section id="audioHelp" class="panel card" hidden aria-labelledby="audioHelpTitle" aria-live="polite">
     <div class="month-head"><h2 id="audioHelpTitle">Audio</h2><button class="banner-x" id="audioHelpClose" type="button" aria-label="Close">×</button></div>
@@ -225,12 +229,12 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=48"></script>
-  <script src="js/masjid.js?v=48"></script>
-  <script src="js/core.js?v=48"></script>
-  <script src="js/data.js?v=48"></script>
-  <script src="js/audio-store.js?v=48"></script>
-  <script src="js/audio-engine.js?v=48"></script>
-  <script src="js/app.js?v=48"></script>
+  <script src="js/config.js?v=50"></script>
+  <script src="js/masjid.js?v=50"></script>
+  <script src="js/core.js?v=50"></script>
+  <script src="js/data.js?v=50"></script>
+  <script src="js/audio-store.js?v=50"></script>
+  <script src="js/audio-engine.js?v=50"></script>
+  <script src="js/app.js?v=50"></script>
 </body>
 </html>

@@ -370,8 +370,9 @@
       var txt = '', cls = 'st';
       // "missed" from an older version (or an old tab still running it) had no proof: show nothing
       if (f && f.status === 'missed' && !f.proof) f = null;
-      if (f && f.status !== 'skipped') {
-        txt = { played: '✓ played', playing: '♪ playing', missed: 'missed', failed: 'failed' }[f.status] || f.status;
+      // only problems are shown: a played (or playing) Athan needs no mark
+      if (f && (f.status === 'missed' || f.status === 'failed')) {
+        txt = f.status;
         cls += ' ' + f.status;
         span.title = f.detail || '';
       } else { span.title = ''; }
@@ -595,13 +596,23 @@
   }
   var THEME_ICON = { light: '\u2600\uFE0E', dark: '\u263E\uFE0E' }; // ☀ ☾ (text style, not emoji)
   var BELL_MONO = '<svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
-  var themeOffer = null, themeNote = null; // timers: "A" offered after a switch / "Auto" shown after choosing it
+  /* Theme button, one step per tap and only the shown icon ever acts:
+     idle  : ☀ / ☾ (the next look)  -> tap switches to it, then 'offer'
+     offer : "A" for 5 s            -> tap chooses Auto, then 'note'
+     note  : "Auto" for 2 s         -> tap only dismisses it, back to "A" ('seen')
+     seen  : "A" (already Auto) 5 s -> tap only shows the next icon ('idle'), no switch
+     Each state falls back to idle by itself. */
+  var themeUi = 'idle', themeTimer = null;
+  function setThemeUi(state, ms) {
+    themeUi = state; clearTimeout(themeTimer);
+    themeTimer = ms ? setTimeout(function () { themeUi = 'idle'; renderTopButtons(); }, ms) : null;
+  }
   function renderTopButtons() {
     var t = $('themeBtn'), s = $('silentBtn'), dark = isDarkNow();
     // the icon is the next action (☀ while dark, ☾ while light). Right after a switch it offers
     // "A" (Auto) for a few seconds; choosing it shows "Auto" briefly, like Silent does.
-    if (themeNote) { t.textContent = 'Auto'; t.className = 'icon-chip theme-chip'; t.title = 'Appearance: Auto (follows the device)'; }
-    else if (themeOffer) { t.textContent = 'A'; t.className = 'icon-chip'; t.title = 'Auto (follow the device)'; }
+    if (themeUi === 'note') { t.textContent = 'Auto'; t.className = 'icon-chip theme-chip'; t.title = 'Appearance: Auto (follows the device)'; }
+    else if (themeUi === 'offer' || themeUi === 'seen') { t.textContent = 'A'; t.className = 'icon-chip'; t.title = themeUi === 'offer' ? 'Auto (follow the device)' : 'Appearance: Auto'; }
     else { t.textContent = dark ? THEME_ICON.light : THEME_ICON.dark; t.className = 'icon-chip'; t.title = dark ? 'Switch to light' : 'Switch to dark'; }
     t.setAttribute('aria-label', t.title);
     // silent mode is never hidden: while on, the button says so in words
@@ -1153,15 +1164,10 @@
     bindSelect('duhaPick', 'duhaMinutes', function () { rebuildEvents(); renderToday(); renderBells(); renderClock(); log('Duha: ' + settings.duhaMinutes + ' min after sunrise'); });
     // top-bar buttons: light/dark (Auto → Light → Dark) and silent mode
     $('themeBtn').addEventListener('click', function () {
-      if (themeOffer) { // second tap within the offer: Auto
-        clearTimeout(themeOffer); themeOffer = null;
-        settings.theme = 'auto';
-        clearTimeout(themeNote); themeNote = setTimeout(function () { themeNote = null; renderTopButtons(); }, 2000);
-      } else {
-        settings.theme = isDarkNow() ? 'light' : 'dark';
-        clearTimeout(themeNote); themeNote = null;
-        themeOffer = setTimeout(function () { themeOffer = null; renderTopButtons(); }, 5000);
-      }
+      if (themeUi === 'note') { setThemeUi('seen', 5000); renderTopButtons(); return; }   // just dismiss "Auto"
+      if (themeUi === 'seen') { setThemeUi('idle'); renderTopButtons(); return; }       // just show the next icon
+      if (themeUi === 'offer') { settings.theme = 'auto'; setThemeUi('note', 2000); }
+      else { settings.theme = isDarkNow() ? 'light' : 'dark'; setThemeUi('offer', 5000); }
       saveSettings(); applyTheme(); renderTopButtons(); log('Appearance: ' + settings.theme);
     });
     $('silentBtn').addEventListener('click', function () {
@@ -1592,6 +1598,32 @@
     if (IN_APP || !(FSDOC.documentElement.requestFullscreen || FSDOC.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
 
     $('btnAudio').addEventListener('click', allowAudio);
+    // the page buttons fold behind three dots; open, they close again after 5 minutes without use
+    var moreOpen = false;
+    function setMore(open) {
+      moreOpen = open;
+      $('actions').classList.toggle('open', open);
+      $('moreBtn').setAttribute('aria-expanded', String(open));
+      $('moreBtn').setAttribute('aria-label', open ? 'Hide the buttons' : 'Show the buttons');
+      $('moreBtn').title = open ? 'Hide' : 'More';
+    }
+    $('moreBtn').addEventListener('click', function () { setMore($('moreBtn').getAttribute('aria-expanded') !== 'true'); });
+    /* Idle: no touch, key or mouse movement. After 5 minutes the page buttons fold back into the
+       dots; after 10 minutes the small controls fade out too (html.idle; they keep their space so
+       nothing moves). The next touch brings them back; it lands on empty space, so it can't
+       switch the theme, mute or close the prayer times by accident. */
+    var lastActive = Date.now();
+    function active() {
+      lastActive = Date.now();
+      if (document.documentElement.classList.contains('idle')) document.documentElement.classList.remove('idle');
+    }
+    ['pointerdown', 'keydown'].forEach(function (t) { document.addEventListener(t, active, true); });
+    document.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') active(); }, true);
+    setInterval(function () {
+      var idle = Date.now() - lastActive;
+      if (moreOpen && idle >= 5 * 60000) setMore(false);
+      if (idle >= 10 * 60000) document.documentElement.classList.add('idle');
+    }, 15000);
     $('audioHelpClose').addEventListener('click', function () { $('audioHelp').hidden = true; });
     $('audioChip').addEventListener('click', function () { $('btnSettings').click(); });
     // any tap anywhere re-enables audio while it is blocked (a TV remote "OK" on any button works),
