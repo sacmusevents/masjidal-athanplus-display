@@ -286,6 +286,7 @@
      mode (or 5 idle minutes) sets html.calm: those controls stay hidden until the pencil is
      tapped again. Dismiss buttons (Athan, reminders, screensaver, warnings) always work. */
   function isEditing() { return document.documentElement.classList.contains('edit'); }
+  function isLocked() { return document.documentElement.classList.contains('locked'); } // set by the Android app
   function setEdit(on, quiet) {
     var d = document.documentElement, b = $('moreBtn');
     d.classList.toggle('edit', on);
@@ -1682,10 +1683,31 @@
     $('btnAudio').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('btnAudio').click(); } });
     // the page opens in edit mode (buttons out); it ends with "Exit edit mode" or after 5 idle minutes
     setEdit(true, true);
+    /* App lock: the Android app calls window.AthanDisplay.setLocked(true / false) (again after every
+       page load while it is locked). While locked only pop-up dismissals act (Athan, reminders,
+       screensaver, prohibited-time warning) and a tap still enables sound; any other tap opens or
+       closes a peek at the prayer times. Edit mode is off and the pencil hidden. */
+    var LOCK_OK = ['btnStopNow', 'cueClose', 'dhikrClose', 'dhikrSee', 'forbidClose', 'btnAudio'];
+    window.AthanDisplay = {
+      setLocked: function (on) {
+        on = !!on;
+        if (on === isLocked()) return;
+        document.documentElement.classList.toggle('locked', on);
+        if (on && isEditing()) setEdit(false); else if (!on) peekTimes(false);
+        log(on ? 'Screen locked (app)' : 'Screen unlocked (app)');
+      }
+    };
+    document.addEventListener('click', function (e) {
+      if (!isLocked()) return;
+      for (var n = e.target; n && n.nodeType === 1; n = n.parentNode) if (LOCK_OK.indexOf(n.id) >= 0) return;
+      e.preventDefault(); e.stopPropagation(); // the page-wide sound unlock (same node) still runs
+      var d = document.documentElement;
+      if (d.classList.contains('times-off')) peekTimes(!d.classList.contains('peek')); // times already showing: nothing to peek at
+    }, true);
     // outside edit mode: a tap on a data-edit control does nothing (capture: before its own handler),
     // and any tap anywhere points at the pencil so people know where editing starts
     document.addEventListener('click', function (e) {
-      if (isEditing()) return;
+      if (isEditing() || isLocked()) return;
       for (var n = e.target; n && n.nodeType === 1; n = n.parentNode) {
         if (n.id === 'moreBtn' || n.id === 'dhikr' || n.id === 'cue' || n.id === 'forbid' || n.id === 'btnStopNow' || n.id === 'btnAudio') return; // pop-ups above the page handle their own taps
       }
