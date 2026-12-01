@@ -501,3 +501,14 @@ html.in-app body { padding-bottom: 56px; }
   background: rgba(0, 0, 0, .45); color: #fff; -webkit-tap-highlight-color: transparent; }
 .sound-veil[hidden] { display: none; }
 .sound-veil span { font-size: min(6vw, 2em); font-weight: 600; text-align: center; padding: 0 1em; text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }
+
+/* peek: the hidden prayer-times card slides up over the page for a short while (see peekTimes in app.js) */
+.peek-bar { display: none; }
+.times-off.peek .today { display: block; position: fixed; z-index: 45; left: 50%; bottom: 0; width: min(560px, 96vw); max-height: 88vh; overflow: auto;
+  transform: translateX(-50%); border-radius: 22px 22px 0 0; padding-top: 1.1em;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .28), 0 -8px 30px rgba(0, 0, 0, .18); animation: peek-up .35s ease; }
+.times-off.peek .today .card-x { display: none !important; }
+.times-off.peek .peek-bar { display: block; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--line); }
+.peek-bar span { display: block; height: 100%; width: 100%; background: var(--blue); opacity: .6; }
+@keyframes peek-up { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .times-off.peek .today { animation: none; } }

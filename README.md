@@ -80,6 +80,7 @@ The page keeps the screen awake by itself while it is open (where the browser su
 - **Idle screen:** after 10 minutes without a touch, the small controls (theme, bell unless Silent is on, the prayer-times × and list icon, the dots) fade out without moving anything; the next touch brings them back. Bells and times always stay.
 - **Athan status** in the table appears only when something went wrong (*missed* or *failed*).
 - **Hide the prayer times:** the × on the prayer-times card; the list icon in the clock card's corner brings them back.
+- **Peek at the prayer times:** with them hidden and outside edit mode, tap the clock card: they slide up over the page for 45 seconds (a thin bar runs down), and any tap closes them sooner.
 - **Silent mode:** the bell button in the same corner. While on it reads **🔕 Silent** (orange): no Athan plays (the table shows it as skipped, reason *silent mode*) and reminders still show but without the chime. It stays on through reloads until you tap it again.
 - **Settings → Advanced** (collapsed): daily page refresh, screensaver all night and how often, screen brightness (Fully Kiosk), Duha time and the activity log.
 - **Hero area:**

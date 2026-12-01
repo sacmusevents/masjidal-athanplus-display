@@ -296,8 +296,23 @@
     $('moreLbl').textContent = on ? 'Exit edit mode' : 'Edit mode';
     b.classList.toggle('show-lbl', on);
     if (!on) closePanel('btnSettings', 'settings'); // leaving edit mode closes Settings (the Timetable may stay)
+    if (on) peekTimes(false);
     if (!quiet) log(on ? 'Edit mode on' : 'Edit mode off');
   }
+  /* Peek: with the prayer times hidden and outside edit mode, a tap on the clock card slides the
+     prayer-times card up as a sheet over the page for PEEK_MS. A bar along its top runs down so it
+     reads as temporary; any tap or the timer closes it. Edit mode's list icon still restores it for good. */
+  var PEEK_MS = 45000, peekTimer = null;
+  function peekTimes(on) {
+    var d = document.documentElement, bar = $('peekBar');
+    clearTimeout(peekTimer);
+    d.classList.toggle('peek', on);
+    if (!on) return;
+    bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth;
+    bar.style.transition = 'width ' + PEEK_MS + 'ms linear'; bar.style.width = '0%';
+    peekTimer = setTimeout(function () { peekTimes(false); }, PEEK_MS);
+  }
+
   /** any tap outside edit mode: the pencil bounces and reads "Edit mode" for a few seconds */
   var nudgeTimer = null;
   function nudgeEdit() {
@@ -1672,7 +1687,15 @@
     document.addEventListener('click', function (e) {
       if (isEditing()) return;
       for (var n = e.target; n && n.nodeType === 1; n = n.parentNode) {
-        if (n.id === 'moreBtn' || n.id === 'dhikr' || n.id === 'cue' || n.id === 'btnStopNow' || n.id === 'btnAudio') return;
+        if (n.id === 'moreBtn' || n.id === 'dhikr' || n.id === 'cue' || n.id === 'forbid' || n.id === 'btnStopNow' || n.id === 'btnAudio') return; // pop-ups above the page handle their own taps
+      }
+      // a peek is open: any tap closes it, and does nothing else
+      if (document.documentElement.classList.contains('peek')) { peekTimes(false); e.preventDefault(); e.stopPropagation(); return; }
+      // prayer times hidden: a tap on the clock card peeks at them instead
+      if (document.documentElement.classList.contains('times-off')) {
+        for (var h = e.target; h && h.nodeType === 1; h = h.parentNode) {
+          if (h.classList && h.classList.contains('hero')) { peekTimes(true); e.preventDefault(); e.stopPropagation(); return; }
+        }
       }
       nudgeEdit();
       if (editOnly(e.target)) { e.preventDefault(); e.stopPropagation(); }
