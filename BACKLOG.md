@@ -2,13 +2,9 @@
 
 Ideas agreed in discussion but not built yet. Newest at the top. Move an item to the README once it ships.
 
-## Android app: "Athan Display+", any masjid (planned in steps)
+## Wider masjid list (after "Athan Display+")
 
-1. **Rename the app** to *Athan Display+* (app label and launcher name only; package id unchanged). Android app session, tiny.
-2. **Picker: "Another masjid…"** at the end of the Sacramento list (`sacramento-masjids/picker.js`): a Masjidal ID box plus an optional name. Check the ID live (`masjidal.com/api/v1/time?masjid_id=`, same test as `scripts/check-masjids.js`), use the device's time zone, save it in the browser like a list choice, and show it in the bar ("Change masjid" still works). No change to the display or the app.
-3. **Later, a wider list:** keep the Sacramento list as the default, add more areas to the same `masjids.json` shape (or one file per area), then a search box / "near me". Only then consider a neutral picker URL and repo name.
-
-Each step stands alone, so none of them has to be redone for the next.
+The app is named *Athan Display+* and the Sacramento picker accepts any Masjidal ID ("Another masjid…"). Next: keep Sacramento as the default, add more areas to the same `masjids.json` shape (or one file per area), then a search box / "near me". Only then consider a neutral picker URL and repo name.
 
 ## Accessibility: tap anywhere to hear the times
 
@@ -25,6 +21,7 @@ Things to work out:
 - **How often** to refresh it (e.g. every 15–30 minutes) and what to do when it can't be read (play as normal, and say the calendar couldn't be checked).
 - **Scope:** only the Athan, or also the Iqamah chime and reminders; a little margin before and after each meeting.
 - Probably a **home** default only (see "Masjid or home" below).
+- **Simpler option, no calendar needed:** set work hours (days + from/to). During them, either play the Athan at a lower volume or replace it with a short beep/tone. Can ship before the calendar link and use the same "skip / quiet" path.
 
 ## Masjid or home: one choice that sets the defaults
 
