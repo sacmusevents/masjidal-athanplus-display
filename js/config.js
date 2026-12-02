@@ -52,7 +52,7 @@
   FETCH_DAYS_BACK: 1,           // fetch window for the main display / offline buffer
   FETCH_DAYS_AHEAD: 35,
   LATE_PLAY_MINUTES: 5,         // after sleep/offline: still play if ≤ this late, else mark "missed"
-  STALE_HOURS: 24,              // warn when last live refresh is older than this
+  STALE_HOURS: 72,              // after this long offline the corner icon also shows the number of days
   // Watchdog: full page reload at these masjid-local times (24 h "HH:MM"). Pick times that
   // can never be near a prayer anywhere you use it (1:15 AM avoids the 2 AM DST switch).
   // Users can turn it off under Athan settings.

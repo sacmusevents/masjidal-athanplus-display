@@ -515,3 +515,9 @@ html.in-app body { padding-bottom: 56px; }
 
 /* locked by the Android app: no editing, so no pencil or page buttons */
 .locked .actions-wrap { visibility: hidden; }
+
+/* offline: a quiet icon in the clock card's top-right corner (not a warning) */
+.offline-mark { position: absolute; top: .7em; right: .9em; display: inline-flex; align-items: center; gap: .3em;
+  color: var(--muted); opacity: .75; font-size: .85em; }
+.offline-mark[hidden] { display: none; }
+.offline-mark svg { width: 1.15em; height: 1.15em; }

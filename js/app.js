@@ -717,29 +717,23 @@
       if (!$('monthly').hidden) renderMonth(true);
     }
 
-    var f = featured(n), ev = f.ev, cd = $('countdown');
+    // countdown + progress bar follow the same "next moment" as the Next: line (Adhan, Iqamah,
+    // Jumu'ah, Sunrise or Duha), from the moment before it. Within 30 minutes: orange before an
+    // Adhan, green before an Iqamah or Jumu'ah; otherwise plain with "remaining".
     renderHero(n);
-    if (ev) {
-      if (f.phase === 'now' && ev.iqamahAt && ev.iqamahAt > n) cd.innerHTML = fmtDur(ev.iqamahAt - n, true) + ' to iqamah';
-      else if (f.phase === 'now') cd.innerHTML = 'Adhan ' + fmtDur(n - ev.at, true) + ' ago';
-      else cd.innerHTML = fmtDur(ev.at - n, true) + (f.phase === 'soon' ? '' : ' <span class="rem">remaining</span>');
-      cd.className = 'countdown' + (f.phase === 'now' ? ' now' : f.phase === 'soon' ? ' soon' : '');
-    } else {
-      cd.textContent = ''; cd.className = 'countdown';
-    }
-    var bar = $('progressBar'), from = 0, to = 0;
-    if (ev && f.phase === 'now' && ev.iqamahAt && ev.iqamahAt > ev.at) { from = ev.at; to = ev.iqamahAt; }
-    else if (ev && f.phase !== 'now') {
-      for (var i = upcoming.length - 1; i >= 0; i--) if (upcoming[i].at <= n) { from = upcoming[i].at; break; }
-      to = ev.at;
-    }
-    bar.style.width = (from && to > from ? Math.min(100, Math.max(0, (n - from) / (to - from) * 100)) : 0).toFixed(2) + '%';
-    bar.parentNode.className = 'progress' + (f.phase === 'now' ? ' now' : f.phase === 'soon' ? ' soon' : '');
-    placeCountdown(cd, bar, f.phase === 'now' || f.phase === 'soon');
-
-    var cur = currentEvent(n);
-    if (ev && f.phase === 'now') $('nextSub').innerHTML = 'Adhan was ' + fmtDur(n - ev.at, true) + ' ago';
-    else $('nextSub').innerHTML = cur ? cur.label + ' iqamah in ' + fmtDur(cur.iqamahAt - n, true) : '';
+    var cd = $('countdown'), bar = $('progressBar'), ms = moments(), nx = null, from = 0, phase = '';
+    for (var i = 0; i < ms.length; i++) if (ms[i].at > n) { nx = ms[i]; from = i ? ms[i - 1].at : 0; break; }
+    if (nx) {
+      var left = nx.at - n, near = left <= WINDOW;
+      phase = !near ? '' : nx.kind === 'adhan' ? 'soon' : (nx.kind === 'iqamah' || nx.kind === 'jumuah') ? 'now' : '';
+      cd.innerHTML = fmtDur(left, true) + (phase === 'now' ? ' to ' + (nx.kind === 'jumuah' ? 'Jumu\'ah' : 'iqamah') :
+        phase === 'soon' ? '' : ' <span class="rem">remaining</span>');
+    } else cd.textContent = '';
+    cd.className = 'countdown' + (phase ? ' ' + phase : '');
+    bar.style.width = (nx && from && nx.at > from ? Math.min(100, Math.max(0, (n - from) / (nx.at - from) * 100)) : 0).toFixed(2) + '%';
+    bar.parentNode.className = 'progress' + (phase ? ' ' + phase : '');
+    placeCountdown(cd, bar, !!phase);
+    $('nextSub').innerHTML = ''; // the countdown above says it
 
     $('btnStopNow').hidden = !E.isPlaying();
     cueTick(n);
@@ -1063,20 +1057,20 @@
   var firstRefreshDone = false;
   function renderDataStatus() {
     var m = D.meta(), chip = $('dataChip'), today = D.getDay(D.todayYmd());
-    var txt, cls;
-    if (m.source === 'live') { txt = ''; cls = ''; }
-    else if (m.source === 'snapshot') { txt = 'Offline · using published snapshot'; cls = 'warn'; }
-    else if (m.source === 'cache') { txt = 'Offline · using saved schedule (live ' + fmtAgo(m.lastLiveOk) + ')'; cls = 'warn'; }
-    else { txt = 'No schedule loaded'; cls = 'err'; }
-    chip.textContent = txt;
-    chip.className = 'chip ' + cls;
-    chip.hidden = !txt || !firstRefreshDone; // no 'offline' flash before the first live attempt finishes
+    // Offline is normal: masjids publish their timetable far ahead and it is saved here. So just a
+    // quiet icon in the clock card's corner; after 3 days it adds how many days.
+    var offline = firstRefreshDone && (m.source === 'cache' || m.source === 'snapshot');
+    var mark = $('offlineMark'), daysOff = m.lastLiveOk ? Math.floor((Date.now() - m.lastLiveOk) / 86400000) : 0;
+    mark.hidden = !offline;
+    $('offlineDays').textContent = offline && daysOff >= (CFG.STALE_HOURS || 72) / 24 ? daysOff + ' days' : '';
+    mark.title = 'Offline · showing the saved timetable' + (m.lastLiveOk ? ' (last updated ' + fmtAgo(m.lastLiveOk) + ')' : '');
+    chip.textContent = m.source === 'none' && firstRefreshDone ? 'No schedule loaded' : '';
+    chip.className = 'chip err';
+    chip.hidden = !chip.textContent;
     $('footUpdated').textContent = 'Last live update: ' + fmtAgo(m.lastLiveOk) + (m.lastError ? ' · last error: ' + m.lastError : '');
 
     if (!today) {
       setBanner('data', 'err', 'Waiting for today\'s prayer times…', 'Retry now', function () { D.refresh('manual'); });
-    } else if (m.lastLiveOk && Date.now() - m.lastLiveOk > CFG.STALE_HOURS * 3600000) {
-      setBanner('data', 'warn', 'Could not reach Masjidal for ' + fmtAgo(m.lastLiveOk).replace(' ago', '') + '. Showing the last saved times. Iqamah changes may be missing.', 'Retry now', function () { D.refresh('manual'); });
     } else {
       setBanner('data', '', '');
     }
