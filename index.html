@@ -33,6 +33,11 @@
   <script>
     window.ATHAN_SHELL = true;
     (function () {
+      // Masjid-ID collection ping: the "Choose masjid" sheet loads "<root>/?s4c=<token>" in a hidden
+      // iframe when a typed ID checks out. Stats4U (below) keeps the query only on this root path, so
+      // the hit is recorded as /?s4c=<token> and read daily by scripts/backfill-masjids.js. In that
+      // mode we only want the counter to run — don't boot the app.
+      if (/[?&]s4c=/.test(location.search)) return;
       var f = document.createElement('iframe');
       f.title = 'Prayer times and Athan';
       f.setAttribute('allow', 'autoplay; fullscreen; screen-wake-lock');

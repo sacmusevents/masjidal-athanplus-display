@@ -1,0 +1,43 @@
+name: Backfill collected masjid IDs
+
+# Once a day, reads the IDs that visitors entered in the in-app "Choose masjid" picker (collected as
+# /?s4c=<token> hits on the public Stats4U counter), confirms each with Masjidal, looks up its name/address
+# from the AthanPlus monthly widget, and adds new ones to data/masjids.json.
+# Every endpoint is public, so this workflow uses NO secrets.
+
+on:
+  schedule:
+    - cron: '42 10 * * *'   # daily (UTC), away from update-schedule.yml's 09:17 / 21:17
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backfill-masjids
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Backfill from collected IDs
+        run: node scripts/backfill-masjids.js
+      - name: Validate the list
+        run: node scripts/check-masjids.js
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- data/masjids.json; then
+            echo "No change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/masjids.json
+          git commit -m "Add masjid(s) from collected IDs"
+          git pull --rebase --autostash
+          git push

@@ -1449,6 +1449,27 @@
      Settings > Masjid form stays for editing the name / time zone of the current masjid. */
   function wireMasjidPicker() {
     var MLIST = [], LS_OTHER = 'athan.masjidOther.v1', OTHER = '__other';
+    // When a typed ID checks out, report it so popular masjids can be added to data/masjids.json
+    // automatically (scripts/backfill-masjids.js, run daily). We load "<root>/?s4c=<id>" in a hidden
+    // iframe, which records one counter hit; Stats4U keeps the query only on the root path, and only
+    // short query strings (it drops long ones), so we send the raw Masjidal id alone — the backfill
+    // works out the time zone from the masjid's location. Just the id travels, once per id per device.
+    var LS_SENT = 'athan.masjidSent.v1';
+    function reportMasjidId(id) {
+      if (PICKER) return; // the (deprecated) picker wrapper does its own collection
+      try {
+        var sent = JSON.parse(localStorage.getItem(LS_SENT) || '[]');
+        if (sent.indexOf(id) >= 0) return;
+        var root = location.pathname.replace(/[^/]*$/, ''); // strip "app.html" → the site/project root
+        var ifr = document.createElement('iframe');
+        ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+        ifr.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;border:0';
+        ifr.src = root + '?s4c=' + encodeURIComponent(id);
+        ifr.onload = function () { setTimeout(function () { if (ifr.parentNode) ifr.parentNode.removeChild(ifr); }, 4000); };
+        document.body.appendChild(ifr);
+        sent.push(id); localStorage.setItem(LS_SENT, JSON.stringify(sent.slice(-50)));
+      } catch (e) { /* collection must never block the switch */ }
+    }
     function other() { try { return JSON.parse(localStorage.getItem(LS_OTHER) || 'null'); } catch (e) { return null; } }
     function inList(id) { for (var i = 0; i < MLIST.length; i++) if (MLIST[i].id === id) return MLIST[i]; return null; }
     function describe(m) { return m ? [m.address, m.city, m.zip].filter(Boolean).join(', ') : ''; }
@@ -1508,6 +1529,7 @@
       D.probeMasjid(id).then(function () {
         var rec = { id: id, tz: M.deviceTz() || CFG.DEFAULT_TIMEZONE, name: 'Masjid ' + id };
         try { localStorage.setItem(LS_OTHER, JSON.stringify(rec)); } catch (e) { /* this visit only */ }
+        reportMasjidId(id); // add it to the shared list over the next day
         return pickerSwitch(rec).then(function () { go.disabled = false; closeSheet(); });
       }, function (err) { go.disabled = false; say('Could not use "' + id + '": ' + ((err && err.message) || 'not found') + '.'); });
     }
