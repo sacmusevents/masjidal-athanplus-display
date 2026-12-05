@@ -140,7 +140,12 @@ small { color: var(--muted); }
 .progress.now span { background: var(--now); }
 .dates { text-align: center; color: var(--text2); font-size: .9em; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .4em .8em; }
 /* Hijri 12th: a small orange note suggesting the White Days fast (13th–15th) */
+/* the masjid name is a button that reads as plain text; in edit mode it looks tappable (dashed link) */
+.masjid-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: default; }
 .masjid-name:not(:empty)::before { content: "·"; margin-right: .8em; color: var(--muted); }
+html.edit .masjid-name { color: var(--blue); cursor: pointer; text-decoration: underline dashed; text-underline-offset: .22em; }
+html.edit .masjid-name:empty::after { content: "Choose masjid"; }
+html.edit .masjid-name:hover, html.edit .masjid-name:focus-visible { text-decoration-style: solid; }
 .white-days { color: var(--soon); background: var(--soon-bg); font-weight: 600; padding: .15em .7em; border-radius: 99px; }
 .white-days[hidden] { display: none; }
 .dot { margin: 0 .55em; color: var(--faint); }
@@ -258,6 +263,15 @@ small { color: var(--muted); }
 .range-row input { width: 100%; accent-color: var(--blue); }
 .btn-row { display: flex; gap: .5em; flex-wrap: wrap; }
 .prayer-switches { display: grid; gap: .5em; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: .7em; }
+
+/* Athan recordings: two compact items side by side, each a select + inline ▶ */
+.rec-grid { display: grid; gap: .7em; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: .2em 0 .4em; }
+.rec-item { background: var(--bg); border-radius: 16px; padding: .6em .9em; display: flex; flex-direction: column; gap: .45em; }
+.rec-lbl { font-size: .9em; color: var(--ink); display: flex; align-items: baseline; gap: .5em; }
+.rec-lbl small { color: var(--muted); font-size: .8em; }
+.rec-ctl { display: flex; align-items: center; gap: .5em; }
+.rec-ctl select { flex: 1 1 auto; min-width: 0; font: inherit; font-size: .95em; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .45em .7em; min-height: 44px; }
+.btn-play { flex: none; width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1em; line-height: 1; }
 
 input.switch { appearance: none; -webkit-appearance: none; width: 3em; height: 1.75em; border-radius: 99px; background: #D1D1D6; position: relative; cursor: pointer; flex: none; transition: background .15s; margin: 0; }
 input.switch::after { content: ""; position: absolute; top: .15em; left: .15em; width: 1.45em; height: 1.45em; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
@@ -513,8 +527,96 @@ html.in-app body { padding-bottom: 56px; }
 @keyframes peek-up { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .times-off.peek .today { animation: none; } }
 
-/* locked by the Android app: no editing, so no pencil or page buttons */
-.locked .actions-wrap { visibility: hidden; }
+/* locked: the page buttons stay hidden (the actions row is not "open"), but the pencil remains
+   visible and tappable so a long-press on it re-enters edit mode (= unlocks). */
+/* no page scrolling (app.js also blocks touchmove / wheel); the peek sheet may still scroll itself */
+html.locked, html.locked body { overflow: hidden; touch-action: none; }
+html.locked.peek .today { touch-action: pan-y; }
+/* while locked, a single tap does nothing, so a passive notice's × would be a dead control:
+   hide it (it returns in edit mode). The Athan/reminder/screensaver dismissals stay (LOCK_OK). */
+html.locked .banner-x, html.locked #audioHelpClose, html.locked #helpClose { display: none; }
+
+/* ---------- in-app masjid picker (Choose masjid sheet) ---------- */
+.sheet { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;
+  padding: 1em; background: rgba(8, 20, 45, .55); backdrop-filter: blur(2px); }
+.sheet[hidden] { display: none; }
+.sheet-card { position: relative; width: min(30em, 100%); max-height: 90vh; overflow: auto; background: var(--card);
+  border-radius: 20px; padding: 1.4em 1.4em 1.2em; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.sheet-card h2 { margin: 0 1.4em .7em 0; font-size: 1.3em; }
+.sheet-x { position: absolute; top: .5em; right: .6em; font: inherit; font-size: 1.8em; font-weight: 300; line-height: 1;
+  width: 1.5em; height: 1.5em; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.sheet-x:hover, .sheet-x:focus-visible { background: var(--pill); color: var(--ink); }
+.sheet-lbl { display: block; font-size: .85em; color: var(--muted); margin: .6em 0 .3em; }
+.sheet-select, .sheet-input { width: 100%; font: inherit; font-size: 1em; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 12px; padding: .6em .7em; min-height: 48px; }
+.sheet-where { color: var(--muted); font-size: .85em; margin: .5em 0 0; min-height: 1.1em; }
+.sheet-other { margin-top: .6em; }
+.sheet-note { color: var(--muted); font-size: .78em; margin: .4em 0 0; line-height: 1.45; }
+.sheet-note code { font-size: .9em; background: var(--pill); padding: .1em .35em; border-radius: 6px; }
+.sheet-err { color: var(--err); font-size: .85em; margin: .6em 0 0; }
+.sheet-err[hidden] { display: none; }
+.sheet-actions { margin-top: 1.1em; display: flex; }
+.sheet-actions .btn { flex: 1; min-height: 48px; }
+
+/* ---------- long-press (hold) controls ---------- */
+/* a hold target never selects text or opens the callout menu */
+.more-btn, .switch, .why-keep { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* the countdown ring around the pencil: fills over the hold time, then edit mode opens */
+.more-btn { overflow: visible; }
+.hold-ring { position: absolute; inset: 0; margin: auto; width: 2.3em; height: 2.3em; pointer-events: none; opacity: 0; transform: rotate(-90deg); }
+.hold-ring circle { fill: none; stroke-width: 3.2; }
+.hold-ring-track { stroke: var(--line); }
+.hold-ring-bar { stroke: var(--blue); stroke-linecap: round; stroke-dasharray: 126; stroke-dashoffset: 126; }
+/* collapsed pencil (icon only): a ring fills around it */
+.more-btn.holding:not(.show-lbl) .hold-ring { opacity: 1; }
+.more-btn.holding:not(.show-lbl) .hold-ring-bar { animation: hold-ring var(--hold-ms, 1200ms) linear forwards; }
+@keyframes hold-ring { to { stroke-dashoffset: 0; } }
+/* expanded pencil (showing a label): a ring would sit over the text, so the pill fills with colour left-to-right instead */
+.more-btn.holding.show-lbl .hold-ring { display: none; }
+.more-btn.holding.show-lbl { background-image: linear-gradient(90deg, rgba(11, 71, 168, .22), rgba(11, 71, 168, .22)); background-repeat: no-repeat; background-size: 0% 100%; animation: hold-fill-btn var(--hold-ms, 1200ms) linear forwards; }
+html.dark .more-btn.holding.show-lbl { background-image: linear-gradient(90deg, rgba(122, 167, 255, .22), rgba(122, 167, 255, .22)); }
+@keyframes hold-fill-btn { to { background-size: 100% 100%; } }
+/* a thin fill under a switch row / keep-label while it is being held */
+.hold-fill { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform: scaleX(0); transform-origin: left;
+  background: var(--blue); border-radius: 2px; pointer-events: none; }
+.holding > .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms, 1200ms) linear; }
+.switch-row { position: relative; overflow: hidden; }
+.why-keep { position: relative; }
+@media (prefers-reduced-motion: reduce) { .more-btn.holding .hold-ring-bar, .more-btn.holding.show-lbl, .holding > .hold-fill { animation: none; transition: none; } }
+
+/* floating Lock: bottom-left, only in edit mode, reachable at any scroll position */
+.lock-float { position: fixed; z-index: 82; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
+  display: none; align-items: center; gap: .45em; font: inherit; font-size: .9em; font-weight: 600; color: var(--blue);
+  background: var(--card); border: 0; border-radius: 99px; box-shadow: var(--shadow); padding: .55em 1.05em; min-height: 44px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+html.edit .lock-float { display: inline-flex; }
+.lock-float:hover, .lock-float:focus-visible { background: var(--blue-soft); }
+
+/* while locked the pencil floats at bottom-left (same spot as Lock), so it is always reachable —
+   the page can't scroll when locked and the cards may be taller than the screen */
+html.locked .more-btn { position: fixed; z-index: 82; left: max(14px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom)); background: var(--card); color: var(--blue); box-shadow: var(--shadow); opacity: 1; }
+
+/* orientation-changed acknowledgement: text is rotated to face the new orientation */
+.rotate-ack { position: fixed; z-index: 86; left: 50%; bottom: 9vh; transform: translateX(-50%);
+  display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 1em; font-weight: 600; color: #fff;
+  background: rgba(11, 71, 168, .94); border: 0; border-radius: 16px; padding: .75em 1.1em; cursor: pointer; box-shadow: 0 10px 34px rgba(0, 0, 0, .32); }
+.rotate-ack[hidden] { display: none; }
+.rotate-ack .rotate-inner { display: inline-flex; align-items: center; gap: .5em; transform: rotate(var(--rot, 0deg)); transition: transform .2s ease; }
+
+/* "why am I seeing this?" footer in the screensaver and the prohibited-time warning */
+.saver-why { position: absolute; z-index: 4; left: 0; right: 0; bottom: 9vh; display: flex; flex-wrap: wrap;
+  gap: .45em .9em; align-items: center; justify-content: center; padding: 0 1em; text-align: center;
+  font-size: .85em; color: rgba(255, 255, 255, .78); }
+.saver-why[hidden] { display: none; }
+.saver-why-text { opacity: .85; }
+.why-keep { display: inline-flex; align-items: center; gap: .5em; cursor: pointer; }
+.why-hint { opacity: .6; font-size: .92em; }
+.forbid-why { position: static; margin-top: 1em; color: inherit; }
+/* a smaller switch for the pop-up footers */
+input.switch.sm { width: 2.5em; height: 1.5em; }
+input.switch.sm::after { width: 1.2em; height: 1.2em; }
+input.switch.sm:checked::after { transform: translateX(1em); }
 
 /* offline: a quiet icon in the clock card's top-right corner (not a warning) */
 .offline-mark { position: absolute; top: .7em; right: .9em; display: inline-flex; align-items: center; gap: .3em;

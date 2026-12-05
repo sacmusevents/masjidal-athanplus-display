@@ -1,0 +1,44 @@
+[
+  {
+    "id": "0Lbpzqdo",
+    "name": "Tarbiya Institute",
+    "city": "Roseville",
+    "zip": "95747",
+    "address": "10031 Foothills Blvd"
+  },
+  {
+    "id": "0kAk8ndq",
+    "name": "SALAM Center",
+    "city": "Sacramento",
+    "zip": "95841",
+    "address": "4545 College Oak Dr"
+  },
+  {
+    "id": "GA6g2rde",
+    "name": "Muslim Mosque Association",
+    "city": "Sacramento",
+    "zip": "95818",
+    "address": "411 V St"
+  },
+  {
+    "id": "adJmxrAk",
+    "name": "Bilal Islamic Center",
+    "city": "Sacramento",
+    "zip": "",
+    "address": ""
+  },
+  {
+    "id": "OA8m8Ddp",
+    "name": "Islamic Society of Rancho Cordova",
+    "city": "Rancho Cordova",
+    "zip": "",
+    "address": ""
+  },
+  {
+    "id": "GAEbQ9dn",
+    "name": "Tarbiya House Elk Grove",
+    "city": "Elk Grove",
+    "zip": "",
+    "address": ""
+  }
+]

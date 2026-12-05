@@ -59,8 +59,7 @@
   var RECORDINGS = CFG.ATHAN_RECORDINGS || [];
   var FAJR_RECORDINGS = CFG.FAJR_RECORDINGS || [];
   var SCHEMA = {
-    master:    [true, isBool],                       // automatic Athan on/off
-    enabled:   [perPrayer(true, C.PRAYERS), isBool], // Athan per prayer
+    enabled:   [perPrayer(true, C.PRAYERS), isBool], // Athan per prayer (there is no master switch: turn each off with its bell)
     athan:     [CFG.ATHAN_DEFAULT, oneOf(RECORDINGS.map(function (r) { return r.id; }))],
     athanFajr: [CFG.FAJR_DEFAULT || 'same', oneOf(['same'].concat(FAJR_RECORDINGS.map(function (r) { return r.id; })))], // 'same' = the recording above
     volume:    [0.8, inRange(0, 1)],
@@ -102,6 +101,10 @@
     try { saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null'); } catch (e) { saved = null; }
     settings = readSettings(saved);
     settings.wakeLock = true; // no longer a setting: always keep the screen awake
+    if (saved && saved.master === false) { // the master switch is gone: carry an "all off" choice onto each prayer
+      C.PRAYERS.forEach(function (p) { settings.enabled[p] = false; });
+      saveSettings();
+    }
     if (saved && saved.cue && saved.cueDefaults !== 2) { // saved under the old defaults: Sunrise and Jumu'ah now start off
       settings.cue.jumuah1 = settings.cue.jumuah2 = settings.cue.jumuah3 = false;
       saveSettings();
@@ -286,19 +289,20 @@
      mode (or 5 idle minutes) sets html.calm: those controls stay hidden until the pencil is
      tapped again. Dismiss buttons (Athan, reminders, screensaver, warnings) always work. */
   function isEditing() { return document.documentElement.classList.contains('edit'); }
-  function isLocked() { return document.documentElement.classList.contains('locked'); } // set by the Android app
+  function isLocked() { return document.documentElement.classList.contains('locked'); } // the resting state when not editing
   function setEdit(on, quiet) {
     var d = document.documentElement, b = $('moreBtn');
     d.classList.toggle('edit', on);
     d.classList.toggle('calm', !on);
+    d.classList.toggle('locked', !on);               // not editing = locked: no scroll, orientation held
     $('actions').classList.toggle('open', on);
     b.setAttribute('aria-expanded', String(on));
-    b.setAttribute('aria-label', on ? 'Exit edit mode' : 'Edit mode'); b.title = on ? 'Exit edit mode' : 'Edit mode';
-    $('moreLbl').textContent = on ? 'Exit edit mode' : 'Edit mode';
+    b.setAttribute('aria-label', on ? 'Exit edit mode' : 'Edit mode'); b.title = on ? 'Exit edit mode' : 'Hold to edit';
+    $('moreLbl').textContent = on ? 'Exit edit mode' : 'Hold to edit';
     b.classList.toggle('show-lbl', on);
-    if (!on) closePanel('btnSettings', 'settings'); // leaving edit mode closes Settings (the Timetable may stay)
-    if (on) peekTimes(false);
-    if (!quiet) log(on ? 'Edit mode on' : 'Edit mode off');
+    if (!on) { closePanel('btnSettings', 'settings'); closePanel('btnMonthly', 'monthly'); } // locking closes panels so none is left inert
+    if (on) { peekTimes(false); unlockOrientation(); } else { lockOrientation(); }
+    if (!quiet) log(on ? 'Edit mode on' : 'Screen locked');
   }
   /* Peek: with the prayer times hidden and outside edit mode, a tap on the clock card slides the
      prayer-times card up as a sheet over the page for PEEK_MS. A bar along its top runs down so it
@@ -325,6 +329,70 @@
   function editOnly(node) { // the nearest data-edit element around a tap target, or null
     for (var n = node; n && n.nodeType === 1; n = n.parentNode) if (n.hasAttribute('data-edit')) return n;
     return null;
+  }
+
+  /* ---------- long-press (hold) to act ----------
+     The pencil (to unlock/edit), every settings switch, and the pop-up "keep showing" checkboxes
+     all require a deliberate hold, so nothing changes by a stray tap on a locked, wall-mounted screen. */
+  var LONGPRESS_MS = 1200;
+  var holdTimer = null, holdCell = null, holdFill = null, holdDone = false, holdX = 0, holdY = 0;
+  function beginHold(cell, ring, onComplete) {
+    endHold();
+    holdDone = false; holdCell = cell;
+    cell.classList.add('holding'); cell.style.setProperty('--hold-ms', LONGPRESS_MS + 'ms');
+    if (!ring) { holdFill = document.createElement('span'); holdFill.className = 'hold-fill'; cell.appendChild(holdFill); void holdFill.offsetWidth; }
+    holdTimer = setTimeout(function () { holdDone = true; endHold(); swallowNextClick(); onComplete(); }, LONGPRESS_MS);
+  }
+  function endHold() {
+    clearTimeout(holdTimer);
+    if (holdCell) holdCell.classList.remove('holding');
+    if (holdFill && holdFill.parentNode) holdFill.parentNode.removeChild(holdFill);
+    holdFill = null; holdCell = null;
+  }
+  var swallow = false;
+  function swallowNextClick() { swallow = true; } // cleared by the click it eats, or by the next pointerup/keyup
+
+  /* ---------- orientation ----------
+     While locked, hold the orientation to the one in use. This is only honoured in full screen / an
+     installed PWA; elsewhere it degrades silently (the page just reflows, like wake lock does nothing).
+     The "Press here to rotate" acknowledgement (#btnRotate) needs on-device tilt detection and is not
+     wired yet — the screen.orientation 'change' event only fires when the lock was NOT honoured. */
+  function orientApi() {
+    try { return (TOPWIN && TOPWIN.screen && TOPWIN.screen.orientation) || (window.screen && screen.orientation) || null; }
+    catch (e) { try { return screen.orientation || null; } catch (e2) { return null; } }
+  }
+  function lockOrientation() {
+    var o = orientApi(); if (!o || !o.lock) return;
+    try { var p = o.lock(o.type); if (p && p.catch) p.catch(function () {}); } catch (e) { /* not allowed outside full screen / PWA */ }
+  }
+  function unlockOrientation() {
+    var o = orientApi(); hideRotate();
+    try { if (o && o.unlock) o.unlock(); } catch (e) { /* ignore */ }
+  }
+  function hideRotate() { var b = $('btnRotate'); if (b) b.hidden = true; }
+
+  /* a settings switch flips only on a completed hold; a pop-up "keep showing" checkbox instead
+     turns its feature off and dismisses the pop-up. */
+  function flipSwitch(input) {
+    var why = input.getAttribute('data-why');
+    if (why) { disableFeature(why); return; }
+    input.checked = !input.checked;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function setSwitchOff(id, key, label) {
+    settings[key] = false; var sw = $(id); if (sw) sw.checked = false; saveSettings(); log(label + ' off');
+  }
+  function disableFeature(why) {
+    if (why === 'dhikr-day') { setSwitchOff('dhikrSwitch', 'dhikr', 'Screensaver'); dismissDhikr(); }
+    else if (why === 'dhikr-night') { setSwitchOff('dhikrNightSwitch', 'dhikrNight', 'Screensaver all night'); dismissDhikr(); }
+    else if (why === 'forbid') { setSwitchOff('forbidSwitch', 'forbidWarn', 'Prohibited-time warning'); forbidClosed = $('forbid').getAttribute('data-key') || ''; $('forbid').hidden = true; renderClock(); }
+  }
+  function renderDhikrWhy() {
+    var why = $('dhikrWhy'), keep = $('dhikrKeep'), txt = $('dhikrWhyText'), lbl = $('dhikrKeepLbl');
+    if (!why) return;
+    if (dh.mode === 'day') { why.hidden = false; keep.setAttribute('data-why', 'dhikr-day'); keep.checked = true; txt.textContent = 'Shown between prayers to protect the screen.'; lbl.textContent = 'Show between prayers'; }
+    else if (dh.mode === 'night') { why.hidden = false; keep.setAttribute('data-why', 'dhikr-night'); keep.checked = true; txt.textContent = 'Shown through the night to protect the screen.'; lbl.textContent = 'Show all night'; }
+    else { why.hidden = true; } // manual: the user started it; the × ends it
   }
 
   var gregText = '';
@@ -443,12 +511,11 @@
     var bells = document.querySelectorAll('.bell[data-kind]');
     for (var i = 0; i < bells.length; i++) {
       var b = bells[i], id = b.getAttribute('data-id'), adhan = b.getAttribute('data-kind') === 'adhan';
-      var on = adhan ? settings.master && settings.enabled[id] : !!settings.cue[id];
+      var on = adhan ? !!settings.enabled[id] : !!settings.cue[id];
       b.innerHTML = on ? BELL_ON : BELL_OFF;
       b.className = 'bell' + (on ? ' on' : '');
       b.setAttribute('aria-pressed', String(on));
-      if (adhan) b.title = !settings.master ? 'Automatic Athan is off (tap to open Settings)' :
-        LABEL[id] + ' Athan ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
+      if (adhan) b.title = LABEL[id] + ' Athan ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
       else b.title = CUE_LABEL[id] + ' reminder (countdown and chime) ' + (on ? 'on (tap to turn off)' : 'off (tap to turn on)');
       b.setAttribute('aria-label', b.title);
     }
@@ -469,7 +536,6 @@
 
   /** tap on a prayer's bell: turn that prayer's Athan on/off (same setting as in Settings) */
   function toggleBell(p) {
-    if (!settings.master) { if ($('settings').hidden) $('btnSettings').click(); else $('settings').scrollIntoView({ behavior: 'smooth' }); return; }
     setFlag('enabled', p, !settings.enabled[p]);
   }
 
@@ -922,6 +988,7 @@
     } else if (mode && dh.shown) dh.mode = mode;
     if (!dh.shown) return;
     renderDhikrLook();
+    renderDhikrWhy();
     // backup for browsers that never fire animationend (9 s animation): move on from the clock
     if (Date.now() - dh.phraseAt > 10000) nextPhrase();
     var h12 = p.h % 12 === 0 ? 12 : p.h % 12, nx = nextEvent(n);
@@ -1157,7 +1224,6 @@
   }
 
   function wireSettings() {
-    bindSwitch('masterSwitch', 'master', 'Automatic playback', function () { renderStatuses(); updateAudioChip(); });
     var vol = $('volume'); vol.value = Math.round(settings.volume * 100); $('volOut').textContent = vol.value + '%';
     vol.addEventListener('input', function () {
       settings.volume = vol.value / 100; $('volOut').textContent = vol.value + '%'; E.setVolume(settings.volume);
@@ -1316,6 +1382,8 @@
     }
   }
 
+  var openMasjidSheet = null; // set by wireMasjidPicker(); the masjid name taps it in edit mode
+
   function wireMasjidForm() {
     var list = $('tzList'), zones = [];
     try { zones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []; } catch (e) { zones = []; }
@@ -1359,6 +1427,12 @@
       }).then(function () { $('mSave').disabled = false; });
     });
 
+    // edit-mode: tapping the masjid name opens the Choose-masjid sheet
+    $('masjidName').addEventListener('click', function () {
+      if (!isEditing()) return; // locked/calm taps are handled by the lock layer (bounce the pencil)
+      if (openMasjidSheet) openMasjidSheet();
+    });
+
     $('mReset').addEventListener('click', function () {
       M.resetToDefault();
       renderMasjidInfo();
@@ -1367,6 +1441,97 @@
       D.useMasjid();
       say('Back to the default masjid.', 'ok');
     });
+  }
+
+  /* ---------- in-app masjid picker (the "Choose masjid" sheet) ----------
+     A curated list (data/masjids.json) in a dropdown, grouped by city, plus an "Another masjid…"
+     path that checks a typed Masjidal ID. Opened by tapping the masjid name in edit mode. The
+     Settings > Masjid form stays for editing the name / time zone of the current masjid. */
+  function wireMasjidPicker() {
+    var MLIST = [], LS_OTHER = 'athan.masjidOther.v1', OTHER = '__other';
+    function other() { try { return JSON.parse(localStorage.getItem(LS_OTHER) || 'null'); } catch (e) { return null; } }
+    function inList(id) { for (var i = 0; i < MLIST.length; i++) if (MLIST[i].id === id) return MLIST[i]; return null; }
+    function describe(m) { return m ? [m.address, m.city, m.zip].filter(Boolean).join(', ') : ''; }
+    function say(msg) { var e = $('sheetErr'); e.textContent = msg || ''; e.hidden = !msg; }
+    function tzOf(m) { return (m && M.validTz(m.tz)) ? m.tz : CFG.DEFAULT_TIMEZONE; }
+
+    function fill() {
+      var sel = $('sheetSelect'), groups = {}, cities = [];
+      sel.innerHTML = '';
+      MLIST.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (m) {
+        var c = m.city || 'Other'; if (!groups[c]) { groups[c] = []; cities.push(c); } groups[c].push(m);
+      });
+      cities.sort(function (a, b) { return a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b); });
+      cities.forEach(function (c) {
+        var g = document.createElement('optgroup'); g.label = c;
+        groups[c].forEach(function (m) { var o = document.createElement('option'); o.value = m.id; o.textContent = m.name; g.appendChild(o); });
+        sel.appendChild(g);
+      });
+      // a masjid reached by ID that isn't on the list (the current one, or one entered before)
+      var active = M.active(), entered = [];
+      if (active && !inList(active.id)) entered.push(active);
+      var o = other(); if (o && o.id && !inList(o.id) && (!active || o.id !== active.id)) entered.push(o);
+      if (entered.length) {
+        var eg = document.createElement('optgroup'); eg.label = 'Entered by ID';
+        entered.forEach(function (m) { var op = document.createElement('option'); op.value = m.id; op.textContent = m.name || ('Masjid ' + m.id); eg.appendChild(op); });
+        sel.appendChild(eg);
+      }
+      var more = document.createElement('option'); more.value = OTHER; more.textContent = 'Another masjid…'; sel.appendChild(more);
+      if (active && (inList(active.id) || entered.length)) sel.value = active.id; // start on the current masjid
+    }
+    function showOther(on) { $('sheetOther').hidden = !on; if (on) setTimeout(function () { try { $('sheetOtherId').focus(); } catch (e) {} }, 0); }
+    function refreshWhere() { $('sheetWhere').textContent = describe(inList($('sheetSelect').value)); }
+
+    function pickerSwitch(rec) {
+      M.save(rec); renderMasjidInfo();
+      log('Masjid changed to ' + M.active().name + ' (' + M.active().id + ')');
+      if (!$('monthly').hidden) renderMonth(true);
+      return D.useMasjid();
+    }
+
+    function openSheet() {
+      if (!MLIST.length) { // list unavailable: fall back to the Settings masjid form
+        if ($('settings').hidden) $('btnSettings').click();
+        var f = $('masjidForm'); (f.hidden ? $('curMasjid') : $('mId')).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      fill(); showOther($('sheetSelect').value === OTHER); refreshWhere(); say('');
+      $('masjidSheet').hidden = false;
+      setTimeout(function () { try { $('sheetSelect').focus(); } catch (e) {} }, 0);
+    }
+    function closeSheet() { $('masjidSheet').hidden = true; }
+
+    function useOther() {
+      var id = $('sheetOtherId').value.replace(/\s+/g, '');
+      if (!M.validId(id)) { say('That does not look like a Masjidal ID (letters and digits, e.g. ' + CFG.DEFAULT_MASJID_ID + ').'); return; }
+      var go = $('sheetGo'); go.disabled = true; say('Checking ' + id + ' with Masjidal…');
+      D.probeMasjid(id).then(function () {
+        var rec = { id: id, tz: M.deviceTz() || CFG.DEFAULT_TIMEZONE, name: 'Masjid ' + id };
+        try { localStorage.setItem(LS_OTHER, JSON.stringify(rec)); } catch (e) { /* this visit only */ }
+        return pickerSwitch(rec).then(function () { go.disabled = false; closeSheet(); });
+      }, function (err) { go.disabled = false; say('Could not use "' + id + '": ' + ((err && err.message) || 'not found') + '.'); });
+    }
+
+    $('sheetSelect').addEventListener('change', function () {
+      say('');
+      if (this.value === OTHER) { showOther(true); $('sheetWhere').textContent = ''; return; }
+      showOther(false); refreshWhere();
+    });
+    $('masjidSheetForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if ($('sheetSelect').value === OTHER) { useOther(); return; }
+      var m = inList($('sheetSelect').value) || (M.active().id === $('sheetSelect').value ? M.active() : null) || other();
+      if (!m) { say('Please choose a masjid.'); return; }
+      pickerSwitch({ id: m.id, tz: tzOf(m), name: m.name }); closeSheet();
+    });
+    $('masjidSheetClose').addEventListener('click', closeSheet);
+    $('masjidSheet').addEventListener('click', function (e) { if (e.target === $('masjidSheet')) closeSheet(); }); // tap the backdrop
+    document.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && !$('masjidSheet').hidden) closeSheet(); });
+
+    openMasjidSheet = openSheet; // the masjid name (edit mode) opens this
+    fetch('data/masjids.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) { MLIST = (data || []).filter(function (m) { return m && m.id && m.name; }); })
+      .catch(function () { MLIST = []; }); // no list: openSheet() falls back to the Settings form
   }
 
   /** close a panel opened by toggle() (no-op when it is already closed) */
@@ -1426,12 +1591,8 @@
       return ok;
     });
   }
-  /** only the user's own choice is shown at the top: the master switch being off */
-  function updateAudioChip() {
-    var c = $('audioChip');
-    if (settings.master) { c.hidden = true; return; }
-    c.hidden = false; c.textContent = 'Automatic Athan is off'; c.className = 'chip chip-btn warn';
-  }
+  /** kept for callers; there is no longer a master switch to surface at the top */
+  function updateAudioChip() { $('audioChip').hidden = true; }
   /** "Allow audio" shows only while this browser is blocking sound */
   function updateAudioButton() { $('btnAudio').hidden = E.isUnlocked(); }
 
@@ -1525,6 +1686,7 @@
 
     wireSettings();
     wireMasjidForm();
+    wireMasjidPicker();
     renderMasjidInfo();
     wireTitle();
     renderTitle();
@@ -1669,35 +1831,48 @@
     applyFsLook();
     if (IN_APP || !(FSDOC.documentElement.requestFullscreen || FSDOC.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
 
-    $('moreBtn').addEventListener('click', function () { setEdit(!isEditing()); });
+    // in edit mode the pencil's click exits; while locked a plain tap only nudges (a hold unlocks, wired below)
+    $('moreBtn').addEventListener('click', function () { if (isEditing()) setEdit(false); else nudgeEdit(); });
     // a tap on the sound layer enables sound (the page-wide tap handler does the unlocking); if sound
     // already works, the layer just goes away
     $('btnAudio').addEventListener('click', function () { if (E.isUnlocked()) updateAudioButton(); });
     // TV remotes: OK on the sound layer counts as the tap that enables sound
     $('btnAudio').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('btnAudio').click(); } });
-    // the page opens in edit mode (buttons out); it ends with "Exit edit mode" or after 5 idle minutes
-    setEdit(true, true);
-    /* App lock: the Android app calls window.AthanDisplay.setLocked(true / false) (again after every
-       page load while it is locked). While locked only pop-up dismissals act (Athan, reminders,
-       screensaver, prohibited-time warning) and a tap still enables sound; any other tap opens or
-       closes a peek at the prayer times. Edit mode is off and the pencil hidden. */
-    var LOCK_OK = ['btnStopNow', 'cueClose', 'dhikrClose', 'dhikrSee', 'forbidClose', 'btnAudio'];
-    window.AthanDisplay = {
-      setLocked: function (on) {
-        on = !!on;
-        if (on === isLocked()) return;
-        document.documentElement.classList.toggle('locked', on);
-        if (on && isEditing()) setEdit(false); else if (!on) peekTimes(false);
-        log(on ? 'Screen locked (app)' : 'Screen unlocked (app)');
-      }
-    };
+    // First-ever open starts in edit mode for setup; after that — and after every reload (watchdog,
+    // Refresh, or a reload while editing) — it starts locked, so an unattended screen is never left open.
+    var firstOpen = false;
+    try { firstOpen = !localStorage.getItem('athan.seen.v1'); if (firstOpen) localStorage.setItem('athan.seen.v1', '1'); } catch (e) { firstOpen = true; }
+    setEdit(firstOpen, true);
+    /* Locked is now the page's own resting state (not editing). While locked only pop-up dismissals
+       act (Athan, reminders, screensaver, prohibited-time warning), the pencil (held to unlock) and the
+       pop-up "keep showing" checkboxes; a tap still enables sound; any other tap peeks at the times. */
+    var LOCK_OK = ['btnStopNow', 'cueClose', 'dhikrClose', 'dhikrSee', 'forbidClose', 'btnAudio',
+      'moreBtn', 'btnRotate', 'dhikrKeep', 'forbidKeep'];
+    // back-compat: a kiosk wrapper may still call this, but the page now drives its own lock
+    window.AthanDisplay = { setLocked: function (on) { setEdit(!on); } };
+    // swallow the one click a just-completed hold would otherwise fire (registered FIRST so it beats
+    // the locked-peek handler and any switch/pencil click handler on the same node)
+    document.addEventListener('click', function (e) { if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     document.addEventListener('click', function (e) {
       if (!isLocked()) return;
-      for (var n = e.target; n && n.nodeType === 1; n = n.parentNode) if (LOCK_OK.indexOf(n.id) >= 0) return;
+      for (var n = e.target; n && n.nodeType === 1; n = n.parentNode) {
+        if (LOCK_OK.indexOf(n.id) >= 0 || (n.classList && n.classList.contains('why-keep'))) return; // (label text taps too)
+      }
       e.preventDefault(); e.stopPropagation(); // the page-wide sound unlock (same node) still runs
       var d = document.documentElement;
       if (d.classList.contains('times-off')) peekTimes(!d.classList.contains('peek')); // times already showing: nothing to peek at
+      else nudgeEdit(); // a blocked tap (e.g. a notice's ×) bounces the pencil: hold it to edit, then act
     }, true);
+    // locked: no page scrolling (CSS sets overflow: hidden too); only an open, taller-than-screen peek sheet scrolls
+    function lockScroll(e) {
+      if (!isLocked()) return;
+      for (var n = e.target; n && n.nodeType === 1; n = n.parentNode) {
+        if (n.classList && n.classList.contains('today') && document.documentElement.classList.contains('peek') && n.scrollHeight > n.clientHeight) return;
+      }
+      if (e.cancelable) e.preventDefault();
+    }
+    document.addEventListener('touchmove', lockScroll, { passive: false });
+    document.addEventListener('wheel', lockScroll, { passive: false });
     // outside edit mode: a tap on a data-edit control does nothing (capture: before its own handler),
     // and any tap anywhere points at the pencil so people know where editing starts
     document.addEventListener('click', function (e) {
@@ -1737,6 +1912,59 @@
       if (t && t.hasAttribute && t.hasAttribute('data-unlock')) return; // that button unlocks itself
       if (!E.isUnlocked()) doUnlock();
     }, true);
+
+    /* ---------- hold-to-act wiring ---------- */
+    // (the click-swallow handler is registered earlier, before the locked-peek handler)
+    // a plain tap on a switch (or its row / label) does nothing; only a hold flips it
+    document.addEventListener('click', function (e) {
+      var row = e.target.closest ? e.target.closest('.switch-row, .why-keep') : null;
+      if (row && row.querySelector('input.switch')) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    // start a hold on a switch (delegated, so dynamically-built switches are covered too)
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      var row = e.target.closest ? e.target.closest('.switch-row, .why-keep') : null;
+      if (!row) return;
+      var input = row.querySelector('input.switch'); if (!input || input.disabled) return;
+      holdX = e.clientX; holdY = e.clientY;
+      beginHold(row, false, function () { flipSwitch(input); });
+    });
+    // the pencil: hold it (a ring fills) to enter edit mode / unlock; a quick tap only nudges
+    $('moreBtn').addEventListener('pointerdown', function (e) {
+      if (isEditing()) return;                 // in edit mode the pencil's click exits instead
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      holdX = e.clientX; holdY = e.clientY;
+      beginHold($('moreBtn'), true, function () { setEdit(true); });
+    });
+    // cancel a hold on release, a drag, or a system cancel; clear the swallow once a completed hold's click is past
+    document.addEventListener('pointerup', function () { if (holdDone) setTimeout(function () { swallow = false; }, 0); else endHold(); }, true);
+    document.addEventListener('pointercancel', function () { endHold(); }, true);
+    document.addEventListener('pointermove', function (e) {
+      if (holdCell && (Math.abs(e.clientX - holdX) > 12 || Math.abs(e.clientY - holdY) > 12)) endHold();
+    }, true);
+    document.addEventListener('contextmenu', function (e) { if (holdCell) e.preventDefault(); });
+
+    // keyboard / TV remote: Enter or Space holds (needed because reloads start locked and a remote has no pointer)
+    document.addEventListener('keydown', function (e) {
+      if (e.repeat || (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar')) return;
+      var t = e.target;
+      if (t && t.id === 'moreBtn') { if (isEditing()) return; e.preventDefault(); beginHold($('moreBtn'), true, function () { setEdit(true); }); return; }
+      var row = t && t.closest ? t.closest('.switch-row, .why-keep') : null;
+      if (row && row.querySelector('input.switch')) {
+        var input = row.querySelector('input.switch'); if (input.disabled) return;
+        e.preventDefault(); beginHold(row, false, function () { flipSwitch(input); });
+      }
+    });
+    document.addEventListener('keyup', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      if (holdDone) setTimeout(function () { swallow = false; }, 0); else endHold();
+    });
+
+    // the floating Lock button (edit mode only): lock, exactly like leaving edit mode
+    $('btnLock').addEventListener('click', function () { setEdit(false); });
+    // the orientation lock is only honoured in full screen / an installed PWA: (re)apply it on entering full screen.
+    // (The "Press here to rotate" button needs on-device tilt detection and is not wired yet — see btnRotate.)
+    FSDOC.addEventListener('fullscreenchange', function () { if (isLocked() && !isEditing()) lockOrientation(); });
 
     applyWakeLock();
     startWatchdogBackups();

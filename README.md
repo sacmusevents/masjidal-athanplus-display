@@ -31,7 +31,7 @@ masjid TV display, mosque prayer-time screen, digital signage, GitHub Pages.
 
 ## Use it right now (no install)
 
-**In the northern Sacramento area?** Use the [Sacramento masjid picker](https://sacmusevents.github.io/sacramento-masjids/): choose your masjid from a list, no ID needed.
+**Prefer to pick from a list?** Use the [masjid picker](https://sacmusevents.github.io/masjidal-athanplus-picker/): choose your masjid from a list, no ID needed.
 
 Open the hosted page with your masjid's Masjidal ID:
 
@@ -57,7 +57,8 @@ The value after `masjid_id=` is the ID. You can check an ID by opening
 
 **Making it stick.** A link parameter applies to that visit only. To remember the masjid on a device, either:
 - tap **Keep these settings** on the banner that appears, or
-- open **Settings → Masjid**, enter the ID, and click **Use this masjid**.
+- enter **edit mode** (hold the pencil) and tap the **masjid name** on the clock card to open **Choose masjid** — pick one from the list (a short, curated set in `data/masjids.json`) or use **Another masjid…** to enter a Masjidal ID, or
+- open **Settings → Masjid** to edit the current masjid's name or time zone.
 
 The choice is saved in that browser (localStorage plus a cookie) and survives restarts. **Reset to default** clears it.
 
@@ -72,10 +73,11 @@ The page keeps the screen awake by itself while it is open (where the browser su
 ## Features
 
 - **Times come only from the masjid's own published schedule.** Nothing is calculated, so the page always agrees with the masjid's timetable, Iqamah changes included.
-- **Dark mode:** the button in the clock card's bottom-right corner shows the next look (☀ while dark, ☾ while light). Right after a switch it shows **A** for 5 seconds; tap it to follow the device (it then reads *Auto* briefly). Saved in the browser; the Sacramento picker follows it too.
+- **Dark mode:** the button in the clock card's bottom-right corner shows the next look (☀ while dark, ☾ while light). Right after a switch it shows **A** for 5 seconds; tap it to follow the device (it then reads *Auto* briefly). Saved in the browser; the masjid picker follows it too.
 - **Prohibited prayer time:** from sunrise until Duha, a see-through warm amber notice says *Prohibited prayer time — Ends in m:ss*; × closes it for that morning. Switch in **Settings → Advanced**. More prohibited times are planned in [BACKLOG.md](BACKLOG.md).
 - **Iqamah changes:** when the Fajr or Isha Iqamah differs from the day before, it shows in orange with a small *changed* tag (under the clock and in the table) for that day. Turn it off under **Settings → Advanced**.
-- **Edit mode:** the screen is a display first. The page opens in edit mode with the page buttons out (Timetable, Settings, Refresh, Full screen, Screensaver, **× Exit edit mode**). Outside edit mode, the bells, the theme and silent buttons, the clock's size tap and the prayer-times × do nothing, and any tap makes the pencil under the cards bounce and read *Edit mode*. Exiting tucks the small controls away until the pencil is tapped again; edit mode also ends after 5 minutes without a touch. Dismiss buttons (Athan, reminders, screensaver, warnings) always work.
+- **Edit mode & lock:** the screen is a display first, so it rests **locked** — it does not scroll, and (in full screen or as an installed app) its orientation is held. To make changes, **press and hold the pencil** (bottom-left; a ring fills around it) to enter edit mode: the page buttons come out (Timetable, Settings, Refresh, Full screen, Screensaver, **× Exit edit mode**) and a floating **Lock** button appears. Either **Lock** or **× Exit edit mode** returns it to the locked display; it also locks after 5 minutes without a touch, and it starts locked after every reload — only the very first open starts in edit mode. A keyboard or TV remote can hold with **Enter/Space**. Outside edit mode the bells, the theme and silent buttons, the clock's size tap and the prayer-times × do nothing; a quick tap on the pencil just reads *Hold to edit*. Dismiss buttons (Athan, reminders, screensaver, warnings) always work, even while locked.
+- **Hold to change a setting:** in Settings, every on/off switch needs a short **hold** to flip, so a stray tap can't change it. And when the **screensaver** or the **prohibited-time warning** is showing, a footer explains why it's there with a *hold to turn off* checkbox that switches that feature off (turn it back on in Settings).
 - **Sound:** when the browser blocks sound, a see-through dark layer says *Tap anywhere to enable sound*; one tap enables it and the layer goes away.
 - **Idle screen:** after 10 minutes without a touch, the small controls (theme, bell unless Silent is on, the prayer-times × and list icon, the dots) fade out without moving anything; the next touch brings them back. Bells and times always stay.
 - **Athan status** in the table appears only when something went wrong (*missed* or *failed*).
@@ -115,7 +117,7 @@ The page keeps the screen awake by itself while it is open (where the browser su
   - Each phrase lands in a slightly different spot and the colours never stop moving. A dim footer line shows the title, the time, the next prayer and the time left (like *in 2h 34m 5s*).
   - **Settings → Screen care:** on/off, all night on/off, every 15/30/60 minutes, and **Show now**. Defaults and quiet windows are in `js/config.js` (`DHIKR_*`).
 - **Timetable** for any month, read from the same schedule.
-- **Automatic Athan** at every Adhan time. There is a master switch, a bell per prayer in the table, volume and a test button. While an Athan plays, a wide, soft **Dismiss Athan ×** button (mostly white and see-through, muted red text, with a round × badge after the words so it clearly reads as a button) floats at the top of the screen, above everything, so anyone can stop it with one tap without it inviting them to. The recording is downloaded once and cached, so it plays even when the internet is down.
+- **Athan** at every Adhan time. Turn each prayer's Athan on or off with its bell in the table; volume and a test button are in Settings. While an Athan plays, a wide, soft **Dismiss Athan ×** button (mostly white and see-through, muted red text, with a round × badge after the words so it clearly reads as a button) floats at the top of the screen, above everything, so anyone can stop it with one tap without it inviting them to. The recording is downloaded once and cached, so it plays even when the internet is down.
 - **Optional title** at the top, set in **Settings → Display** or with `?title=`. There is none by default.
 - **Full screen** shows only the display: the help text and footer are hidden and the cards fill the screen. This also applies to the browser's own full screen (F11, View → Enter Full Screen, kiosk mode).
   - It **stays on through the scheduled refreshes and Reload**: `index.html` is a thin outer page that holds full screen and never reloads, and those refreshes reload only the app inside it (`app.html`).
@@ -253,7 +255,7 @@ The hosted page counts visits with an invisible [Stats4U](https://www.stats4u.ne
 
 - **See the numbers:** https://www.stats4u.net/live/9700514213 (counter settings are on the same page once signed in).
 - **Where it is:** one `<script>` at the end of `index.html`, the outer page. It is deliberately **not** in `app.html`:
-  the watchdog reloads `app.html`, and [sacramento-masjids](https://github.com/sacmusevents/sacramento-masjids) loads it in a frame,
+  the watchdog reloads `app.html`, and [masjidal-athanplus-picker](https://github.com/sacmusevents/masjidal-athanplus-picker) loads it in a frame,
   so a counter there would count reloads and that site's visitors too. Opening `app.html` directly is not counted.
 - **Offline or blocked:** the script loads `async` from another site and the service worker ignores it, so the display works the same without it.
 - **Forks:** remove that `<script>` from `index.html`, or replace the `data-id` with your own counter.

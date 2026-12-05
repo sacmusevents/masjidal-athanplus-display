@@ -2,6 +2,10 @@
 
 Ideas agreed in discussion but not built yet. Newest at the top. Move an item to the README once it ships.
 
+## One PWA: fold the picker into Athan Display+
+
+Consolidate everything into a single PWA, one repo, named **Athan Display+** — no native app, no kiosk wrapper, no separate picker repo. The display gains a built-in picker: on first open (or when nothing is saved and no masjid is in the link) it runs the picker so the user chooses/sets up their masjid and configures the look of the page; after that it goes straight to the display. Later, a location permission can offer the nearest masjid automatically. The existing Masjidal picker repo would then be demoted to an optional integration tool / standalone, or retired. Decide at build time: migrate the picker's chooser UI into the display, where the first-run flow lives, and how configuration/setup is presented. (Discussed 2026-12-04; not started.)
+
 ## Wider masjid list (after "Athan Display+")
 
 The app is named *Athan Display+* and the Sacramento picker accepts any Masjidal ID ("Another masjid…"). Next: keep Sacramento as the default, add more areas to the same `masjids.json` shape (or one file per area), then a search box / "near me". Only then consider a neutral picker URL and repo name.

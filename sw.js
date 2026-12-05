@@ -5,9 +5,9 @@
  * falling back to the cached copy when offline. The Masjidal API is NOT
  * intercepted; the page handles its own fallback for prayer data.
  */
-var CACHE = 'athan-shell-v62';
+var CACHE = 'athan-shell-v68';
 var SHELL = ['./', 'index.html', 'app.html', 'css/style.css', 'js/config.js', 'js/masjid.js', 'js/core.js', 'js/data.js',
-  'js/audio-store.js', 'js/audio-engine.js', 'js/idle.js', 'js/app.js', 'data/schedule.json', 'manifest.webmanifest', 'icon.svg'];
+  'js/audio-store.js', 'js/audio-engine.js', 'js/idle.js', 'js/app.js', 'data/schedule.json', 'data/masjids.json', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

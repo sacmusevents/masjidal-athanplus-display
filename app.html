@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=62">
+  <link rel="stylesheet" href="css/style.css?v=68">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -36,6 +36,10 @@
     <div class="forbid-card">
       <div class="forbid-title">Prohibited prayer time</div>
       <div class="forbid-left">Ends in <b id="forbidLeft">—</b></div>
+      <div class="saver-why forbid-why">
+        <label class="why-keep"><input type="checkbox" id="forbidKeep" class="switch sm" checked data-why="forbid" aria-label="Keep showing this warning"><span>Show this warning</span></label>
+        <span class="why-hint">Hold to turn off</span>
+      </div>
     </div>
   </div>
 
@@ -49,6 +53,11 @@
     <div class="dhikr-bg"></div>
     <div class="dhikr-stage" id="dhikrStage"></div>
     <div class="dhikr-foot" id="dhikrFoot1"></div>
+    <div class="saver-why" id="dhikrWhy" hidden>
+      <span class="saver-why-text" id="dhikrWhyText"></span>
+      <label class="why-keep"><input type="checkbox" id="dhikrKeep" class="switch sm" checked aria-label="Keep showing this screensaver"><span id="dhikrKeepLbl">Show between prayers</span></label>
+      <span class="why-hint">Hold to turn off</span>
+    </div>
     <button id="dhikrClose" class="cue-x" type="button" aria-label="Close the screensaver">×</button>
     <button id="dhikrSee" class="dhikr-see" type="button" hidden aria-pressed="true">Make solid</button>
   </div>
@@ -78,7 +87,7 @@
       </div>
       <div class="progress-wrap" id="progressWrap"><div class="countdown" id="countdown" aria-live="off"></div><div class="progress" aria-hidden="true"><span id="progressBar"></span></div></div>
       <div class="hero-tools"><button id="timesBtn" class="icon-chip times-btn" type="button" data-idle-hide data-edit aria-pressed="true" title="Hide the prayer times" aria-label="Hide the prayer times"><svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><g fill="currentColor"><circle cx="5" cy="7" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="5" cy="17" r="1.5"/></g><path d="M9.5 7h10M9.5 12h10M9.5 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="themeBtn" class="icon-chip" type="button" data-idle-hide data-edit></button><button id="silentBtn" class="icon-chip" type="button" aria-pressed="false" data-idle-hide data-edit></button></div>
-      <div class="dates"><span id="hijriDate">—</span><span class="masjid-name" id="masjidName"></span><span class="white-days" id="whiteDays" hidden>Tomorrow: White Days fasting (13, 14, 15)</span></div>
+      <div class="dates"><span id="hijriDate">—</span><button class="masjid-name" id="masjidName" type="button" data-edit title="Change masjid"></button><span class="white-days" id="whiteDays" hidden>Tomorrow: White Days fasting (13, 14, 15)</span></div>
     </section>
 
     <section class="today card" aria-labelledby="todayTitle">
@@ -104,9 +113,16 @@
       <button class="act" id="btnFullscreen" type="button">Full screen</button>
       <button class="act" id="btnDhikr" type="button">Screensaver</button>
     </span>
-    <button class="more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="actions" aria-label="Edit mode" title="Edit mode" data-idle-hide="idle-only"><span class="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="x" aria-hidden="true">×</span><span class="more-lbl" id="moreLbl" aria-hidden="true"></span></button>
+    <button class="more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="actions" aria-label="Edit mode" title="Edit mode" data-idle-hide="idle-only"><svg class="hold-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="hold-ring-track" cx="22" cy="22" r="20"/><circle class="hold-ring-bar" cx="22" cy="22" r="20"/></svg><span class="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="x" aria-hidden="true">×</span><span class="more-lbl" id="moreLbl" aria-hidden="true"></span></button>
   </nav>
   </div>
+
+  <!-- floating lock: fixed bottom-left, shown only in edit mode, so the screen can be locked from any scroll position -->
+  <button class="lock-float" id="btnLock" type="button" aria-label="Lock the screen">
+    <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="10.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/></svg><span>Lock</span>
+  </button>
+  <!-- orientation changed while locked: a button (its text faces the new orientation) to accept the rotation -->
+  <button class="rotate-ack" id="btnRotate" type="button" hidden><span class="rotate-inner"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path d="M4 9a8 8 0 0 1 13.7-3.3L20 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15a8 8 0 0 1-13.7 3.3L4 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Press here to rotate</span></span></button>
 
   <section id="audioHelp" class="panel card" hidden aria-labelledby="audioHelpTitle" aria-live="polite">
     <div class="month-head"><h2 id="audioHelpTitle">Audio</h2><button class="banner-x" id="audioHelpClose" type="button" aria-label="Close">×</button></div>
@@ -118,10 +134,6 @@
   <section id="settings" class="panel card" hidden aria-labelledby="settingsTitle">
     <h2 id="settingsTitle">Settings</h2>
     <div class="settings-grid">
-      <label class="switch-row">
-        <span><strong>Automatic Athan</strong></span>
-        <input type="checkbox" id="masterSwitch" class="switch">
-      </label>
       <label class="range-row">
         <span><strong>Volume</strong> <output id="volOut">80%</output></span>
         <input type="range" id="volume" min="0" max="100" step="1" value="80">
@@ -132,27 +144,29 @@
     </div>
 
     <h3>Athan</h3>
-    <label class="range-row cue-len"><span><strong>Recording</strong> <small id="athanState"></small></span>
-      <select id="athanPick" aria-label="Athan recording"></select>
-    </label>
-    <label class="range-row cue-len"><span><strong>Fajr recording</strong> <small id="athanFajrState"></small></span>
-      <select id="athanFajrPick" aria-label="Fajr Athan recording"></select>
-    </label>
+    <div class="rec-grid">
+      <div class="rec-item">
+        <label for="athanPick" class="rec-lbl"><strong>Recording</strong> <small id="athanState"></small></label>
+        <div class="rec-ctl"><select id="athanPick" aria-label="Athan recording"></select><button class="btn btn-play" id="btnTest" type="button" aria-label="Test Athan" title="Test Athan">▶</button></div>
+      </div>
+      <div class="rec-item">
+        <label for="athanFajrPick" class="rec-lbl"><strong>Fajr recording</strong> <small id="athanFajrState"></small></label>
+        <div class="rec-ctl"><select id="athanFajrPick" aria-label="Fajr Athan recording"></select><button class="btn btn-play" id="btnTestFajr" type="button" aria-label="Test Fajr Athan" title="Test Fajr Athan">▶</button></div>
+      </div>
+    </div>
     <p class="fine">Turn each prayer's Athan on or off with its bell in the prayer table.</p>
-    <div class="btn-row"><button class="btn" id="btnTest" type="button">▶ Test Athan</button> <button class="btn" id="btnTestFajr" type="button">▶ Test Fajr Athan</button></div>
 
     <h3>Iqamah reminders</h3>
     <p class="fine">A full-screen countdown, then a chime. Turn each one on or off with its bell next to the Iqamah, Duha or Jumu'ah time.</p>
     <label class="range-row cue-len"><span><strong>Countdown length</strong></span>
-      <select id="cueMinutes">
+      <div class="rec-ctl"><select id="cueMinutes">
         <option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option>
         <option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
         <option value="20">20 minutes</option><option value="30">30 minutes</option>
         <option value="custom">Custom for each prayer…</option>
-      </select>
+      </select><button class="btn btn-play" id="btnTestCue" type="button" aria-label="Test reminder" title="Test reminder">▶</button></div>
     </label>
     <div id="cueEach" class="prayer-switches" hidden></div>
-    <div class="btn-row"><button class="btn" id="btnTestCue" type="button">▶ Test reminder</button></div>
 
     <h3>Screensaver</h3>
     <p class="fine">Zikr over slowly moving colours protects the screen from burn-in. It stays clear of prayer times.</p>
@@ -204,7 +218,7 @@
           <option value="25">25 min after sunrise</option><option value="30">30 min after sunrise</option></select>
       </label>
       <p class="fine">Source code: <a href="https://github.com/sacmusevents/masjidal-athanplus-display" target="_blank" rel="noopener">masjidal-athanplus-display</a>
-        · <a href="https://github.com/sacmusevents/sacramento-masjids" target="_blank" rel="noopener">sacramento-masjids</a></p>
+        · <a href="https://github.com/sacmusevents/masjidal-athanplus-picker" target="_blank" rel="noopener">masjidal-athanplus-picker</a></p>
       <h3>Activity log</h3>
       <ol id="log" class="log" reversed></ol>
     </details>
@@ -241,6 +255,28 @@
     </ul>
   </section>
 
+  <!-- in-app masjid picker: opened by tapping the masjid name in edit mode -->
+  <div id="masjidSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="masjidSheetTitle">
+    <div class="sheet-card">
+      <button class="sheet-x" id="masjidSheetClose" type="button" aria-label="Close" title="Close">×</button>
+      <h2 id="masjidSheetTitle">Choose masjid</h2>
+      <form id="masjidSheetForm" autocomplete="off">
+        <label class="sheet-lbl" for="sheetSelect">Masjid</label>
+        <select id="sheetSelect" class="sheet-select" aria-label="Masjid"></select>
+        <p class="sheet-where" id="sheetWhere"></p>
+        <div class="sheet-other" id="sheetOther" hidden>
+          <label class="sheet-lbl" for="sheetOtherId">Masjidal ID</label>
+          <input id="sheetOtherId" class="sheet-input" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" spellcheck="false" autocapitalize="off" inputmode="latin" placeholder="e.g. 0Lbpzqdo">
+          <p class="sheet-note">The ID is the <code>masjid_id=…</code> in a masjid's AthanPlus or Masjidal link. We check it with Masjidal and save it on this device.</p>
+        </div>
+        <p class="sheet-err" id="sheetErr" role="status" hidden></p>
+        <div class="sheet-actions">
+          <button class="btn btn-primary" type="submit" id="sheetGo">Show this masjid</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <p id="fsHint" class="fs-hint" hidden>Tap anywhere to return to full screen</p>
 
   <footer class="foot">
@@ -248,13 +284,13 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=62"></script>
-  <script src="js/masjid.js?v=62"></script>
-  <script src="js/core.js?v=62"></script>
-  <script src="js/data.js?v=62"></script>
-  <script src="js/audio-store.js?v=62"></script>
-  <script src="js/audio-engine.js?v=62"></script>
-  <script src="js/idle.js?v=62"></script>
-  <script src="js/app.js?v=62"></script>
+  <script src="js/config.js?v=68"></script>
+  <script src="js/masjid.js?v=68"></script>
+  <script src="js/core.js?v=68"></script>
+  <script src="js/data.js?v=68"></script>
+  <script src="js/audio-store.js?v=68"></script>
+  <script src="js/audio-engine.js?v=68"></script>
+  <script src="js/idle.js?v=68"></script>
+  <script src="js/app.js?v=68"></script>
 </body>
 </html>
