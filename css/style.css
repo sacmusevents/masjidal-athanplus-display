@@ -179,9 +179,8 @@ html.edit .masjid-name:hover, html.edit .masjid-name:focus-visible { text-decora
 .bell { font: inherit; font-size: .8em; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; margin-left: .3em;
   width: 1.9em; height: 1.9em; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--faint); cursor: pointer; }
 .bell svg { width: 1.05em; height: 1.05em; }
-.bell.on { color: var(--blue); }
+.bell.on { color: var(--blue); }           /* on = blue, even for a prayer already past today */
 .bell:hover { background: var(--blue-soft); }
-.times tr.is-past .bell.on { color: var(--faint); }
 
 .jumuah { margin: .8em 1.1em 0; text-align: center; }
 .jumuah .jl { text-transform: uppercase; letter-spacing: .1em; font-size: .85em; margin-bottom: .5em; }

@@ -80,8 +80,8 @@
     dhikrSeeThrough: [true, isBool],                 // night and manual display: see-through
     brightness:[80, oneOf([0, 40, 60, 80, 100])],
     clockMode: [0, oneOf([0, 1, 2, 3])],
-    theme:     ['auto', oneOf(['auto', 'light', 'dark'])],
-    silent:    [false, isBool],                      // silent mode: no Athan, no chimes (shown at the top while on) // auto = the device's light/dark setting             // tap the clock: 0 big + seconds, 1 big, 2 small, 3 small + seconds    // Fully Kiosk Browser only; 0 = leave as the device sets it
+    theme:     ['auto', oneOf(['auto', 'light', 'dark'])], // auto = light from the masjid's sunrise until Maghrib, dark at night
+    silent:    [false, isBool],                      // silent mode: no Athan, no chimes (shown at the top while on)             // tap the clock: 0 big + seconds, 1 big, 2 small, 3 small + seconds    // Fully Kiosk Browser only; 0 = leave as the device sets it
     cueDefaults: [2, oneOf([2])]                     // version of the reminder defaults (2: Sunrise/Jumu'ah off)
   };
   function readSettings(saved) {
@@ -468,6 +468,7 @@
       jr.appendChild(pills);
     }
     renderStatuses();
+    refreshAutoTheme(); // today's sunrise / Maghrib may have just arrived
   }
 
   function renderStatuses() {
@@ -706,12 +707,26 @@
   /* Dark mode: the "theme" setting (auto follows the device). Also applied to the outer page
      (the display's index.html or a picker) so its background and bar match. A small script in
      each page's <head> applies it before the first paint. */
+  var LS_THEME_NOW = 'athan.themeNow'; // last resolved look, read by each page's pre-paint script
+  function systemDark() { return !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches; }
+  /* Auto = light from the masjid's own published sunrise until its Maghrib Adhan, dark the rest of
+     the day (times come from the schedule, never calculated). Falls back to the last resolved look,
+     then the device setting, only when today's times aren't loaded yet. */
+  function autoDark() {
+    var day = D.getDay(D.todayYmd());
+    if (!day || !day.adhan || !day.adhan.sunrise || !day.adhan.maghrib) {
+      var saved = null; try { saved = localStorage.getItem(LS_THEME_NOW); } catch (e) { }
+      return saved ? saved === 'dark' : systemDark();
+    }
+    var p = C.zonedParts(now(), tz()), cur = C.pad(p.h) + ':' + C.pad(p.mi);
+    return !(cur >= day.adhan.sunrise && cur < day.adhan.maghrib);
+  }
   function isDarkNow() {
-    return settings.theme === 'dark' ||
-      (settings.theme === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    return settings.theme === 'dark' || (settings.theme === 'auto' && autoDark());
   }
   function applyTheme() {
     var dark = isDarkNow();
+    try { localStorage.setItem(LS_THEME_NOW, dark ? 'dark' : 'light'); } catch (e) { /* memory only */ }
     [document].concat(SHELL ? [SHELL.document] : []).forEach(function (d) {
       try {
         d.documentElement.classList.toggle('dark', dark);
@@ -719,6 +734,12 @@
         if (m) m.setAttribute('content', dark ? '#0E0F13' : '#F5F4F8');
       } catch (e) { /* ignore */ }
     });
+  }
+  /* Auto follows the clock, so re-resolve when the look would change (minute tick, new schedule). */
+  function refreshAutoTheme() {
+    if (settings.theme !== 'auto') return;
+    var was = document.documentElement.classList.contains('dark');
+    if (autoDark() !== was) { applyTheme(); renderTopButtons(); }
   }
 
   /* Tapping the clock cycles four looks (saved): big with seconds, big, small, small with
@@ -734,8 +755,7 @@
   /* Theme button, one step per tap and only the shown icon ever acts:
      idle  : ☀ / ☾ (the next look)  -> tap switches to it, then 'offer'
      offer : "A" for 5 s            -> tap chooses Auto, then 'note'
-     note  : "Auto" for 2 s         -> tap only dismisses it, back to "A" ('seen')
-     seen  : "A" (already Auto) 5 s -> tap only shows the next icon ('idle'), no switch
+     note  : "Auto" for 2.5 s       -> a confirmation label only; a tap does nothing, it clears itself
      Each state falls back to idle by itself. */
   var themeUi = 'idle', themeTimer = null;
   function setThemeUi(state, ms) {
@@ -746,8 +766,9 @@
     var t = $('themeBtn'), s = $('silentBtn'), dark = isDarkNow();
     // the icon is the next action (☀ while dark, ☾ while light). Right after a switch it offers
     // "A" (Auto) for a few seconds; choosing it shows "Auto" briefly, like Silent does.
-    if (themeUi === 'note') { t.textContent = 'Auto'; t.className = 'icon-chip theme-chip'; t.title = 'Appearance: Auto (follows the device)'; }
-    else if (themeUi === 'offer' || themeUi === 'seen') { t.textContent = 'A'; t.className = 'icon-chip'; t.title = themeUi === 'offer' ? 'Auto (follow the device)' : 'Appearance: Auto'; }
+    var AUTO_DESC = 'Auto: light from sunrise until Maghrib, dark at night';
+    if (themeUi === 'note') { t.textContent = 'Auto'; t.className = 'icon-chip theme-chip'; t.title = 'Appearance: ' + AUTO_DESC; }
+    else if (themeUi === 'offer') { t.textContent = 'A'; t.className = 'icon-chip'; t.title = AUTO_DESC; }
     else { t.textContent = dark ? THEME_ICON.light : THEME_ICON.dark; t.className = 'icon-chip'; t.title = dark ? 'Switch to light' : 'Switch to dark'; }
     t.setAttribute('aria-label', t.title);
     // silent mode is never hidden: while on, the button says so in words
@@ -808,6 +829,7 @@
 
     if (p.mi !== lastMinute) {
       lastMinute = p.mi; renderStatuses(); renderDataStatus(); watchdog(n, p);
+      refreshAutoTheme(); // Auto flips at sunrise / Maghrib without a reload
       if (settings.wakeLock && !wakeLock && !document.hidden) applyWakeLock(); // re-acquire if the OS released it
     }
   }
@@ -1294,9 +1316,9 @@
     bindSelect('duhaPick', 'duhaMinutes', function () { rebuildEvents(); renderToday(); renderBells(); renderClock(); log('Duha: ' + settings.duhaMinutes + ' min after sunrise'); });
     // top-bar buttons: light/dark (Auto → Light → Dark) and silent mode
     $('themeBtn').addEventListener('click', function () {
-      if (themeUi === 'note') { setThemeUi('seen', 5000); renderTopButtons(); return; }   // just dismiss "Auto"
-      if (themeUi === 'seen') { setThemeUi('idle'); renderTopButtons(); return; }       // just show the next icon
-      if (themeUi === 'offer') { settings.theme = 'auto'; setThemeUi('note', 2000); }
+      // "Auto" is only a confirmation label: a tap on it does nothing; it clears itself (see setThemeUi).
+      if (themeUi === 'note') return;
+      if (themeUi === 'offer') { settings.theme = 'auto'; setThemeUi('note', 2500); }
       else { settings.theme = isDarkNow() ? 'light' : 'dark'; setThemeUi('offer', 5000); }
       saveSettings(); applyTheme(); renderTopButtons(); log('Appearance: ' + settings.theme);
     });
@@ -1306,8 +1328,7 @@
       renderTopButtons(); log('Silent mode ' + (settings.silent ? 'on: no Athan and no chimes' : 'off'));
     });
     renderTopButtons();
-    applyTheme();
-    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { applyTheme(); renderTopButtons(); }); } catch (e) { /* old browser */ }
+    applyTheme(); // Auto now follows the masjid's sunrise / Maghrib, re-checked each minute, not the device
     applyClockMode();
     $('clock').addEventListener('click', cycleClock);
     $('clock').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycleClock(); } });
