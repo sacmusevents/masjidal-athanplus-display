@@ -99,7 +99,9 @@
     save: function (rec) {
       rec = clean(rec);
       if (!rec) throw new Error('Invalid Masjidal ID');
-      var isDefault = rec.id === CFG.DEFAULT_MASJID_ID && rec.tz === CFG.DEFAULT_TIMEZONE;
+      // "default" means the shipped masjid unchanged — including its name. A custom name on the
+      // default id/tz is still a choice to remember, so it must be saved, not cleared.
+      var isDefault = rec.id === CFG.DEFAULT_MASJID_ID && rec.tz === CFG.DEFAULT_TIMEZONE && rec.name === CFG.DEFAULT_MASJID_NAME;
       try {
         if (isDefault) localStorage.removeItem(LS_KEY); else localStorage.setItem(LS_KEY, JSON.stringify(rec));
       } catch (e) { /* cookie still holds it */ }
