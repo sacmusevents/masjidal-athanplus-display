@@ -755,7 +755,7 @@
   /* Theme button, one step per tap and only the shown icon ever acts:
      idle  : ☀ / ☾ (the next look)  -> tap switches to it, then 'offer'
      offer : "A" for 5 s            -> tap chooses Auto, then 'note'
-     note  : "Auto" for 2.5 s       -> a confirmation label only; a tap does nothing, it clears itself
+     note  : "Auto" for 5 s         -> a confirmation label only; a tap does nothing, it clears itself
      Each state falls back to idle by itself. */
   var themeUi = 'idle', themeTimer = null;
   function setThemeUi(state, ms) {
@@ -1318,7 +1318,7 @@
     $('themeBtn').addEventListener('click', function () {
       // "Auto" is only a confirmation label: a tap on it does nothing; it clears itself (see setThemeUi).
       if (themeUi === 'note') return;
-      if (themeUi === 'offer') { settings.theme = 'auto'; setThemeUi('note', 2500); }
+      if (themeUi === 'offer') { settings.theme = 'auto'; setThemeUi('note', 5000); }
       else { settings.theme = isDarkNow() ? 'light' : 'dark'; setThemeUi('offer', 5000); }
       saveSettings(); applyTheme(); renderTopButtons(); log('Appearance: ' + settings.theme);
     });
