@@ -40,5 +40,12 @@
     "city": "Elk Grove",
     "zip": "",
     "address": ""
+  },
+  {
+    "id": "1QL0VydZ",
+    "name": "ICOPS - Islamic Center of Puget Sound",
+    "city": "Lynnwood",
+    "zip": "98087",
+    "address": "15709 Hwy 99"
   }
 ]
