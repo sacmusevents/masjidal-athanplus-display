@@ -2,6 +2,16 @@
 
 Ideas agreed in discussion but not built yet. Newest at the top. Move an item to the README once it ships.
 
+## Test/staging path on GitHub Pages (`/test` from a `test` branch)
+
+Let changes land on a staging URL before going live, so `main` isn't the only way to see a change on Pages. The repo currently uses classic *deploy-from-branch* (`main` → root), which can only ever serve one branch — so this needs switching the Pages source to **GitHub Actions** and adding one deploy workflow that assembles the site: `main` → root (`…/masjidal-athanplus-display/`, live, URL unchanged), `test` branch → a `test/` subfolder (`…/masjidal-athanplus-display/test/`). Triggered on push to either branch. Work on `test`, see it at `/test/`, merge `test` → `main` to promote. The app's relative paths already let it run under any subpath, so no app code changes for the pathing.
+
+Two things to handle at build time:
+- **Keep test traffic out of the live usage counter.** A `/test/` site is still on `sacmusevents.github.io`, so its `?s4c=` pings would hit the live Stats4U counter (9700514213), polluting usage numbers and auto-enrolling masjids from test traffic. `isDevUrl` in `scripts/stats4u.js` only excludes localhost — add a `/test/`-path exclusion there (or disable the counter in the test build).
+- **Shared storage.** `/test/` and `/` are the same origin, so localStorage settings bleed between them (cookies are path-scoped, so less so). Fine for a quick look; note it.
+
+Simpler alternative if the subpath proves fiddly: a separate `…-display-test` repo = fully isolated (own URL, storage, counter) but you push to a different repo instead of a branch. (Discussed 2026-12-10; not started.)
+
 ## One PWA: fold the picker into Athan Display+
 
 Consolidate everything into a single PWA, one repo, named **Athan Display+** — no native app, no kiosk wrapper, no separate picker repo. The display gains a built-in picker: on first open (or when nothing is saved and no masjid is in the link) it runs the picker so the user chooses/sets up their masjid and configures the look of the page; after that it goes straight to the display. Later, a location permission can offer the nearest masjid automatically. The existing Masjidal picker repo would then be demoted to an optional integration tool / standalone, or retired. Decide at build time: migrate the picker's chooser UI into the display, where the first-run flow lives, and how configuration/setup is presented. (Discussed 2026-12-04; not started.)
