@@ -53,14 +53,28 @@ const STATE_TZ = {
   WV: 'America/New_York', WI: 'America/Chicago', WY: 'America/Denver', PR: 'America/Puerto_Rico'
 };
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** fetch with a few retries: Stats4U occasionally answers 503/429 under load. Retry those
+    (and network errors) with backoff; fail fast on a real 4xx. */
+async function fetchRetry(url, opts, tries = 4) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, opts);
+      if (r.ok) return r;
+      if (r.status < 500 && r.status !== 429) throw new Error('HTTP ' + r.status + ' for ' + url);
+      last = new Error('HTTP ' + r.status + ' for ' + url);
+    } catch (e) { last = e; }
+    if (i < tries - 1) { console.log(`retry ${i + 1}/${tries - 1} (${last.message})`); await sleep(1000 * 2 ** i); }
+  }
+  throw last;
+}
 async function text(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': UA } });
-  if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + url);
+  const r = await fetchRetry(url, { headers: { 'User-Agent': UA } });
   return r.text();
 }
 async function json(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json' } });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const r = await fetchRetry(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json' } });
   return r.json();
 }
 
