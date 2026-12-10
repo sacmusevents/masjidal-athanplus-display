@@ -24,15 +24,13 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+// one shared reader of the Stats4U analytic (same source as scripts/usage.js)
+const { text, json, collectedPages, collectedIds } = require('./stats4u.js');
 
-const COUNTER = '9700514213';                                   // the display's Stats4U counter
-const LIVE = 'https://www.stats4u.net/live/' + COUNTER;
 const RANGE = 'https://masjidal.com/api/v1/time/range';
 const WIDGET = 'https://timing.athanplus.com/masjid/widgets/monthly';
 const DEFAULT_TZ = 'America/Los_Angeles';
 const FILE = path.join(__dirname, '..', 'data', 'masjids.json');
-const ID_RE = /^[A-Za-z0-9_-]{3,32}$/;
-const UA = 'masjidal-athanplus-display-backfill';
 const dryRun = process.argv.includes('--dry-run');
 
 // US state/territory -> IANA time zone. Multi-zone states use their most populous zone; rare
@@ -52,54 +50,6 @@ const STATE_TZ = {
   UT: 'America/Denver', VT: 'America/New_York', VA: 'America/New_York', WA: 'America/Los_Angeles',
   WV: 'America/New_York', WI: 'America/Chicago', WY: 'America/Denver', PR: 'America/Puerto_Rico'
 };
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-/** fetch with a few retries: Stats4U occasionally answers 503/429 under load. Retry those
-    (and network errors) with backoff; fail fast on a real 4xx. */
-async function fetchRetry(url, opts, tries = 4) {
-  let last;
-  for (let i = 0; i < tries; i++) {
-    try {
-      const r = await fetch(url, opts);
-      if (r.ok) return r;
-      if (r.status < 500 && r.status !== 429) throw new Error('HTTP ' + r.status + ' for ' + url);
-      last = new Error('HTTP ' + r.status + ' for ' + url);
-    } catch (e) { last = e; }
-    if (i < tries - 1) { console.log(`retry ${i + 1}/${tries - 1} (${last.message})`); await sleep(1000 * 2 ** i); }
-  }
-  throw last;
-}
-async function text(url) {
-  const r = await fetchRetry(url, { headers: { 'User-Agent': UA } });
-  return r.text();
-}
-async function json(url) {
-  const r = await fetchRetry(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json' } });
-  return r.json();
-}
-
-/** scrape a fresh, signed export link from the counter's live page, then fetch its pages[] */
-async function collectedPages() {
-  const html = await text(LIVE);
-  const m = html.match(/action=export[^"'<>]*format=json[^"'<>]*/);
-  if (!m) throw new Error('could not find a JSON export link on the Stats4U live page');
-  const q = m[0].replace(/&amp;/g, '&');
-  const data = await json(LIVE + '?' + q);
-  return Array.isArray(data.pages) ? data.pages : [];
-}
-
-/** every distinct masjid id seen in an s4c=<id> query in pages[] */
-function collectedIds(pages) {
-  const ids = [];
-  pages.forEach((p) => {
-    const mm = /[?&]s4c=([A-Za-z0-9%._-]+)/.exec(p.url || '');
-    if (!mm) return;
-    let id; try { id = decodeURIComponent(mm[1]); } catch (e) { id = mm[1]; }
-    id = id.trim();
-    if (ID_RE.test(id) && ids.indexOf(id) < 0) ids.push(id);
-  });
-  return ids;
-}
 
 function todayPacific() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: DEFAULT_TZ }).format(new Date());
@@ -134,7 +84,7 @@ async function lookup(id) {
 (async () => {
   const list = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   const have = new Set(list.map((m) => m.id));
-  const fresh = collectedIds(await collectedPages()).filter((id) => !have.has(id));
+  const fresh = collectedIds((await collectedPages()).pages).filter((id) => !have.has(id));
   if (!fresh.length) { console.log('No new masjid IDs collected.'); return; }
   console.log(`${fresh.length} candidate id(s): ${fresh.join(', ')}`);
 

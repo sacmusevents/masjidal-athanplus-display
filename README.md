@@ -248,17 +248,28 @@ for f in js/*.js sw.js scripts/*.js; do node --check "$f"; done
 | `sw.js`, `manifest.webmanifest`, `icon.svg` | Offline app shell and home-screen install |
 | `AGENTS.md`, `llms.txt` | Guides for AI coding agents and assistants |
 
-## Visit counter
+## Usage counter (per masjid)
 
 The hosted page counts visits with an invisible [Stats4U](https://www.stats4u.net) counter
 (#9700514213, design `980`: a 1×1 transparent pixel with no link, so nothing appears on screen).
+Each visit is recorded **under the masjid it is showing** — a single hit at `/?s4c=<masjid id>` — so
+the same counter answers both "how much is the display used?" and "which masjid most?". On top of
+Stats4U's standard visit data (country/city/region, browser, OS, device — the usual counter metadata),
+the only thing we add is the masjid's own (public) Masjidal id; no account or personal details.
 
-- **See the numbers:** https://www.stats4u.net/live/9700514213 (counter settings are on the same page once signed in).
-- **Where it is:** one `<script>` at the end of `index.html`, the outer page. It is deliberately **not** in `app.html`:
-  the watchdog reloads `app.html`, and [masjidal-athanplus-picker](https://github.com/sacmusevents/masjidal-athanplus-picker) loads it in a frame,
-  so a counter there would count reloads and that site's visitors too. Opening `app.html` directly is not counted.
-- **Offline or blocked:** the script loads `async` from another site and the service worker ignores it, so the display works the same without it.
-- **Forks:** remove that `<script>` from `index.html`, or replace the `data-id` with your own counter.
+- **Ranked report:** `node scripts/usage.js` prints every masjid by hit count, highest first, with
+  the total (`--json` for machine-readable output). Names come from `data/masjids.json`. The daily
+  backfill action also prints this to its run summary.
+- **See the raw numbers:** https://www.stats4u.net/live/9700514213 — the `pages[]` export lists one
+  `/?s4c=<id>` row per masjid (counter settings are on the same page once signed in).
+- **One hit per session:** `index.html` fires it once per session (the watchdog reloads only the
+  inner `app.html`, so refreshes don't inflate it); switching masjid in the picker records the new
+  one too. The counter runs **only** for these `/?s4c=` hits, never on the outer page itself, so a
+  session is counted exactly once. Opening `app.html` directly is not counted.
+- **Offline or blocked:** the counter loads `async` from another site and the service worker ignores
+  it, so the display works the same without it.
+- **Forks:** remove the `s4c` ping block from `index.html` (and the `pingMasjid` call in `js/app.js`),
+  or replace the `data-id` with your own counter.
 
 ## For AI assistants and coding agents
 

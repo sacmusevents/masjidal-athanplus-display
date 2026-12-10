@@ -36,11 +36,21 @@
   <script>
     window.ATHAN_SHELL = true;
     (function () {
-      // Masjid-ID collection ping: the "Choose masjid" sheet loads "<root>/?s4c=<token>" in a hidden
-      // iframe when a typed ID checks out. Stats4U (below) keeps the query only on this root path, so
-      // the hit is recorded as /?s4c=<token> and read daily by scripts/backfill-masjids.js. In that
-      // mode we only want the counter to run — don't boot the app.
-      if (/[?&]s4c=/.test(location.search)) return;
+      // The one usage analytic: every load records a single hit at "<root>/?s4c=<masjid id>" against
+      // the public Stats4U counter (#9700514213). Stats4U keeps the short query on this root path and
+      // totals identical URLs, so its export lists one row per masjid ({url:".../?s4c=<id>", hits}).
+      // scripts/usage.js ranks masjids by hits; scripts/backfill-masjids.js adds newly-seen ones to
+      // data/masjids.json. See scripts/stats4u.js.
+      function counter() { // invisible 1x1 pixel (design 980); records this page's URL as one hit
+        var s = document.createElement('script');
+        s.src = 'https://www.stats4u.net/s4u.js';
+        s.async = true; s.setAttribute('data-id', '9700514213'); s.setAttribute('data-style', '980');
+        document.body.appendChild(s);
+      }
+      // Ping mode (?s4c=<id>): only record the hit for that masjid — don't boot the app.
+      if (/[?&]s4c=/.test(location.search)) { counter(); return; }
+
+      // Normal load: boot the app...
       var f = document.createElement('iframe');
       f.title = 'Prayer times and Athan';
       f.setAttribute('allow', 'autoplay; fullscreen; screen-wake-lock');
@@ -48,12 +58,36 @@
       f.src = 'app.html' + location.search + location.hash; // ?masjid=, ?tz=, ?title=, ?now= pass through
       f.onload = function () { try { f.contentWindow.focus(); } catch (e) { /* ignore */ } }; // keys and TV remotes reach the app
       document.body.appendChild(f);
+
+      // ...and record one usage hit for the masjid this session shows. index.html loads once per
+      // session (the watchdog reloads only the inner app), so this stays one hit per session; a mid-
+      // session masjid switch fires its own hit from js/app.js. We don't run the counter on this outer
+      // page itself, so each session is counted once, under its masjid.
+      try {
+        var id = activeMasjidId();
+        if (/^[A-Za-z0-9_-]{3,32}$/.test(id)) {
+          var root = location.pathname.replace(/[^/]*$/, ''); // strip "index.html" → the site/project root
+          var p = document.createElement('iframe');
+          p.setAttribute('aria-hidden', 'true'); p.tabIndex = -1;
+          p.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;border:0';
+          p.src = root + '?s4c=' + encodeURIComponent(id);
+          p.onload = function () { setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 4000); };
+          document.body.appendChild(p);
+        }
+      } catch (e) { /* analytics must never block the display */ }
+
+      // The masjid this session shows, resolved exactly as js/masjid.js does: ?masjid= / ?masjid_id=
+      // link, else the saved choice (localStorage, then cookie), else the shipped default.
+      function activeMasjidId() {
+        var m = /[?&](?:masjid|masjid_id)=([^&]+)/.exec(location.search);
+        if (m) { try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return m[1]; } }
+        try { var s = JSON.parse(localStorage.getItem('athan.masjid.v1') || 'null'); if (s && s.id) return String(s.id); } catch (e) {}
+        try { var c = document.cookie.match(/(?:^|; )athan_masjid=([^;]*)/);
+          if (c) { var r = JSON.parse(decodeURIComponent(c[1])); if (r && r.id) return String(r.id); } } catch (e) {}
+        return '0Lbpzqdo'; // keep in sync with js/config.js MASJID_ID (the default masjid)
+      }
     })();
   </script>
   <noscript>This page needs JavaScript to show the prayer times.</noscript>
-  <!-- Visit counter (Stats4U #9700514213): design 980 is an invisible 1x1 pixel, nothing shows on screen.
-       Only on this outer page, never in app.html (watchdog reloads would count, and so would a picker frame).
-       Results: https://www.stats4u.net/live/9700514213 -->
-  <script src="https://www.stats4u.net/s4u.js" data-id="9700514213" data-style="980" async></script>
 </body>
 </html>

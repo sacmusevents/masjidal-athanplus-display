@@ -1,8 +1,9 @@
 name: Backfill collected masjid IDs
 
-# Once a day, reads the IDs that visitors entered in the in-app "Choose masjid" picker (collected as
-# /?s4c=<token> hits on the public Stats4U counter), confirms each with Masjidal, looks up its name/address
-# from the AthanPlus monthly widget, and adds new ones to data/masjids.json.
+# Once a day, reads the display's usage analytic — the /?s4c=<id> hits on the public Stats4U counter,
+# one per masjid (see scripts/stats4u.js) — then: confirms each newly-seen ID with Masjidal, looks up
+# its name/address from the AthanPlus monthly widget, and adds new ones to data/masjids.json. It also
+# prints the per-masjid usage ranking (scripts/usage.js) to the run summary — same analytic, one source.
 # Every endpoint is public, so this workflow uses NO secrets.
 
 on:
@@ -41,3 +42,10 @@ jobs:
           git commit -m "Add masjid(s) from collected IDs"
           git pull --rebase --autostash
           git push
+      # Report only — must never fail the job or block the commit above (it is a second export fetch
+      # against a host that can 503).
+      - name: Usage report
+        if: always()
+        continue-on-error: true
+        run: |
+          { echo '```'; node scripts/usage.js; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
