@@ -952,3 +952,41 @@ html.basalt{
  --bg:#131516;--card:#232627;--ink:#e9eae6;--dial:#f1eee2;--blue:#bbd99e;--tile:#343839;--text2:#d5d6d3;--muted:#c1c3c0;--faint:#b2b3b1;--line:#535555;--pill:#333636;--blue-soft:#364535;--blue-2:#cadeb5;
 }
 .curated.dark .icon-chip.silent-on{color:var(--bg)}
+
+/* Courtyard pairs a shaded clock with a sunlit limestone timetable. */
+html.courtyard{
+ --bg:#a8a598;--card:#e1dccb;--ink:#192f33;--text2:#243d40;--muted:#425253;
+ --faint:#515b57;--line:#b2b2a4;--pill:#cecbbd;--tile:#d2c3aa;
+ --blue:#064956;--blue-2:#13353a;--blue-soft:#b1ccc6;--dial:#713922;
+ --band:#104553;--band-text:#ffdf98
+}
+.courtyard .hero{
+ --card:#113b46;--ink:#ffdf98;--dial:#f6edd4;--text2:#d2e3df;--muted:#bdd3d4;
+ --tile:#25505a;--line:#47666c;--blue:#ffdf98;--pill:#224854;
+ --soon:#ffad87;--soon-bg:#55281c;--now:#8ff1be;--now-bg:#104337;
+ background:linear-gradient(155deg,#194754,#0b303a);color:var(--text2)
+}
+.courtyard .hero .silent-on{color:#37251c}
+
+/* Vesper keeps both cards dark. The prayer and its schedule share an apricot accent. */
+html.vesper{
+ --bg:#151320;--card:#282333;--ink:#f1e6df;--text2:#e0d7de;--muted:#c2b9ce;
+ --faint:#aba3b6;--line:#4e4256;--pill:#393044;--tile:#413448;
+ --blue:#ffc198;--blue-2:#ffdbbd;--blue-soft:#513747;--dial:#d4cafa;
+ --band:#f1bb98;--band-text:#382332
+}
+.vesper .hero{background:linear-gradient(160deg,#322b42,#231f30)}
+.vesper .event-name{color:var(--blue)}
+.courtyard .hero .progress:not(.now):not(.soon) span,
+.vesper .hero .progress:not(.now):not(.soon) span{background:var(--blue)}
+.courtyard .countdown:not(.soon):not(.now) b,.vesper .countdown:not(.soon):not(.now) b{color:var(--blue)}
+/* Reverse the selected row, including its bell and Duha label. */
+html.courtyard:not(.distance) .times tr.is-next,html.courtyard.distance .times tr[data-upcoming],
+html.vesper:not(.distance) .times tr.is-next,html.vesper.distance .times tr[data-upcoming]{
+ --blue:var(--band-text);--blue-soft:var(--band);--muted:var(--band-text);
+ --text2:var(--band-text);--ink:var(--band-text);--card:var(--band)
+}
+html.courtyard:not(.distance) .times tr.is-next td,html.courtyard.distance .times tr[data-upcoming] td,
+html.vesper:not(.distance) .times tr.is-next td,html.vesper.distance .times tr[data-upcoming] td{
+ background:var(--band,var(--blue-soft));color:var(--band-text,var(--blue))
+}
