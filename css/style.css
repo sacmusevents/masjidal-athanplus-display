@@ -1012,3 +1012,29 @@ html.harbor{
 html.harbor:not(.distance) .times tr.is-next td,html.harbor.distance .times tr[data-upcoming] td{
  background:var(--tile);color:var(--blue);font-weight:700
 }
+
+/* Makkah preview: the player owns the entire middle row. */
+html.makkah body{overflow:hidden}
+.makkah body> :not(#makkah):not(#cue):not(#forbid):not(#btnStopNow):not(#btnAudio){display:none!important}
+#makkah{position:fixed;inset:0;background:#071715;color:#f7ecd4;display:grid;grid-template-rows:9vh 1fr 8vh;font-size:min(1.45vw,2.6vh);font-variant-numeric:tabular-nums}
+#makkah header,#makkah footer{display:flex;align-items:center;justify-content:space-between;padding:0 2vw;gap:1em}
+#makkah header>div,#makkah footer>div{display:flex;align-items:center;gap:.75em}
+#makkah strong{font-size:1.9em;letter-spacing:-.035em;line-height:1.1}
+#makkah span{color:#bdd1c5;font-size:.87em}
+#makkah .mkNext strong,#mkLeft{color:#ffda89}
+#mkVideo{width:100%;height:100%;min-height:0;min-width:0;border:0;background:#000;display:grid;place-items:center}
+#makkah.interrupted #mkVideo{visibility:hidden}
+#makkah footer{position:relative}
+#makkah #mkLeft{font-size:1.36em}
+#makkah a,#makkah button{font:inherit;color:#d3e6dc;text-decoration:none}
+#makkah button{background:#1a3530;border:0;border-radius:.55em;cursor:pointer;padding:.45em .85em}
+#makkah :focus-visible{outline:3px solid #ffda89}
+#makkah .mkTrack{position:absolute;top:0;left:0;width:100%;height:.5vh;background:#34524d}
+#mkBar{height:100%;background:#ffda89}
+@media(max-aspect-ratio:1/1){
+ #makkah{font-size:3vw;grid-template-rows:15vh 1fr 16vh}
+ #makkah header>div{flex-direction:column;align-items:flex-start}
+ #makkah .mkNext{align-items:flex-end;text-align:right}
+ #makkah footer{flex-wrap:wrap;justify-content:space-around;align-content:center}
+ #mkLeft{order:-1;width:100%;text-align:center}
+}

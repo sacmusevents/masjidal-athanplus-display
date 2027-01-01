@@ -61,6 +61,13 @@
   var tvDevice = new URLSearchParams(location.search).get('tv') === '1' || /smart[- ]?tv|hbbtv|googletv|google tv|android tv|androidtv|tizen.+tv|web0s|webos.+tv|netcast|viera|bravia|\baft[a-z0-9]+\b|fire tv|crkey|roku|\bTV\b/i.test(navigator.userAgent);
   var layouts = ['classic','distance','xl'], palettes = Array.from($('palettePick').options, function (o) { return o.value; });
   var viewParams = new URLSearchParams(location.search);
+  var makkah = viewParams.get('makkah') === '1';
+  if (makkah) {
+    document.documentElement.classList.add('makkah');
+    var preview = document.createElement('script');
+    preview.src = 'js/makkah.js?v=96';
+    document.head.appendChild(preview);
+  }
   var SCHEMA = {
     layout: [tvDevice ? 'distance' : 'classic', oneOf(layouts)],
     palette: [tvDevice ? 'stone' : 'original', oneOf(palettes)],
@@ -895,7 +902,17 @@
     $('btnStopNow').hidden = !E.isPlaying();
     cueTick(n);
     forbidTick(n);
-    dhikrTick(n, p);
+    if (!makkah) dhikrTick(n, p);
+    if (makkah && window.updateMakkah) {
+      var name = nx && (nx.prayer ? LABEL[nx.prayer] : nx.name);
+      if (nx && nx.kind === 'jumuah' && nx.name !== "Jumu'ah") name += ' Jumu’ah';
+      window.updateMakkah(ct.firstChild.nodeValue + ' ' + suffix.lastChild.textContent,
+        [$('clockDate').textContent, $('hijriDate').textContent].filter(Boolean).join(' · '),
+        nx ? (nx.ymd !== D.todayYmd() ? 'Tomorrow' : 'Next') +
+          (nx.kind === 'adhan' ? ' Adhan' : nx.kind === 'iqamah' ? ' Iqamah' : '') : '',
+        nx ? name + ' · ' + C.to12h(nx.time) : 'Schedule unavailable',
+        nx ? fmtDur(left, false) + ' remaining' : '', bar.style.width);
+    }
 
     if (p.mi !== lastMinute) {
       lastMinute = p.mi; renderStatuses(); renderDataStatus(); watchdog(n, p);
