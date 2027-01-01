@@ -971,3 +971,18 @@ html.redwood-court:not(.distance) .times tr.is-next td,html.redwood-court.distan
 html.courtyard:not(.distance) .times tr.is-next td,html.courtyard.distance .times tr[data-upcoming] td{
  background:var(--band,var(--blue-soft));color:var(--band-text,var(--blue))
 }
+
+/* Beacon: charcoal surround, black cards, ivory text, silver labels,
+   yellow prayer accent and graphite tiles. The row reverses in bright light. */
+html.beacon{
+ --bg:#202326;--card:#090b0c;--ink:#f7f5e9;--text2:var(--ink);--dial:var(--ink);
+ --muted:#c3c8ca;--faint:var(--muted);--blue:#ffdb46;--blue-2:#ffe98c;
+ --tile:#282e32;--pill:var(--tile);--line:#51585a;--blue-soft:var(--tile)
+}
+.beacon .event-name,.beacon .hero .countdown:not(.soon):not(.now) b{color:var(--blue)}
+html.beacon:not(.distance) .times tr.is-next,html.beacon.distance .times tr[data-upcoming]{
+ --blue-soft:#ffdb46;--blue:#090b0c;--muted:var(--blue);--soon:#712801;--soon-bg:#fff2ce
+}
+html.beacon:not(.distance) .times tr.is-next td,html.beacon.distance .times tr[data-upcoming] td{
+ background:var(--blue-soft);color:var(--blue);font-weight:700
+}
