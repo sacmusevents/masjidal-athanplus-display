@@ -120,7 +120,7 @@
     }
   })();
   function layout() { var q = viewParams.get('layout'); return layouts.indexOf(q) >= 0 ? q : settings.layout; }
-  function palette() { var q = viewParams.get('palette'); return palettes.indexOf(q) >= 0 ? q : settings.palette; }
+  function palette() { var q = viewParams.get('palette'); if (q === 'redwood') return 'sage'; return palettes.indexOf(q) >= 0 ? q : settings.palette; }
   function distance() { return layout() !== 'classic'; }
   function viewChanged(key, value) {
     settings[key] = value;
@@ -775,7 +775,7 @@
         d.documentElement.classList.toggle('xl', layout() === 'xl');
         ['stone','sage','slate'].forEach(function (k) { d.documentElement.classList.toggle(k, palette() === k); });
         var m = d.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute('content', ({stone:'#aeafa9',sage:'#b2c4b7',slate:'#172435'})[palette()] || (dark ? '#0E0F13' : '#F5F4F8'));
+        if (m) m.setAttribute('content', ({stone:'#aeafa9',sage:'#bdaa94',slate:'#172435'})[palette()] || (dark ? '#0E0F13' : '#F5F4F8'));
       } catch (e) { /* ignore */ }
     });
   }
