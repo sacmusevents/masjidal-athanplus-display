@@ -822,3 +822,75 @@ html:not(.distance).clock-small .next-line .k{font-size:.45em}
  html:not(.distance).clock-small .clock{font-size:11vw}
 }
 .clock-small .event-name,.distance .event-name{white-space:nowrap;display:block;line-height:1.05}
+
+/* Keep the display mounted while a panel is open. Audio and schedule timers stay live. */
+.panel-open .layout,.panel-open .top,.panel-open #banners,.panel-open #audioHelp{display:none}
+.panel-open body{padding-top:0}
+.panel-open .actions-wrap{position:sticky;top:0;z-index:42;background:var(--bg);margin:0;padding:.35em 0}
+.panel-open .actions{font-size:clamp(15px,1.45vw,28px)}
+.panel-open .act[aria-expanded=true]{background:var(--blue);color:var(--card);font-weight:700}
+.panel-open .act[aria-expanded=true]::after{content:" ×";font-weight:700}
+.panel-open #settings,.panel-open #monthly{margin:0}
+#settings{font-size:clamp(14px,min(1.35vw,2.42vh),30px);line-height:1.22;padding:.85em}
+.prefs{display:grid;grid-template-columns:1.08fr .92fr 1fr;gap:1em}
+.pref-group{min-width:0;display:flex;flex-direction:column;gap:.45em}
+.pref-group+.pref-group{border-left:1px solid var(--line);padding-left:1em}
+#settings h3{font-size:1em;letter-spacing:.035em;margin:0;color:var(--blue);text-transform:none}
+#settings .view-options{display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin:0}
+#settings .view-options label,#settings .masjid-form label,#settings .title-form{min-width:0;font-size:.88em;color:var(--text2);gap:.25em}
+#settings .settings-grid,#settings .rec-grid{grid-template-columns:minmax(0,1fr);gap:.42em;margin:0}
+#settings .switch-row,#settings .range-row,#settings .rec-item{font-size:.92em;padding:.36em .58em;border-radius:.65em;margin:0;gap:.35em;min-width:0;background:var(--pill)}
+#settings .switch-row{min-height:2.35em}
+#settings strong{font-weight:550}
+#settings .range-row{flex-direction:row;align-items:center;flex-wrap:wrap}
+#settings .range-row input[type=range]{width:auto;flex:1;min-width:5em}
+#settings .rec-ctl{min-width:0;gap:.35em}
+#settings select,#settings input:not([type=checkbox]):not([type=range]),#settings .btn{min-height:2.25em;padding:.3em .6em;font-size:1em;border-radius:.55em;max-width:100%;min-width:0}
+#settings select,#settings input:not([type=checkbox]):not([type=range]){background:var(--card);border:1px solid var(--muted);color:var(--ink)}
+#settings .btn{font-size:.9em}
+#settings .btn-play{width:2.55em;flex:none;background:var(--blue-soft)}
+#settings .rec-lbl{font-size:1em}
+#settings .rec-lbl small,#settings .switch-row small{font-size:.82em;color:var(--text2)}
+#settings .cue-len select{align-self:center}
+#cueSwitches{display:grid;gap:.33em;flex:1}
+.cue-line{display:flex;gap:.45em;align-items:stretch}
+.cue-line label{flex:1}
+#cueSwitches:not(.custom) .each-input{display:none}
+#settings .each-input input{width:4.6em}
+.masjid-settings{border-top:1px solid var(--line);margin-top:.7em;padding-top:.65em;display:grid;grid-template-columns:1fr auto;gap:.45em;align-items:end}
+.masjid-heading{grid-column:1/-1;display:flex;align-items:center;gap:.8em}
+#settings .fine{margin:0;color:var(--text2)}
+#masjidForm{grid-template-columns:.7fr 1fr 1.1fr auto;gap:.4em .6em}
+#masjidForm .btn-row{grid-column:auto;flex-wrap:nowrap}
+#masjidForm .btn{white-space:nowrap}
+#masjidForm p:empty{display:none}
+#masjidForm p:last-child{grid-column:1/-1}
+#resetDisplay{margin:0;align-self:center;color:var(--err)}
+#activity summary{cursor:pointer;color:var(--blue)}
+#activity{padding:.65em 1em}
+.panel-open #activity{margin:4em 0}
+.panel-open :focus{scroll-margin-top:5rem}
+@media(min-width:960px) and (min-height:540px){
+ .panel-open #settings{min-height:calc(100vh - 4.8em)}
+ .panel-open #settings .prefs{min-height:59vh}
+ .pref-group{justify-content:space-between}
+}
+@media(max-width:959px){
+ .prefs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pref-group:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;border:0;padding:0}
+ .pref-group:last-child h3,.pref-group:last-child .settings-grid:last-of-type{grid-column:1/-1}
+ #masjidForm{grid-template-columns:1fr 1fr}
+ #masjidForm .btn-row{grid-column:1/-1;flex-wrap:wrap}
+ .masjid-settings{display:block}
+ .masjid-heading{margin-bottom:.6em}
+ #resetDisplay{margin-top:.65em}
+}
+@media(max-width:640px){
+ .prefs,.pref-group:last-child,#masjidForm{grid-template-columns:minmax(0,1fr)}
+ .pref-group+.pref-group{border:0;border-top:1px solid var(--line);padding:.8em 0 0}
+ .panel-open .actions{font-size:14px;gap:.15em}
+ .panel-open .act{padding:.45em}
+ .panel-open .act-side{gap:.1em}
+ #settings{font-size:16px}
+ .panel-open :focus{scroll-margin-top:8rem}
+}

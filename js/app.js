@@ -1190,7 +1190,7 @@
     history.replaceState(null, '', location.pathname + qs + location.hash);           // kept for inner reloads
     if (SHELL) SHELL.history.replaceState(null, '', SHELL.location.pathname + qs + SHELL.location.hash);
     var link = TOPWIN.location.origin + TOPWIN.location.pathname + '?' + pageUrl(true).join('&');
-    $('mLink').textContent = link; $('mLink').href = link;
+    $('mLink').title = link; $('mLink').href = link;
   }
 
   function fmtAgo(ms) {
@@ -1302,7 +1302,12 @@
           log(labels[k] + ' countdown: ' + v + ' min');
         });
         var wrap = el('span', 'each-input'); wrap.appendChild(input); wrap.appendChild(el('small', '', 'min'));
-        row.appendChild(wrap);
+        var toggle = $('sw-cue-' + k).parentNode;
+        var line = el('div', 'cue-line');
+        toggle.parentNode.replaceChild(line, toggle);
+        line.appendChild(toggle);
+        line.appendChild(wrap);
+        return;
       } else {
         input.type = 'checkbox'; input.className = 'switch'; input.checked = settings[map][k];
         input.setAttribute('aria-label', FLAG_TEXT[map](k));
@@ -1460,18 +1465,18 @@
 
     // Iqamah reminders: switches, countdown length (one for all, or per reminder), test
     buildList('cueSwitches', 'cue', CUE_IDS, CUE_LABEL);
-    buildList('cueEach', 'cueEach', CUE_IDS, CUE_LABEL);
-    var cm = $('cueMinutes'), each = $('cueEach');
+    buildList('cueSwitches', 'cueEach', CUE_IDS, CUE_LABEL);
+    var cm = $('cueMinutes'), each = $('cueSwitches');
     cm.value = settings.cueMode === 'custom' ? 'custom' : String(settings.cueMinutes);
     if (cm.value === '') { // a saved value not in the list
       var o = document.createElement('option'); o.value = String(settings.cueMinutes); o.textContent = settings.cueMinutes + ' minutes';
       cm.insertBefore(o, cm.lastElementChild); cm.value = o.value;
     }
-    each.hidden = settings.cueMode !== 'custom';
+    each.classList.toggle('custom', settings.cueMode === 'custom');
     cm.addEventListener('change', function () {
       if (cm.value === 'custom') { settings.cueMode = 'custom'; log('Reminder countdown: custom for each prayer'); }
       else { settings.cueMode = 'all'; settings.cueMinutes = +cm.value || 1; log('Reminder countdown length: ' + settings.cueMinutes + ' min for all'); }
-      each.hidden = settings.cueMode !== 'custom';
+      each.classList.toggle('custom', settings.cueMode === 'custom');
       saveSettings();
     });
     $('btnTestCue').setAttribute('data-unlock', '');
@@ -1764,13 +1769,26 @@
   }
 
   /** close a panel opened by toggle() (no-op when it is already closed) */
-  function closePanel(btnId, panelId) { $(panelId).hidden = true; $(btnId).setAttribute('aria-expanded', 'false'); }
+  function panelState() {
+    var open = !$('settings').hidden || !$('monthly').hidden;
+    document.documentElement.classList.toggle('panel-open', open);
+    $('activity').hidden = $('settings').hidden;
+    if (!open) window.scrollTo(0, 0);
+  }
+  function closePanel(btnId, panelId) {
+    if ($(panelId).hidden) return;
+    $(panelId).hidden = true;
+    $(btnId).setAttribute('aria-expanded', 'false');
+    panelState();
+  }
   function toggle(btn, panel, onOpen) {
     btn.addEventListener('click', function () {
-      var open = panel.hidden;
-      panel.hidden = !open;
-      btn.setAttribute('aria-expanded', String(open));
-      if (open) { if (onOpen) onOpen(); panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (!panel.hidden) { closePanel(btn.id, panel.id); return; }
+      panel.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      if (onOpen) onOpen();
+      panelState();
+      window.scrollTo(0, 0);
     });
   }
 
@@ -1963,12 +1981,10 @@
     // one panel at a time: Settings and the Timetable never show together, and any other page
     // button closes Settings
     toggle($('btnSettings'), $('settings'), function () { closePanel('btnMonthly', 'monthly'); });
-    $('actions').addEventListener('click', function (e) {
-      for (var n = e.target; n && n !== this; n = n.parentNode) {
-        if (n.tagName === 'BUTTON') { if (n.id !== 'btnSettings' && n.id !== 'moreBtn') closePanel('btnSettings', 'settings'); return; }
-      }
+    toggle($('btnMonthly'), $('monthly'), function () {
+      closePanel('btnSettings', 'settings');
+      renderMonth(true);
     });
-    toggle($('btnMonthly'), $('monthly'), function () { renderMonth(true); });
     $('monthPrev').addEventListener('click', function () { if (--monthM < 1) { monthM = 12; monthY--; } renderMonth(false); });
     $('monthNext').addEventListener('click', function () { if (++monthM > 12) { monthM = 1; monthY++; } renderMonth(false); });
     // "Refresh" reloads the schedule; for 30 s afterwards the same button offers

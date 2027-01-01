@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=88">
+  <link rel="stylesheet" href="css/style.css?v=89">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -135,11 +135,18 @@
   </section>
 
   <section id="settings" class="panel card" hidden aria-labelledby="settingsTitle">
-    <h2 id="settingsTitle">Settings</h2>
+    <h2 id="settingsTitle" class="sr-only">Settings</h2>
+    <div class="prefs">
+      <div class="pref-group">
+        <h3>Display</h3>
     <div class="view-options">
       <label>Display layout<select id="layoutPick"><option value="classic">Classic</option><option value="distance">Distance</option><option value="xl">Distance XL</option></select></label>
       <label>Color palette<select id="palettePick"><option value="original">Original</option><option value="stone">TV Stone</option><option value="sage">Redwood</option><option value="slate">Slate</option></select></label>
     </div>
+      <label class="masjid-form title-form">Title (optional)
+        <input id="titleInput" maxlength="80" placeholder="e.g. your masjid's name">
+      </label>
+        <h3>Athan</h3>
     <div class="settings-grid">
       <label class="range-row">
         <span><strong>Volume</strong> <output id="volOut">80%</output></span>
@@ -150,7 +157,6 @@
       </div>
     </div>
 
-    <h3>Athan</h3>
     <div class="rec-grid">
       <div class="rec-item">
         <label for="athanPick" class="rec-lbl"><strong>Athan Recording</strong> <small id="athanState"></small></label>
@@ -161,33 +167,50 @@
         <div class="rec-ctl"><select id="athanFajrPick" aria-label="Fajr Athan recording"></select><button class="btn btn-play" id="btnTestFajr" type="button" aria-label="Test Fajr Athan" title="Test Fajr Athan">▶</button></div>
       </div>
     </div>
-    <p class="fine">Turn each prayer's Athan on or off with its bell in the prayer table.</p>
-
-    <h3>Iqamah reminders</h3>
-    <p class="fine">A full-screen countdown, then a chime. Turn each one on or off with its bell next to the Iqamah, Duha or Jumu'ah time.</p>
-    <details id="cueToggles" class="advanced"><summary>Choose reminders</summary>
-      <div class="prayer-switches" id="cueSwitches"></div>
-    </details>
-    <label class="range-row cue-len"><span><strong>Iqamah countdown length</strong></span>
+      </div>
+      <div class="pref-group">
+        <h3>Iqamah reminders</h3>
+    <label class="range-row cue-len"><span><strong>Countdown</strong></span>
       <div class="rec-ctl"><select id="cueMinutes">
         <option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option>
         <option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
         <option value="20">20 minutes</option><option value="30">30 minutes</option>
-        <option value="custom">Custom for each prayer…</option>
+        <option value="custom">Per prayer</option>
       </select><button class="btn btn-play" id="btnTestCue" type="button" aria-label="Test reminder" title="Test reminder">▶</button></div>
     </label>
-    <div id="cueEach" class="prayer-switches" hidden></div>
-
-    <h3>Screensaver</h3>
-    <p class="fine">Zikr over slowly moving colours protects the screen from burn-in. It stays clear of prayer times.</p>
+        <div id="cueSwitches"></div>
+      </div>
+      <div class="pref-group">
+        <h3>Screensaver</h3>
     <div class="settings-grid">
-      <label class="switch-row"><span><strong>Screensaver between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
+      <label class="switch-row"><span><strong>Between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
     </div>
-    <div class="btn-row" style="margin-top:.7em"><button class="btn" id="btnDhikrNow" type="button">▶ Show now</button></div>
+    <div class="btn-row"><button class="btn" id="btnDhikrNow" type="button">▶ Show now</button></div>
 
-    <h3>Masjid</h3>
-    <p class="fine">Currently showing <strong id="curMasjid"></strong> <span id="curMasjidSrc"></span>.
-      <span id="masjidHelp">To switch, enter the <code>masjid_id=…</code> from the masjid's AthanPlus or Masjidal link.</span></p>
+      <div class="settings-grid">
+        <label class="switch-row"><span><strong>Daily page refresh</strong><br><small id="watchdogInfo"></small></span>
+          <input type="checkbox" id="watchdogSwitch" class="switch"></label>
+        <label class="switch-row"><span><strong>All night</strong></span>
+          <input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
+        <label class="switch-row"><span><strong>Flag Fajr &amp; Isha changes</strong></span>
+          <input type="checkbox" id="iqChangeSwitch" class="switch"></label>
+        <label class="switch-row"><span><strong>Prohibited-time warning</strong><br><small>Sunrise until Duha</small></span>
+          <input type="checkbox" id="forbidSwitch" class="switch"></label>
+        <label class="switch-row" id="brightRow" hidden><span><strong>Screen brightness</strong></span>
+          <select id="brightness"><option value="0">Device setting</option><option value="40">40%</option><option value="60">60%</option><option value="80">80%</option><option value="100">100%</option></select></label>
+      </div>
+      <label class="range-row cue-len"><span><strong>Interval</strong></span>
+        <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select> min</span></label>
+      <label class="range-row cue-len"><span><strong>Duha</strong></span>
+        <select id="duhaPick"><option value="10">10 min after sunrise</option><option value="15">15 min after sunrise</option><option value="20">20 min after sunrise</option>
+          <option value="25">25 min after sunrise</option><option value="30">30 min after sunrise</option></select>
+      </label>
+      </div>
+    </div>
+    <div class="masjid-settings">
+      <div class="masjid-heading"><h3>Masjid</h3>    <p class="fine"><strong id="curMasjid"></strong> <span id="curMasjidSrc"></span>.
+      <span id="masjidHelp"></span></p>
+</div>
     <form id="masjidForm" class="masjid-form" autocomplete="off">
       <label>Masjidal ID<input id="mId" required maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" spellcheck="false" autocapitalize="off"></label>
       <label>Name (optional)<input id="mName" maxlength="80"></label>
@@ -198,37 +221,11 @@
         <button class="btn" type="button" id="mReset">Reset to default</button>
       </div>
       <p class="fine" id="mMsg" role="status"></p>
-      <p class="fine">Link to this setup: <a id="mLink" href="#"></a></p>
+      <p class="fine"><a id="mLink" href="#">Share link</a></p>
     </form>
 
-    <details class="advanced" id="advanced">
-      <summary>Advanced</summary>
-      <label class="masjid-form title-form">Title (optional)
-        <input id="titleInput" maxlength="80" placeholder="e.g. your masjid's name">
-      </label>
-      <div class="settings-grid">
-        <label class="switch-row"><span><strong>Daily page refresh</strong><br><small id="watchdogInfo"></small></span>
-          <input type="checkbox" id="watchdogSwitch" class="switch"></label>
-        <label class="switch-row"><span><strong>Screensaver all night</strong></span>
-          <input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
-        <label class="switch-row"><span><strong>Mark Fajr and Isha Iqamah changes</strong></span>
-          <input type="checkbox" id="iqChangeSwitch" class="switch"></label>
-        <label class="switch-row"><span><strong>Prohibited-time warning</strong><br><small>Sunrise until Duha</small></span>
-          <input type="checkbox" id="forbidSwitch" class="switch"></label>
-        <label class="switch-row" id="brightRow" hidden><span><strong>Screen brightness</strong></span>
-          <select id="brightness"><option value="0">Device setting</option><option value="40">40%</option><option value="60">60%</option><option value="80">80%</option><option value="100">100%</option></select></label>
-      </div>
-      <label class="range-row cue-len"><span><strong>Screensaver between prayers</strong></span>
-        <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select> min, one round</span></label>
-      <label class="range-row cue-len"><span><strong>Duha</strong></span>
-        <select id="duhaPick"><option value="10">10 min after sunrise</option><option value="15">15 min after sunrise</option><option value="20">20 min after sunrise</option>
-          <option value="25">25 min after sunrise</option><option value="30">30 min after sunrise</option></select>
-      </label>
-      <p class="fine">Source code: <a href="https://github.com/sacmusevents/masjidal-athanplus-display" target="_blank" rel="noopener">masjidal-athanplus-display</a></p>
-      <h3>Activity log</h3>
-      <ol id="log" class="log" reversed></ol>
-    </details>
     <button type="button" class="btn" id="resetDisplay">Reset display…</button>
+    </div>
     <dialog id="resetDialog" aria-labelledby="resetHeading" aria-describedby="resetInfo">
       <h2 id="resetHeading">Reset this display?</h2>
       <p id="resetInfo">This erases your saved masjid, settings, schedules, downloaded audio and activity history in this browser. The display will restart with its original settings. This cannot be undone.</p>
@@ -240,6 +237,11 @@
     <p id="resetStatus" role="status" class="fine" hidden></p>
   </section>
 
+  <details id="activity" class="panel card" hidden><summary>Activity and source code</summary>
+      <p class="fine">Source code: <a href="https://github.com/sacmusevents/masjidal-athanplus-display" target="_blank" rel="noopener">masjidal-athanplus-display</a></p>
+      <h3>Activity log</h3>
+      <ol id="log" class="log" reversed></ol>
+  </details>
   <section id="monthly" class="panel card" hidden aria-labelledby="monthTitle">
     <div class="month-head">
       <button class="btn" id="monthPrev" type="button" aria-label="Previous month">‹</button>
@@ -304,13 +306,13 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=88"></script>
-  <script src="js/masjid.js?v=88"></script>
-  <script src="js/core.js?v=88"></script>
-  <script src="js/data.js?v=88"></script>
-  <script src="js/audio-store.js?v=88"></script>
-  <script src="js/audio-engine.js?v=88"></script>
-  <script src="js/idle.js?v=88"></script>
-  <script src="js/app.js?v=88"></script>
+  <script src="js/config.js?v=89"></script>
+  <script src="js/masjid.js?v=89"></script>
+  <script src="js/core.js?v=89"></script>
+  <script src="js/data.js?v=89"></script>
+  <script src="js/audio-store.js?v=89"></script>
+  <script src="js/audio-engine.js?v=89"></script>
+  <script src="js/idle.js?v=89"></script>
+  <script src="js/app.js?v=89"></script>
 </body>
 </html>
