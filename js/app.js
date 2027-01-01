@@ -58,7 +58,7 @@
   var CUE_IDS = ['fajr', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah1', 'jumuah2', 'jumuah3'];
   var RECORDINGS = CFG.ATHAN_RECORDINGS || [];
   var FAJR_RECORDINGS = CFG.FAJR_RECORDINGS || [];
-  var tvDevice = /smart[- ]?tv|hbbtv|googletv|google tv|android tv|androidtv|tizen.+tv|web0s|webos.+tv|netcast|viera|bravia|aft[a-z0-9]+[ ;)]|fire tv|crkey|roku|\bTV\b/i.test(navigator.userAgent);
+  var tvDevice = /smart[- ]?tv|hbbtv|googletv|google tv|android tv|androidtv|tizen.+tv|web0s|webos.+tv|netcast|viera|bravia|\baft[a-z0-9]+\b|fire tv|crkey|roku|\bTV\b/i.test(navigator.userAgent);
   var layouts = ['classic','distance','xl'], palettes = ['original','stone','sage','slate'];
   var viewParams = new URLSearchParams(location.search);
   var SCHEMA = {
@@ -658,8 +658,8 @@
       line.appendChild(el('span','k',prefix + action + ' at ' + C.to12h(nx.time)));
       line.appendChild(el('span','event-name',name));
     } else {
-    line.appendChild(el('span', 'k', 'Next: '));
-    line.appendChild(document.createTextNode(momentText(plan.next)));
+      line.appendChild(el('span', 'k', 'Next: '));
+      line.appendChild(document.createTextNode(momentText(plan.next)));
     }
     plan.items.forEach(function (m) {
       var it = el('span', 'it');                 // a small box: label on top, time below
@@ -861,7 +861,8 @@
       cd.parentNode.className = 'progress-wrap';
       var highlighted = nx && nx.ymd === D.todayYmd() && (nx.prayer || (nx.kind === 'duha' || nx.kind === 'sunrise' ? 'sunrise' : ''));
       Array.prototype.forEach.call($('timesBody').rows, function (tr) {
-        tr.toggleAttribute('data-upcoming', !!highlighted && tr.id === 'row-' + highlighted);
+        if (highlighted && tr.id === 'row-' + highlighted) tr.setAttribute('data-upcoming', '');
+        else tr.removeAttribute('data-upcoming');
       });
     } else placeCountdown(cd, bar, !!phase);
     $('nextSub').innerHTML = ''; // the countdown above says it

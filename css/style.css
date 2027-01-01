@@ -718,3 +718,28 @@ html.slate{--bg:#172435;--card:#233449;--ink:#f2f6fb;--blue:#9bcaff;--blue-soft:
  .distance .hero-tools,.distance .dates,.distance .jumuah{font-size:12px}
  .distance .times .bell{font-size:11px}
 }
+.distance .actions.open .act-side{max-width:100%;flex-wrap:wrap}
+.distance .actions{max-width:100%}
+.distance .jpills{width:100%}
+.distance .jt{padding:.25em 1.22em .25em .2em}
+.distance .jt .bell{top:50%;right:0;transform:translateY(-50%)}
+.distance .jt small{font-size:.38em}
+.distance .next-line{max-width:100%;overflow-wrap:anywhere}
+.distance .clock-date{letter-spacing:0}
+.distance.times-off .layout{grid-template-columns:1fr}
+.distance .times .is-past:not([data-upcoming]) td{color:var(--text2);opacity:.8}
+.distance .times td.bcol{opacity:1!important}
+.distance .times .bell:not(.on){color:var(--muted)}
+.distance .times .bell.on,.distance .jt .bell.on{background:var(--blue-soft)}
+.distance .times [data-upcoming] .bell.on{background:var(--card)}
+.distance .times .bell:focus-visible,.distance .jt .bell:focus-visible{outline:2px solid var(--blue)}
+@media(max-aspect-ratio:11/10){
+ .distance .jt{font-size:4.2vw;padding-right:1.55em}
+ .distance .jt .bell{font-size:3.5vw}
+ .distance .times .bell{width:1.9em}
+ .distance .next-time .it{padding:.25em .4em}
+ .distance .next-line{font-size:5.25vw}
+ .xl .next-line{font-size:6.8vw}
+ .distance .clock-date{font-size:3.4vw}
+ .distance .clock small{font-size:.17em}
+}
