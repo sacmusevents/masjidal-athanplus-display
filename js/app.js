@@ -1393,6 +1393,7 @@
     });
 
     // Iqamah reminders: switches, countdown length (one for all, or per reminder), test
+    buildList('cueSwitches', 'cue', CUE_IDS, CUE_LABEL);
     buildList('cueEach', 'cueEach', CUE_IDS, CUE_LABEL);
     var cm = $('cueMinutes'), each = $('cueEach');
     cm.value = settings.cueMode === 'custom' ? 'custom' : String(settings.cueMinutes);
