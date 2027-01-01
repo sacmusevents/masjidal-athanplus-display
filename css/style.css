@@ -903,3 +903,50 @@ html:not(.distance).clock-small .next-line .k{font-size:.45em}
  .pref-group,#cueSwitches,#settings .settings-grid{gap:.25em}
  .masjid-settings{margin-top:.45em;padding-top:.45em}
 }
+
+/* Test display identification shares the tools row, outside the clock and countdown. */
+#viewLabel{align-self:center;font-size:clamp(12px,1.1vw,24px);font-weight:600;color:var(--text2);white-space:nowrap}
+html:not(.distance) .hero-tools{position:static;order:9;justify-content:center;align-items:center;margin:0}
+@media(max-width:700px) and (orientation:portrait){
+ .distance .hero-tools,.distance .dates{grid-column:1/-1;justify-self:center}
+}
+@media(max-width:370px){.hero-tools{flex-wrap:wrap;justify-content:center;gap:.1em}}
+html.curated #themeBtn{display:none}
+.curated .clock,.curated .clock small,.curated .next-time .it strong,.curated .times th{color:var(--dial)}
+.curated .clock-date{color:var(--text2);opacity:1}
+.curated .progress:not(.now):not(.soon) span{background:var(--dial)}
+.curated .times tr[data-upcoming] td:first-child,.curated:not(.distance) .times tr.is-next td:first-child{box-shadow:inset .1em 0 var(--blue)}
+html.curated.distance .times tr[data-upcoming] td{opacity:1}
+html.curated:not(.dark){--soon:#8a310b;--soon-bg:#f6d3a7;--now:#105835;--now-bg:#c3e5c9;--err:#952435;--warn:#813900}
+html.curated.dark{--soon:#ffbd79;--soon-bg:#542e19;--now:#8be7b0;--now-bg:#154231;--err:#ff9e96}
+.curated.dark input.switch:checked::after{background:var(--bg)}
+html.dune{
+ --bg:#bda989;--card:#eadcc3;--ink:#382719;--dial:#803b1c;--blue:#134c55;--tile:#e2c59b;--text2:#4a392a;--muted:#5c4b3b;--faint:#6a5a49;--line:#bfb19a;--pill:#dcceb5;--blue-soft:#c3d6ce;--blue-2:#1f4042;
+}
+html.porcelain{
+ --bg:#99afba;--card:#d9e5e9;--ink:#192d40;--dial:#194d82;--blue:#763452;--tile:#c4d6e4;--text2:#2c3f51;--muted:#3f5262;--faint:#4f616f;--line:#abb9c0;--pill:#cad6db;--blue-soft:#e4cbd3;--blue-2:#58324c;
+}
+html.olive-grove{
+ --bg:#aaa88b;--card:#e0dfc7;--ink:#272c1a;--dial:#3d521a;--blue:#72341d;--tile:#d0d4af;--text2:#3a3e2b;--muted:#4c503d;--faint:#5b5e4a;--line:#b4b49d;--pill:#d1d1b9;--blue-soft:#eac8a9;--blue-2:#5a311c;
+}
+html.rose-clay{
+ --bg:#bda09a;--card:#ebd9d1;--ink:#38242c;--dial:#792d46;--blue:#164f50;--tile:#e5bfb4;--text2:#4a363c;--muted:#5c484d;--faint:#6a575a;--line:#c0aea9;--pill:#ddcbc4;--blue-soft:#c4d7d0;--blue-2:#214144;
+}
+html.lavender-mist{
+ --bg:#aca5bf;--card:#e2deeb;--ink:#292438;--dial:#513584;--blue:#244969;--tile:#d4c9e4;--text2:#3b374a;--muted:#4e495c;--faint:#5d586a;--line:#b6b1c0;--pill:#d3cfdd;--blue-soft:#c6d6e6;--blue-2:#263d59;
+}
+html.minaret{
+ --bg:#0b201f;--card:#143331;--ink:#e3f4eb;--dial:#f5d08d;--blue:#89e5cc;--tile:#394235;--text2:#cee1d8;--muted:#bacdc6;--faint:#a9beb7;--line:#46615e;--pill:#254240;--blue-soft:#204b46;--blue-2:#a6ead6;
+}
+html.midnight-ink{
+ --bg:#10162c;--card:#1c2542;--ink:#e5edff;--dial:#b4caff;--blue:#f5cb83;--tile:#2c395a;--text2:#d1d9ec;--muted:#bdc5d9;--faint:#adb5ca;--line:#4c556f;--pill:#2c3551;--blue-soft:#403947;--blue-2:#f0d6ab;
+}
+html.ember{
+ --bg:#231919;--card:#352526;--ink:#ffe9da;--dial:#ffb482;--blue:#f6d994;--tile:#4d3230;--text2:#ebd5c8;--muted:#d7c2b6;--faint:#c6b2a8;--line:#655451;--pill:#453534;--blue-soft:#51402e;--blue-2:#f9deaa;
+}
+html.moonwater{
+ --bg:#0e202c;--card:#183343;--ink:#e4f6ff;--dial:#86deef;--blue:#e1c4ff;--tile:#21465a;--text2:#d0e2ec;--muted:#bbcfd9;--faint:#abbfca;--line:#496270;--pill:#284352;--blue-soft:#3a3b59;--blue-2:#e2d4ff;
+}
+html.basalt{
+ --bg:#131516;--card:#232627;--ink:#e9eae6;--dial:#f1eee2;--blue:#bbd99e;--tile:#343839;--text2:#d5d6d3;--muted:#c1c3c0;--faint:#b2b3b1;--line:#535555;--pill:#333636;--blue-soft:#364535;--blue-2:#cadeb5;
+}

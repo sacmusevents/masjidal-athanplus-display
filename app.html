@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=90">
+  <link rel="stylesheet" href="css/style.css?v=91">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -89,7 +89,7 @@
         </div>
       </div>
       <div class="progress-wrap" id="progressWrap" data-edit role="button" tabindex="0" aria-label="Cycle display layout between Classic, Distance and Distance XL" title="Tap to switch display layout"><div class="countdown" id="countdown" aria-live="off"></div><div class="progress" aria-hidden="true"><span id="progressBar"></span></div></div>
-      <div class="hero-tools"><button id="timesBtn" class="icon-chip times-btn" type="button" data-idle-hide data-edit aria-pressed="true" title="Hide the prayer times" aria-label="Hide the prayer times"><svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><g fill="currentColor"><circle cx="5" cy="7" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="5" cy="17" r="1.5"/></g><path d="M9.5 7h10M9.5 12h10M9.5 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="themeBtn" class="icon-chip" type="button" data-idle-hide data-edit></button><button id="paletteBtn" class="icon-chip" type="button" data-idle-hide data-edit aria-label="Next color palette">
+      <div class="hero-tools"><span id="viewLabel" role="status"></span><button id="timesBtn" class="icon-chip times-btn" type="button" data-idle-hide data-edit aria-pressed="true" title="Hide the prayer times" aria-label="Hide the prayer times"><svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><g fill="currentColor"><circle cx="5" cy="7" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="5" cy="17" r="1.5"/></g><path d="M9.5 7h10M9.5 12h10M9.5 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="themeBtn" class="icon-chip" type="button" data-idle-hide data-edit></button><button id="paletteBtn" class="icon-chip" type="button" data-idle-hide data-edit aria-label="Next color palette">
         <svg viewBox="0 0 24 24" width="1.25em" height="1.25em" style="vertical-align:-.22em" aria-hidden="true" fill="currentColor">
           <path d="M12 2a10 10 0 1 0 0 20c2 0 2.8-1.9 1.7-3.4S13.4 15 15.5 15H18c2.6 0 4-1.8 4-4C22 6 17.5 2 12 2Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
           <circle cx="6.5" cy="12" r="1.5"/><circle cx="9" cy="7.5" r="1.5"/><circle cx="14" cy="6.8" r="1.5"/><circle cx="17.8" cy="10" r="1.5"/>
@@ -145,7 +145,7 @@
         <h3>Display</h3>
     <div class="view-options">
       <label>Display layout<select id="layoutPick"><option value="classic">Classic</option><option value="distance">Distance</option><option value="xl">Distance XL</option></select></label>
-      <label>Color palette<select id="palettePick"><option value="original">Original</option><option value="stone">TV Stone</option><option value="sage">Redwood</option><option value="slate">Slate</option></select></label>
+      <label>Color palette<select id="palettePick"><option value="original">Original</option><option value="stone">TV Stone</option><option value="sage">Redwood</option><option value="slate" data-dark>Slate</option><option value="dune">Dune</option><option value="porcelain">Porcelain</option><option value="olive-grove">Olive Grove</option><option value="rose-clay">Rose Clay</option><option value="lavender-mist">Lavender Mist</option><option value="minaret" data-dark>Minaret</option><option value="midnight-ink" data-dark>Midnight Ink</option><option value="ember" data-dark>Ember</option><option value="moonwater" data-dark>Moonwater</option><option value="basalt" data-dark>Basalt</option></select></label>
     </div>
       <label class="masjid-form title-form">Title (optional)
         <input id="titleInput" maxlength="80" placeholder="e.g. your masjid's name">
@@ -311,13 +311,13 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=90"></script>
-  <script src="js/masjid.js?v=90"></script>
-  <script src="js/core.js?v=90"></script>
-  <script src="js/data.js?v=90"></script>
-  <script src="js/audio-store.js?v=90"></script>
-  <script src="js/audio-engine.js?v=90"></script>
-  <script src="js/idle.js?v=90"></script>
-  <script src="js/app.js?v=90"></script>
+  <script src="js/config.js?v=91"></script>
+  <script src="js/masjid.js?v=91"></script>
+  <script src="js/core.js?v=91"></script>
+  <script src="js/data.js?v=91"></script>
+  <script src="js/audio-store.js?v=91"></script>
+  <script src="js/audio-engine.js?v=91"></script>
+  <script src="js/idle.js?v=91"></script>
+  <script src="js/app.js?v=91"></script>
 </body>
 </html>

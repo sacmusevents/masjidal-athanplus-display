@@ -59,7 +59,7 @@
   var RECORDINGS = CFG.ATHAN_RECORDINGS || [];
   var FAJR_RECORDINGS = CFG.FAJR_RECORDINGS || [];
   var tvDevice = new URLSearchParams(location.search).get('tv') === '1' || /smart[- ]?tv|hbbtv|googletv|google tv|android tv|androidtv|tizen.+tv|web0s|webos.+tv|netcast|viera|bravia|\baft[a-z0-9]+\b|fire tv|crkey|roku|\bTV\b/i.test(navigator.userAgent);
-  var layouts = ['classic','distance','xl'], palettes = ['original','stone','sage','slate'];
+  var layouts = ['classic','distance','xl'], palettes = Array.from($('palettePick').options, function (o) { return o.value; });
   var viewParams = new URLSearchParams(location.search);
   var SCHEMA = {
     layout: [tvDevice ? 'distance' : 'classic', oneOf(layouts)],
@@ -762,7 +762,7 @@
   }
 
   function isDarkNow() {
-    if (palette() !== 'original') return palette() === 'slate';
+    if (palette() !== 'original') return $('palettePick').options[palettes.indexOf(palette())].hasAttribute('data-dark');
     return settings.theme === 'dark' || (settings.theme === 'auto' && autoDark());
   }
   function applyTheme() {
@@ -773,9 +773,13 @@
         d.documentElement.classList.toggle('dark', dark);
         d.documentElement.classList.toggle('distance', distance());
         d.documentElement.classList.toggle('xl', layout() === 'xl');
-        ['stone','sage','slate'].forEach(function (k) { d.documentElement.classList.toggle(k, palette() === k); });
+        var key = palette();
+        palettes.slice(1).forEach(function (k) { d.documentElement.classList.toggle(k, key === k); });
+        d.documentElement.classList.toggle('curated', ['original','stone','sage','slate'].indexOf(key) < 0);
+        var bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
         var m = d.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute('content', ({stone:'#aeafa9',sage:'#bdaa94',slate:'#172435'})[palette()] || (dark ? '#0E0F13' : '#F5F4F8'));
+        if (m && bg) m.setAttribute('content', bg);
+        if (d !== document) d.documentElement.style.backgroundColor = bg;
       } catch (e) { /* ignore */ }
     });
   }
@@ -811,6 +815,8 @@
   function renderTopButtons() {
     var pick = $('palettePick'), button = $('paletteBtn');
     pick.value = palette();
+    var label = pick.options[pick.selectedIndex].text + ' · ' + $('layoutPick').options[layouts.indexOf(layout())].text;
+    if ($('viewLabel').textContent !== label) $('viewLabel').textContent = label;
     button.title = 'Palette: ' + pick.options[pick.selectedIndex].text + '. Switch to ' +
       pick.options[(pick.selectedIndex + 1) % pick.options.length].text;
     button.setAttribute('aria-label', button.title);
