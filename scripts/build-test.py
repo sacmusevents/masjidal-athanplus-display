@@ -26,7 +26,7 @@ for file in git('ls-files','index.html','app.html','sw.js','css','js','data','as
   s=s.replace('function pingMasjid(id) {','function pingMasjid(id) { return;')
   s=s.replace('silent:    [false','silent:    [true')
  if file=='app.html':
-  s=s.replace('<header class="top">',f'''<div style="text-align:center;font-size:.85em;padding:.3em;color:var(--text2)">TEST · {version} &nbsp; <a target="_top" href="./previews/distance.html">Distance</a> · <a target="_top" href="./previews/">XL</a> · Sample layouts</div>
+  s=s.replace('<header class="top">',f'''<div style="text-align:center;font-size:.85em;padding:.3em;color:var(--text2)">TEST · {version} · <a target="_top" href="./">Classic</a> · <a target="_top" href="./?palette=stone">Classic + Stone</a> · <a target="_top" href="./previews/distance.html">Distance</a> · <a target="_top" href="./previews/">XL</a> · Sample layouts</div>
   <header class="top">''')
  if file=='sw.js':
   s=s.replace("new URL(req.url).origin !== self.location.origin","!req.url.startsWith(self.registration.scope)")

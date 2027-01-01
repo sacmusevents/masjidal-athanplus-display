@@ -630,3 +630,14 @@ input.switch.sm:checked::after { transform: translateX(1em); }
 #resetDialog:not([open]) { display: none; }
 #resetDialog::backdrop { background: rgba(0,0,0,.55); }
 #resetConfirm { background: #ad2831; color: white; }
+
+html.stone {
+ --bg:#aeaFA9; --card:#cfcec5; --ink:#19212c; --text2:#343d48;
+ --muted:#495462; --line:#b4b5ae; --tile:#c0bdb2;
+ --blue:#133f78; --blue-soft:#aabed0;
+ --soon:#913608; --soon-bg:#e4bea0; --now:#075b3f; --now-bg:#a5c8b2;
+ --shadow:0 2px 6px #23283214;
+
+ --faint:#63666b; --pill:#bfbfb8; --blue-2:#12335e;
+}
+html.stone #themeBtn {display:none}

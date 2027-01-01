@@ -724,17 +724,19 @@
     var p = C.zonedParts(now(), tz()), cur = C.pad(p.h) + ':' + C.pad(p.mi);
     return !(cur >= day.adhan.sunrise && cur < day.adhan.maghrib);
   }
+  var stonePreview = new URLSearchParams(location.search).get('palette') === 'stone';
   function isDarkNow() {
+    if (stonePreview) return false;
     return settings.theme === 'dark' || (settings.theme === 'auto' && autoDark());
   }
   function applyTheme() {
     var dark = isDarkNow();
-    try { localStorage.setItem(LS_THEME_NOW, dark ? 'dark' : 'light'); } catch (e) { /* memory only */ }
+    if (!stonePreview) try { localStorage.setItem(LS_THEME_NOW, dark ? 'dark' : 'light'); } catch (e) { /* memory only */ }
     [document].concat(SHELL ? [SHELL.document] : []).forEach(function (d) {
       try {
         d.documentElement.classList.toggle('dark', dark);
         var m = d.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute('content', dark ? '#0E0F13' : '#F5F4F8');
+        if (m) m.setAttribute('content', stonePreview ? '#aeafa9' : dark ? '#0E0F13' : '#F5F4F8');
       } catch (e) { /* ignore */ }
     });
   }
