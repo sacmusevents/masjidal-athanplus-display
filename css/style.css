@@ -568,17 +568,17 @@ html.locked .banner-x, html.locked #audioHelpClose, html.locked #helpClose { dis
 .hold-ring-bar { stroke: var(--blue); stroke-linecap: round; stroke-dasharray: 126; stroke-dashoffset: 126; }
 /* collapsed pencil (icon only): a ring fills around it */
 .more-btn.holding:not(.show-lbl) .hold-ring { opacity: 1; }
-.more-btn.holding:not(.show-lbl) .hold-ring-bar { animation: hold-ring var(--hold-ms, 1200ms) linear forwards; }
+.more-btn.holding:not(.show-lbl) .hold-ring-bar { animation: hold-ring var(--hold-ms, 1000ms) linear forwards; }
 @keyframes hold-ring { to { stroke-dashoffset: 0; } }
 /* expanded pencil (showing a label): a ring would sit over the text, so the pill fills with colour left-to-right instead */
 .more-btn.holding.show-lbl .hold-ring { display: none; }
-.more-btn.holding.show-lbl { background-image: linear-gradient(90deg, rgba(11, 71, 168, .22), rgba(11, 71, 168, .22)); background-repeat: no-repeat; background-size: 0% 100%; animation: hold-fill-btn var(--hold-ms, 1200ms) linear forwards; }
+.more-btn.holding.show-lbl { background-image: linear-gradient(90deg, rgba(11, 71, 168, .22), rgba(11, 71, 168, .22)); background-repeat: no-repeat; background-size: 0% 100%; animation: hold-fill-btn var(--hold-ms, 1000ms) linear forwards; }
 html.dark .more-btn.holding.show-lbl { background-image: linear-gradient(90deg, rgba(122, 167, 255, .22), rgba(122, 167, 255, .22)); }
 @keyframes hold-fill-btn { to { background-size: 100% 100%; } }
 /* a thin fill under a switch row / keep-label while it is being held */
 .hold-fill { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform: scaleX(0); transform-origin: left;
   background: var(--blue); border-radius: 2px; pointer-events: none; }
-.holding > .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms, 1200ms) linear; }
+.holding > .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms, 1000ms) linear; }
 .switch-row { position: relative; overflow: hidden; }
 .why-keep { position: relative; }
 @media (prefers-reduced-motion: reduce) { .more-btn.holding .hold-ring-bar, .holding > .hold-fill { animation: none; transition: none; } }
@@ -610,6 +610,7 @@ html.locked .more-btn { position: fixed; z-index: 82; left: max(14px, env(safe-a
 .saver-why[hidden] { display: none; }
 .saver-why-text { opacity: .85; }
 .why-keep { display: inline-flex; align-items: center; gap: .5em; cursor: pointer; }
+html:not(.locked) .why-hint { display: none; }
 .why-hint { opacity: .6; font-size: .92em; }
 .forbid-why { position: static; margin-top: 1em; color: inherit; }
 /* a smaller switch for the pop-up footers */
@@ -622,3 +623,10 @@ input.switch.sm:checked::after { transform: translateX(1em); }
   color: var(--muted); opacity: .75; font-size: .85em; }
 .offline-mark[hidden] { display: none; }
 .offline-mark svg { width: 1.15em; height: 1.15em; }
+
+#resetDisplay { margin-top: 1rem; }
+#resetDialog { width: min(26rem, 90vw); box-sizing: border-box; padding: 1.3rem; border: 1px solid var(--line);
+  border-radius: 1rem; background: var(--card); color: var(--ink); line-height: 1.5; }
+#resetDialog:not([open]) { display: none; }
+#resetDialog::backdrop { background: rgba(0,0,0,.55); }
+#resetConfirm { background: #ad2831; color: white; }

@@ -42,6 +42,11 @@
   }
 
   root.AthanStore = {
+    clear: function () {
+      memory = {};
+      if (!available) return Promise.resolve();
+      return tx('readwrite', function (store) { return store.clear(); });
+    },
     persistent: function () { return available; },
     /** store a record (e.g. the cached Athan MP3: {src, type, data: ArrayBuffer, savedAt}) */
     put: function (key, rec) {

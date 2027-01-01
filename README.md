@@ -74,17 +74,18 @@ The page keeps the screen awake by itself while it is open (where the browser su
 
 - **Times come only from the masjid's own published schedule.** Nothing is calculated, so the page always agrees with the masjid's timetable, Iqamah changes included.
 - **Dark mode:** the button in the clock card's bottom-right corner shows the next look (☀ while dark, ☾ while light). Right after a switch it shows **A** for 5 seconds; tap it for **Auto** — light from the masjid's own sunrise until its Maghrib Adhan, dark the rest of the day (the *Auto* label then lingers briefly to confirm; a tap on it does nothing). Saved in the browser; the masjid picker follows it too.
-- **Duha time** and its reminder start off. Enable **Show Duha time** under **Settings → Advanced**, then use its bell for reminders.
+- **Duha time** always appears beside sunrise and in the next-event countdown. Its optional bell reminder starts off.
 - **Prohibited prayer time** starts off independently. When enabled, from sunrise until Duha, a see-through warm amber notice says *Prohibited prayer time — Ends in m:ss*; × closes it for that morning. Switch in **Settings → Advanced**. More prohibited times are planned in [BACKLOG.md](BACKLOG.md).
 - **Iqamah changes:** when the Fajr or Isha Iqamah differs from the day before, it shows in orange with a small *changed* tag (under the clock and in the table) for that day. Turn it off under **Settings → Advanced**.
-- **Edit mode & lock** — New tabs start unlocked. Lock or × Exit edit mode locks this tab across reloads. Idle time alone never locks it. To unlock, hold the full bottom-left **Hold to unlock** button until it fills (2 seconds). Enter or Space works too. Locking prevents scrolling and requests orientation lock where supported. Pop-up dismissals remain available.
-- **Hold to change a setting:** in Settings, every on/off switch needs a short **hold** to flip, so a stray tap can't change it. And when the **screensaver** or the **prohibited-time warning** is showing, a footer explains why it's there with a *hold to turn off* checkbox that switches that feature off (turn it back on in Settings).
+- **Edit mode & lock** — New tabs start unlocked. Lock or × Exit edit mode locks this tab across reloads. Idle time alone never locks it. To unlock, hold the full bottom-left **Hold to unlock** button until it fills (1 second). Enter or Space works too. Locking prevents scrolling and requests orientation lock where supported. Pop-up dismissals remain available.
+- **Switches** respond to a single tap. When locked, hold the switch at the bottom of a screensaver or prohibited-time warning for one second to turn that feature off. The × dismisses just this occurrence.
 - **Sound:** when the browser blocks sound, a see-through dark layer says *Tap anywhere to enable sound*; one tap enables it and the layer goes away.
 - **Idle screen:** after 10 minutes without a touch, the small controls (theme, bell unless Silent is on, the prayer-times × and list icon, the dots) fade out without moving anything; the next touch brings them back. Bells and times always stay.
 - **Athan status** in the table appears only when something went wrong (*missed* or *failed*).
 - **Hide the prayer times:** the × on the prayer-times card; the list icon in the clock card's corner brings them back.
 - **Peek at the prayer times:** with them hidden and outside edit mode, tap the clock card: they slide up over the page for 45 seconds (a thin bar runs down), and any tap closes them sooner.
 - **Silent mode:** the bell button in the same corner. While on it reads **🔕 Silent** (orange): no Athan plays (the table shows it as skipped, reason *silent mode*) and reminders still show but without the chime. It stays on through reloads until you tap it again.
+- **Settings → Reset display… → Erase and restart** clears saved display data in this browser and reopens the default display without shared-link overrides. Browser permissions stay unchanged.
 - **Settings → Advanced** (collapsed): daily page refresh, screensaver all night and how often, screen brightness (Fully Kiosk), Duha time and the activity log.
 - **Hero area:**
   - a large clock in the masjid's time zone; tap it (in edit mode) to cycle four looks: big with seconds, small with seconds, big, small

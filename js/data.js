@@ -195,14 +195,20 @@
     var ym = y + '-' + C.pad(m), from = ym + '-01', to = ym + '-' + C.pad(C.daysInMonth(y, m));
     var cached = monthCache[key];
     if (cached && Date.now() - cached.fetched < 30 * 60000) return Promise.resolve(cached);
+    var saved = {};
+    Object.keys(days).forEach(function (d) { if (d >= from && d <= to && C.validDay(days[d])) saved[d] = days[d]; });
+    if (meta.source === 'widget' && Object.keys(saved).length === C.daysInMonth(y, m)) {
+      return Promise.resolve({ days: saved, fetched: 0, source: 'widget' });
+    }
     return fetchJson(rangeUrl(from, to)).then(function (json) {
       var got = C.normalizeRange(json);
+      if (!Object.keys(got).some(function (d) { return d >= from && d <= to && C.validDay(got[d]); })) throw new Error('Empty timetable');
       var res = { days: got, fetched: Date.now(), source: 'live' };
       monthCache[key] = res;
       return res;
-    }, function () {
-      var fallback = {};
-      Object.keys(days).forEach(function (d) { if (d >= from && d <= to) fallback[d] = days[d]; });
+    }).catch(function () {
+      // A successful HTTP response can still contain an API error.
+      var fallback = saved;
       return fetchSnapshot().then(function (snap) {
         Object.keys(snap).forEach(function (d) { if (d >= from && d <= to && (!fallback[d] || (Date.parse(meta.snapshotGenerated) > meta.lastLiveOk && C.validDay(snap[d])))) fallback[d] = snap[d]; });
         return { days: fallback, fetched: 0, source: 'offline' };

@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=77">
+  <link rel="stylesheet" href="css/style.css?v=80">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -41,7 +41,7 @@
       <div class="forbid-left">Ends in <b id="forbidLeft">—</b></div>
       <div class="saver-why forbid-why">
         <label class="why-keep"><input type="checkbox" id="forbidKeep" class="switch sm" checked data-why="forbid" aria-label="Keep showing this warning"><span>Show this warning</span></label>
-        <span class="why-hint">Hold to turn off</span>
+        <span class="why-hint">Hold 1 second to turn off</span>
       </div>
     </div>
   </div>
@@ -59,7 +59,7 @@
     <div class="saver-why" id="dhikrWhy" hidden>
       <span class="saver-why-text" id="dhikrWhyText"></span>
       <label class="why-keep"><input type="checkbox" id="dhikrKeep" class="switch sm" checked aria-label="Keep showing this screensaver"><span id="dhikrKeepLbl">Show between prayers</span></label>
-      <span class="why-hint">Hold to turn off</span>
+      <span class="why-hint">Hold 1 second to turn off</span>
     </div>
     <button id="dhikrClose" class="cue-x" type="button" aria-label="Close the screensaver">×</button>
     <button id="dhikrSee" class="dhikr-see" type="button" hidden aria-pressed="true">Make solid</button>
@@ -206,8 +206,6 @@
           <input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
         <label class="switch-row"><span><strong>Mark Fajr and Isha Iqamah changes</strong></span>
           <input type="checkbox" id="iqChangeSwitch" class="switch"></label>
-        <label class="switch-row"><span><strong>Show Duha time</strong><br><small>Use the bell beside the time to enable its reminder</small></span>
-          <input type="checkbox" id="showDuhaSwitch" class="switch"></label>
         <label class="switch-row"><span><strong>Prohibited-time warning</strong><br><small>Sunrise until Duha</small></span>
           <input type="checkbox" id="forbidSwitch" class="switch"></label>
         <label class="switch-row" id="brightRow" hidden><span><strong>Screen brightness</strong></span>
@@ -223,6 +221,16 @@
       <h3>Activity log</h3>
       <ol id="log" class="log" reversed></ol>
     </details>
+    <button type="button" class="btn" id="resetDisplay">Reset display…</button>
+    <dialog id="resetDialog" aria-labelledby="resetHeading" aria-describedby="resetInfo">
+      <h2 id="resetHeading">Reset this display?</h2>
+      <p id="resetInfo">This erases your saved masjid, settings, schedules, downloaded audio and activity history in this browser. The display will restart with its original settings. This cannot be undone.</p>
+      <div class="sheet-actions">
+        <button type="button" class="btn" id="resetCancel" autofocus>Cancel</button>
+        <button type="button" class="btn" id="resetConfirm">Erase and restart</button>
+      </div>
+    </dialog>
+    <p id="resetStatus" role="status" class="fine" hidden></p>
   </section>
 
   <section id="monthly" class="panel card" hidden aria-labelledby="monthTitle">
@@ -285,13 +293,13 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=77"></script>
-  <script src="js/masjid.js?v=77"></script>
-  <script src="js/core.js?v=77"></script>
-  <script src="js/data.js?v=77"></script>
-  <script src="js/audio-store.js?v=77"></script>
-  <script src="js/audio-engine.js?v=77"></script>
-  <script src="js/idle.js?v=77"></script>
-  <script src="js/app.js?v=77"></script>
+  <script src="js/config.js?v=80"></script>
+  <script src="js/masjid.js?v=80"></script>
+  <script src="js/core.js?v=80"></script>
+  <script src="js/data.js?v=80"></script>
+  <script src="js/audio-store.js?v=80"></script>
+  <script src="js/audio-engine.js?v=80"></script>
+  <script src="js/idle.js?v=80"></script>
+  <script src="js/app.js?v=80"></script>
 </body>
 </html>
