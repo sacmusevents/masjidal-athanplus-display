@@ -986,3 +986,16 @@ html.beacon:not(.distance) .times tr.is-next,html.beacon.distance .times tr[data
 html.beacon:not(.distance) .times tr.is-next td,html.beacon.distance .times tr[data-upcoming] td{
  background:var(--blue-soft);color:var(--blue);font-weight:700
 }
+
+/* Lantern: umber surround, espresso cards, parchment text, muted brass
+   labels, amber clock and tobacco tiles. Keep the highlighted area small. */
+html.lantern{
+ --bg:#110e09;--card:#201a12;--ink:#e2ca98;--text2:var(--ink);
+ --muted:#bba579;--faint:var(--muted);--dial:#f1ad50;--blue:var(--ink);--blue-2:#f6dfa7;
+ --tile:#392b19;--pill:var(--tile);--line:#57432a;--blue-soft:var(--tile)
+}
+html.curated.lantern{--soon:#ff953e;--soon-bg:#412005;--now:#c5dc83;--now-bg:#283518}
+.lantern .hero .clock-date{color:var(--muted)}
+html.lantern:not(.distance) .times tr.is-next td,html.lantern.distance .times tr[data-upcoming] td{
+ background:var(--tile);color:var(--dial)
+}
