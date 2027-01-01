@@ -37,7 +37,7 @@
     LS_META = 'athan.scheduleMeta.v2.' + CFG.MASJID_ID + suffix;
   }
   function scheduleUrl(id) {
-    return id === CFG.DEFAULT_MASJID_ID ? CFG.SNAPSHOT_URL : 'data/schedules/' + encodeURIComponent(id) + '.json';
+    return id === CFG.DEFAULT_MASJID_ID ? CFG.SNAPSHOT_URL : CFG.SNAPSHOT_URL.replace(/schedule\.json$/, 'schedules/') + encodeURIComponent(id) + '.json';
   }
 
   function emit(reason) {
@@ -109,7 +109,11 @@
 
   function fetchSnapshot() {
     var gen = generation;
-    return fetchJson(scheduleUrl(CFG.MASJID_ID) + '?t=' + Math.floor(clockFn() / 60000), 10000).then(function (snap) {
+    var url = scheduleUrl(CFG.MASJID_ID);
+    return fetchJson(url + '?t=' + Math.floor(clockFn() / 60000), 10000).catch(function (error) {
+      if (url.charAt(0) !== '/') throw error;
+      return fetchJson(url.slice(url.indexOf('data/')), 5000);
+    }).then(function (snap) {
       if (gen !== generation || !snap || !snap.days) throw new Error('snapshot malformed');
       if (snap.masjid_id !== CFG.MASJID_ID) throw new Error('snapshot is for another masjid');
       if (Date.parse(snap.generated_at) < Date.parse(meta.snapshotGenerated)) throw new Error('Older snapshot');

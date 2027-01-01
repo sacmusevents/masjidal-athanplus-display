@@ -26,8 +26,9 @@ for file in git('ls-files','index.html','app.html','sw.js','css','js','data','as
   s=s.replace('function pingMasjid(id) {','function pingMasjid(id) { return;')
   s=s.replace('silent:    [false','silent:    [true')
  if file=='app.html':
-  s=s.replace('<header class="top">',f'''<div style="text-align:center;font-size:.85em;padding:.3em;color:var(--text2)">TEST · {version} · <a target="_top" href="./">Classic</a> · <a target="_top" href="./?palette=stone">Classic + Stone</a> · <a target="_top" href="./previews/distance.html">Distance</a> · <a target="_top" href="./previews/">XL</a> · Sample layouts</div>
-  <header class="top">''')
+  s=s.replace('<span id="footUpdated">', f'<span>TEST · {version}</span><span id="footUpdated">')
+ if file=='js/config.js':
+  s=s.replace("SNAPSHOT_URL: 'data/schedule.json'", "SNAPSHOT_URL: '/masjidal-athanplus-display/data/schedule.json'")
  if file=='sw.js':
   s=s.replace("new URL(req.url).origin !== self.location.origin","!req.url.startsWith(self.registration.scope)")
   s=s.replace("return caches.match(req.url.split('?')[0]).then(function (r) { return r || caches.match('index.html'); });","return caches.open(CACHE).then(function(c){ return c.match(req.url.split('?')[0]).then(function(r){ return r || c.match('index.html'); }); });")

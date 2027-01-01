@@ -641,3 +641,80 @@ html.stone {
  --faint:#63666b; --pill:#bfbfb8; --blue-2:#12335e;
 }
 html.stone #themeBtn {display:none}
+
+/* Independent display palettes. Original retains the existing Auto/light/dark switch. */
+html.sage{--bg:#b2c4b7;--card:#dbe6da;--text2:#324e48;--ink:#142f27;--blue:#075a50;--blue-soft:#b0d5c6;--line:#b9ccbd;--tile:#ccd9cb;--pill:#c6d8ca;--faint:#536b62;--muted:#465f57}
+html.slate{--bg:#172435;--card:#233449;--ink:#f2f6fb;--blue:#9bcaff;--blue-soft:#304e70;--text2:#d6e1ec;--muted:#afc0d4;--faint:#98aac0;--line:#40556d;--tile:#35475c;--pill:#31475f}
+.sage #themeBtn,.slate #themeBtn{display:none}
+.view-options{display:flex;flex-wrap:wrap;gap:1em;margin:.8em 0}
+.view-options label{display:grid;gap:.4em;flex:1 1 11em;font-weight:600}
+.view-options select{font:inherit;padding:.6em;border:1px solid var(--muted);color:var(--ink);background:var(--card);border-radius:.65em}
+.distance body{max-width:none;padding:.7vw}
+.distance .banners:empty{margin:0}
+.distance .layout{gap:1vw;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.distance .hero,.distance .today{min-width:0;padding:1vw;line-height:1.12;min-height:86vh}
+.distance .hero{align-items:center;justify-content:space-evenly;gap:.5vh;text-align:center}
+.distance .hero-row,.distance .next{display:contents}
+.distance .clock{order:1;font-size:min(13.1vw,22vh);letter-spacing:-.055em}
+.distance .clock-date{font-size:min(2.2vw,4vh);margin:.18em 0 0}
+.distance .next-line{order:2;line-height:1.03;letter-spacing:-.04em;font-size:min(4.55vw,7.6vh);font-weight:700}
+.distance .next-line .k{display:block;font-size:min(2.2vw,4vh);letter-spacing:0;margin-bottom:.2em}
+.distance .progress-wrap{order:3;padding:0;width:94%}
+.distance .countdown{position:static;transform:none;font-size:min(3.9vw,6.8vh);border:0;background:none;box-shadow:none;padding:0 0 .18em;line-height:1;letter-spacing:-.04em;color:var(--blue)}
+.distance .countdown:after,.distance .next-sub,.xl .next-time{display:none}
+.distance .countdown b{font-size:1.85em;font-weight:700;color:inherit}
+.distance .countdown.soon{color:var(--soon)}
+.distance .countdown.now{color:var(--now)}
+.distance .next-time{order:4;font-size:min(2.65vw,4.5vh);margin:0;gap:.35em}
+.distance .next-time .it{min-width:0;padding:.25em .55em}
+.distance .next-time:has(.it:nth-child(3)){font-size:min(2.15vw,3.8vh)}
+.distance .next-note,.distance .dates{order:5;margin:0;font-size:clamp(13px,1.15vw,26px)}
+.distance .hero-tools{order:6;position:static}
+.distance .today{padding:.7vw;flex-direction:column;justify-content:space-evenly}
+.distance:not(.times-off) .today{display:flex}
+.distance .times{font-size:min(3.1vw,5.6vh);height:68vh;letter-spacing:-.04em}
+.distance .times td,.distance .times th{padding:.12em .15em;white-space:nowrap}
+.distance .times td small{font-size:.37em}
+.distance .times .bell,.distance .jt .bell{font-size:clamp(14px,1.26vw,32px);width:1.7em}
+.distance .times tr.is-next:not([data-upcoming]) td{color:var(--text2)}
+.distance .times tr[data-upcoming] td{background:var(--blue-soft);color:var(--blue);font-weight:700}
+.distance .times td:first-child{border-radius:.3em 0 0 .3em}
+.distance .times td.iq{text-align:right}
+.distance .times .st-col{padding:0}
+.distance .times .st:not(:empty){position:absolute;right:1em;font-size:12px;transform:translateY(1.2em)}
+.distance .duha-l{display:block;font-size:.47em}
+.distance .jumuah{margin:.2em 0}
+.distance .jt{min-width:0;font-size:min(2.1vw,3.8vh);padding:.2em .6em}
+.distance .jumuah .jl{margin:0}
+.xl .clock{font-size:min(15.9vw,28vh)}
+.xl .next-line{font-size:min(7.1vw,12vh)}
+.xl .next-line .k{font-size:min(2.9vw,5vh)}
+.xl .countdown{font-size:min(5.7vw,9vh)}
+.distance:not(.no-secs) .clock{font-size:min(8.6vw,17vh)}
+.xl:not(.no-secs) .clock{font-size:min(10.6vw,21vh)}
+.distance.clock-small .clock{zoom:.82}
+.distance .clock small{font-size:.19em}
+@media(max-aspect-ratio:11/10){
+ .distance body{padding:1.5vw}
+ .distance .layout{grid-template-columns:minmax(0,1fr);gap:1.5vw}
+ .distance .hero,.distance .today{min-height:0;padding:1.6vw}
+ .distance .hero{display:grid;grid-template-columns:48% 52%;gap:.8vh 0}
+ .distance .clock{grid-row:1/3;grid-column:1;font-size:13.5vw}
+ .distance .next-line,.distance .progress-wrap{grid-column:2}
+ .distance .progress-wrap{margin:auto}
+ .distance .clock-date,.distance .next-line .k{font-size:3vw}
+ .distance .next-time,.distance .next-note{grid-column:1/-1;font-size:5.2vw}
+ .distance .next-time:has(.it:nth-child(3)){font-size:4vw}
+ .distance .dates{gap:.15em}
+ .distance .hero-tools{justify-self:end}
+ .distance .times{height:44vh;font-size:6.4vw}
+ .distance .jt{font-size:4.5vw}
+ .xl .clock{font-size:15.4vw}
+ .xl .next-line{font-size:6.8vw}
+ .xl .countdown{font-size:5.6vw}
+ .distance .times .bell{font-size:clamp(14px,3vw,24px)}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .distance .hero-tools,.distance .dates,.distance .jumuah{font-size:12px}
+ .distance .times .bell{font-size:11px}
+}

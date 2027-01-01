@@ -58,7 +58,13 @@
   var CUE_IDS = ['fajr', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah1', 'jumuah2', 'jumuah3'];
   var RECORDINGS = CFG.ATHAN_RECORDINGS || [];
   var FAJR_RECORDINGS = CFG.FAJR_RECORDINGS || [];
+  var tvDevice = /smart[- ]?tv|hbbtv|googletv|google tv|android tv|androidtv|tizen.+tv|web0s|webos.+tv|netcast|viera|bravia|aft[a-z0-9]+[ ;)]|fire tv|crkey|roku|\bTV\b/i.test(navigator.userAgent);
+  var layouts = ['classic','distance','xl'], palettes = ['original','stone','sage','slate'];
+  var viewParams = new URLSearchParams(location.search);
   var SCHEMA = {
+    layout: [tvDevice ? 'distance' : 'classic', oneOf(layouts)],
+    palette: [tvDevice ? 'stone' : 'original', oneOf(palettes)],
+    distanceClock: [1, oneOf([0,1,2,3])],
     enabled:   [perPrayer(true, C.PRAYERS), isBool], // Athan per prayer (there is no master switch: turn each off with its bell)
     athan:     [CFG.ATHAN_DEFAULT, oneOf(RECORDINGS.map(function (r) { return r.id; }))],
     athanFajr: [CFG.FAJR_DEFAULT || 'same', oneOf(['same'].concat(FAJR_RECORDINGS.map(function (r) { return r.id; })))], // 'same' = the recording above
@@ -110,6 +116,18 @@
       saveSettings();
     }
   })();
+  function layout() { var q = viewParams.get('layout'); return layouts.indexOf(q) >= 0 ? q : settings.layout; }
+  function palette() { var q = viewParams.get('palette'); return palettes.indexOf(q) >= 0 ? q : settings.palette; }
+  function distance() { return layout() !== 'classic'; }
+  function viewChanged(key, value) {
+    settings[key] = value;
+    viewParams.delete(key);
+    [window].concat(SHELL ? [SHELL] : []).forEach(function (w) {
+      var url = new URL(w.location.href); url.searchParams.delete(key);
+      w.history.replaceState(null, '', url.href);
+    });
+    saveSettings(); applyTheme(); applyClockMode(); renderTopButtons(); renderClock();
+  }
   function saveSettings() { try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ } }
   /** the recording for a prayer: Fajr uses settings.athanFajr unless it is 'same' */
   function currentRecording(prayer) {
@@ -632,8 +650,17 @@
       row.textContent = '—'; note.hidden = true;
       return;
     }
+    if (distance()) {
+      var nx = plan.next, name = nx.prayer ? LABEL[nx.prayer] : nx.name;
+      if (nx.kind === 'jumuah' && nx.name !== "Jumu'ah") name += " Jumu’ah";
+      var action = nx.kind === 'adhan' ? 'Adhan' : nx.kind === 'iqamah' ? 'Iqamah' : 'Next';
+      var prefix = nx.ymd !== D.todayYmd() ? 'Tomorrow · ' : '';
+      line.appendChild(el('span','k',prefix + action + ' at ' + C.to12h(nx.time)));
+      line.appendChild(el('span','event-name',name));
+    } else {
     line.appendChild(el('span', 'k', 'Next: '));
     line.appendChild(document.createTextNode(momentText(plan.next)));
+    }
     plan.items.forEach(function (m) {
       var it = el('span', 'it');                 // a small box: label on top, time below
       it.appendChild(el('span', 'lbl', m.name));
@@ -724,25 +751,28 @@
     var p = C.zonedParts(now(), tz()), cur = C.pad(p.h) + ':' + C.pad(p.mi);
     return !(cur >= day.adhan.sunrise && cur < day.adhan.maghrib);
   }
-  var stonePreview = new URLSearchParams(location.search).get('palette') === 'stone';
+
   function isDarkNow() {
-    if (stonePreview) return false;
+    if (palette() !== 'original') return palette() === 'slate';
     return settings.theme === 'dark' || (settings.theme === 'auto' && autoDark());
   }
   function applyTheme() {
     var dark = isDarkNow();
-    if (!stonePreview) try { localStorage.setItem(LS_THEME_NOW, dark ? 'dark' : 'light'); } catch (e) { /* memory only */ }
+    if (palette() === "original") try { localStorage.setItem(LS_THEME_NOW, dark ? 'dark' : 'light'); } catch (e) { /* memory only */ }
     [document].concat(SHELL ? [SHELL.document] : []).forEach(function (d) {
       try {
         d.documentElement.classList.toggle('dark', dark);
+        d.documentElement.classList.toggle('distance', distance());
+        d.documentElement.classList.toggle('xl', layout() === 'xl');
+        ['stone','sage','slate'].forEach(function (k) { d.documentElement.classList.toggle(k, palette() === k); });
         var m = d.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute('content', stonePreview ? '#aeafa9' : dark ? '#0E0F13' : '#F5F4F8');
+        if (m) m.setAttribute('content', ({stone:'#aeafa9',sage:'#b2c4b7',slate:'#172435'})[palette()] || (dark ? '#0E0F13' : '#F5F4F8'));
       } catch (e) { /* ignore */ }
     });
   }
   /* Auto follows the clock, so re-resolve when the look would change (minute tick, new schedule). */
   function refreshAutoTheme() {
-    if (settings.theme !== 'auto') return;
+    if (palette() !== 'original' || settings.theme !== 'auto') return;
     var was = document.documentElement.classList.contains('dark');
     if (autoDark() !== was) { applyTheme(); renderTopButtons(); }
   }
@@ -750,9 +780,10 @@
   /* Tapping the clock cycles four looks (saved): big with seconds, big, small, small with
      seconds. "Small" shrinks the clock and enlarges the next-prayer details beside it. */
   var CLOCK_MODES = ['big, with seconds', 'big, no seconds', 'small, no seconds', 'small, with seconds'];
-  function clockSecs() { return settings.clockMode === 0 || settings.clockMode === 3; }
+  function clockMode() { return distance() ? settings.distanceClock : settings.clockMode; }
+  function clockSecs() { return clockMode() === 0 || clockMode() === 3; }
   function applyClockMode() {
-    document.documentElement.classList.toggle('clock-small', settings.clockMode >= 2);
+    document.documentElement.classList.toggle('clock-small', clockMode() >= 2);
     document.documentElement.classList.toggle('no-secs', !clockSecs());
   }
   var THEME_ICON = { light: '\u2600\uFE0E', dark: '\u263E\uFE0E' }; // ☀ ☾ (text style, not emoji)
@@ -787,9 +818,9 @@
     if (!isEditing()) { nudgeEdit(); return; }
     // big + seconds → small + seconds → big → small (saved values keep their meaning)
     var order = [0, 3, 1, 2];
-    settings.clockMode = order[(order.indexOf(settings.clockMode) + 1) % order.length]; saveSettings();
+    settings[distance() ? 'distanceClock' : 'clockMode'] = order[(order.indexOf(clockMode()) + 1) % order.length]; saveSettings();
     applyClockMode(); renderClock();
-    log('Clock: ' + CLOCK_MODES[settings.clockMode]);
+    log('Clock: ' + CLOCK_MODES[clockMode()]);
   }
 
   function renderClock() {
@@ -824,7 +855,15 @@
     cd.className = 'countdown' + (phase ? ' ' + phase : '');
     bar.style.width = (nx && from && nx.at > from ? Math.min(100, Math.max(0, (n - from) / (nx.at - from) * 100)) : 0).toFixed(2) + '%';
     bar.parentNode.className = 'progress' + (phase ? ' ' + phase : '');
-    placeCountdown(cd, bar, !!phase);
+    if (distance()) {
+      cd.innerHTML = nx ? fmtDur(left, true) : '';
+      cd.style.left = '';
+      cd.parentNode.className = 'progress-wrap';
+      var highlighted = nx && nx.ymd === D.todayYmd() && (nx.prayer || (nx.kind === 'duha' || nx.kind === 'sunrise' ? 'sunrise' : ''));
+      Array.prototype.forEach.call($('timesBody').rows, function (tr) {
+        tr.toggleAttribute('data-upcoming', !!highlighted && tr.id === 'row-' + highlighted);
+      });
+    } else placeCountdown(cd, bar, !!phase);
     $('nextSub').innerHTML = ''; // the countdown above says it
 
     $('btnStopNow').hidden = !E.isPlaying();
@@ -1310,6 +1349,10 @@
   }
 
   function wireSettings() {
+    $('layoutPick').value = layout();
+    $('palettePick').value = palette();
+    $('layoutPick').onchange = function () { viewChanged('layout', this.value); };
+    $('palettePick').onchange = function () { viewChanged('palette', this.value); };
     wireReset();
     var vol = $('volume'); vol.value = Math.round(settings.volume * 100); $('volOut').textContent = vol.value + '%';
     vol.addEventListener('input', function () {
