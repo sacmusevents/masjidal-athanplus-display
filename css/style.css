@@ -644,10 +644,10 @@ html.stone #themeBtn {display:none}
 
 /* Independent display palettes. Original retains the existing Auto/light/dark switch. */
 html.sage{--bg:#c1c7c3;--card:#eeeee8;--ink:#111c21;--text2:#27343b;--blue:#00533c;--blue-2:#004632;--blue-soft:#c4e4d4;--line:#cbd0ce;--tile:#dedfd9;--pill:#dadeda;--faint:#58635f;--muted:#43524f}
-.sage:not(.distance) .times tr.is-next td,.sage .times tr[data-upcoming] td{background:#064c39;color:#fcfff9}
-.sage:not(.distance) .times tr.is-next .bell,.sage .times tr[data-upcoming] .bell{color:#fcfff9;background:transparent}
-.sage:not(.distance) .times tr.is-next .bell.on,.sage .times tr[data-upcoming] .bell.on{background:#e1f4e6;color:#004530}
-.sage .times tr[data-upcoming] td{opacity:1}
+.sage:not(.distance) .times tr.is-next td,html.sage.distance .times tr[data-upcoming] td{background:#064c39;color:#fcfff9}
+.sage:not(.distance) .times tr.is-next .bell,html.sage.distance .times tr[data-upcoming] .bell{color:#fcfff9;background:transparent}
+.sage:not(.distance) .times tr.is-next .bell.on,html.sage.distance .times tr[data-upcoming] .bell.on{background:#e1f4e6;color:#004530}
+html.sage.distance .times tr[data-upcoming] td{opacity:1}
 html.slate{--bg:#172435;--card:#233449;--ink:#f2f6fb;--blue:#9bcaff;--blue-soft:#304e70;--text2:#d6e1ec;--muted:#afc0d4;--faint:#98aac0;--line:#40556d;--tile:#35475c;--pill:#31475f}
 .sage #themeBtn,.slate #themeBtn{display:none}
 .view-options{display:flex;flex-wrap:wrap;gap:1em;margin:.8em 0}
