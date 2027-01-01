@@ -1,0 +1,4 @@
+# Device test release
+The test branch is the source. Use a separate worktree and never merge test-only files into main. Push reviewed source to origin test, then run python3 scripts/build-test.py with an empty directory. Publish only that directory to the test branch of sacmusevents/masjidal-athanplus-display-test. Verify build.txt against the source commit and check Pages deployment. Use an explicit release so a draft push cannot update devices. No production secrets or scheduled writes. Refresh schedule files from main before testing dates outside the saved range.
+
+Storage uses athan-test.* keys, athan_test_masjid, athan-test-db and athan-test-shell caches. Test builds use separate paths, silent defaults and no Stats4U. The host still shares browser permissions and storage quota. Use trusted code only. Test settings, reset in both directions, offline restart and service worker upgrades. Layout samples under previews/ use a fixed Friday and have no audio.
