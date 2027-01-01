@@ -694,9 +694,6 @@ html.slate{--bg:#172435;--card:#233449;--ink:#f2f6fb;--blue:#9bcaff;--blue-soft:
 .xl .next-line{font-size:min(7.1vw,12vh)}
 .xl .next-line .k{font-size:min(2.9vw,5vh)}
 .xl .countdown{font-size:min(5.7vw,9vh)}
-.distance:not(.no-secs) .clock{font-size:min(8.6vw,17vh)}
-.xl:not(.no-secs) .clock{font-size:min(10.6vw,21vh)}
-.distance.clock-small .clock{zoom:.82}
 .distance .clock small{font-size:.19em}
 @media(max-aspect-ratio:11/10){
  .distance body{padding:1.5vw}
@@ -756,3 +753,42 @@ html.slate{--bg:#172435;--card:#233449;--ink:#f2f6fb;--blue:#9bcaff;--blue-soft:
 #tvScroll button{background:var(--card);color:var(--blue);box-shadow:var(--shadow);border:1px solid var(--muted);border-radius:50%;width:clamp(40px,3.6vw,76px);aspect-ratio:1;font-size:1em;cursor:pointer}
 #tvScroll button:disabled{opacity:.38;cursor:default}
 #tvScroll button:hover:not(:disabled),#tvScroll button:focus-visible{background:var(--blue);color:var(--card)}
+
+/* Seconds use the meridiem column, leaving HH:MM unchanged in both modes. */
+.clock-suffix{display:inline-flex;flex-direction:column;align-items:center;vertical-align:baseline;margin-left:.055em;line-height:1.08;letter-spacing:0}
+.clock .clock-suffix small{margin:0;font-size:.18em;font-weight:600}
+.clock-seconds{font-size:.27em;letter-spacing:-.035em;font-weight:600}
+#clockTime{display:inline-flex;align-items:baseline}
+.clock-suffix{align-self:flex-end;margin-bottom:.115em}
+html:not(.distance) .clock{font-size:min(12vw,21vh)}
+html:not(.distance).clock-small .clock{font-size:min(6vw,10vh)}
+html:not(.distance).clock-small .next-line{font-size:min(4.6vw,8vh);letter-spacing:-.04em}
+html:not(.distance).clock-small .next-line .k{display:block;font-size:.53em;letter-spacing:0}
+html:not(.distance).clock-small .countdown{font-size:1.75em}
+html:not(.distance).clock-small .progress-wrap{padding-top:3.9em}
+.distance.clock-small .clock{font-size:min(6vw,10.5vh)}
+.distance.clock-small .next-line{font-size:min(7.2vw,12vh)}
+.distance.clock-small .next-line .k{font-size:min(2.9vw,5vh)}
+.distance.clock-small .countdown{font-size:min(5vw,8.4vh)}
+.xl.clock-small .clock{font-size:min(7vw,12vh)}
+.xl.clock-small .next-line{font-size:min(9.5vw,16vh)}
+.xl.clock-small .next-line .k{font-size:min(3.4vw,6vh)}
+.xl.clock-small .countdown{font-size:min(6.6vw,11vh)}
+.clock-small .event-name{display:block;line-height:1.06}
+.clock-small .clock-date{font-size:min(1.7vw,3vh)}
+@media(max-width:999px) and (orientation:portrait){
+ html:not(.distance) .clock{font-size:23vw}
+ html:not(.distance).clock-small .clock{font-size:12vw}
+ html:not(.distance).clock-small .next-line{font-size:9vw}
+}
+@media(max-aspect-ratio:11/10){
+ .distance.clock-small .hero{grid-template-columns:34% 66%}
+ .distance.clock-small .clock{font-size:8vw}
+ .xl.clock-small .clock{font-size:9vw}
+ .clock-small .clock-date{font-size:2.7vw}
+ .distance.clock-small .next-line{font-size:8vw}
+ .xl.clock-small .next-line{font-size:10vw}
+ .distance.clock-small .countdown{font-size:5.5vw}
+ .xl.clock-small .countdown{font-size:7vw}
+ .distance.clock-small .next-line .k{font-size:3.8vw}
+}

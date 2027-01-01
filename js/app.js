@@ -64,7 +64,6 @@
   var SCHEMA = {
     layout: [tvDevice ? 'distance' : 'classic', oneOf(layouts)],
     palette: [tvDevice ? 'stone' : 'original', oneOf(palettes)],
-    distanceClock: [1, oneOf([0,1,2,3])],
     enabled:   [perPrayer(true, C.PRAYERS), isBool], // Athan per prayer (there is no master switch: turn each off with its bell)
     athan:     [CFG.ATHAN_DEFAULT, oneOf(RECORDINGS.map(function (r) { return r.id; }))],
     athanFajr: [CFG.FAJR_DEFAULT || 'same', oneOf(['same'].concat(FAJR_RECORDINGS.map(function (r) { return r.id; })))], // 'same' = the recording above
@@ -106,6 +105,10 @@
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null'); } catch (e) { saved = null; }
     settings = readSettings(saved);
+    // Migrate the active layout's old preference once. Layout changes now preserve emphasis.
+    if (distance() && (!saved || saved.distanceClock !== undefined || saved.clockMode === undefined)) {
+      settings.clockMode = saved && SCHEMA.clockMode[1](saved.distanceClock) ? saved.distanceClock : 1;
+    }
     settings.wakeLock = true; // no longer a setting: always keep the screen awake
     if (saved && saved.master === false) { // the master switch is gone: carry an "all off" choice onto each prayer
       C.PRAYERS.forEach(function (p) { settings.enabled[p] = false; });
@@ -650,7 +653,7 @@
       row.textContent = '—'; note.hidden = true;
       return;
     }
-    if (distance()) {
+    if (distance() || clockMode() >= 2) {
       var nx = plan.next, name = nx.prayer ? LABEL[nx.prayer] : nx.name;
       if (nx.kind === 'jumuah' && nx.name !== "Jumu'ah") name += " Jumu’ah";
       var action = nx.kind === 'adhan' ? 'Adhan' : nx.kind === 'iqamah' ? 'Iqamah' : 'Next';
@@ -779,10 +782,11 @@
 
   /* Tapping the clock cycles four looks (saved): big with seconds, big, small, small with
      seconds. "Small" shrinks the clock and enlarges the next-prayer details beside it. */
-  var CLOCK_MODES = ['big, with seconds', 'big, no seconds', 'small, no seconds', 'small, with seconds'];
-  function clockMode() { return distance() ? settings.distanceClock : settings.clockMode; }
+  var CLOCK_MODES = ['Clock first with seconds', 'Clock first', 'Prayer first', 'Prayer first with seconds'];
+  function clockMode() { return settings.clockMode; }
   function clockSecs() { return clockMode() === 0 || clockMode() === 3; }
   function applyClockMode() {
+    $('clock').title = CLOCK_MODES[clockMode()] + ' · Tap to change emphasis or seconds';
     document.documentElement.classList.toggle('clock-small', clockMode() >= 2);
     document.documentElement.classList.toggle('no-secs', !clockSecs());
   }
@@ -818,7 +822,7 @@
     if (!isEditing()) { nudgeEdit(); return; }
     // big + seconds → small + seconds → big → small (saved values keep their meaning)
     var order = [0, 3, 1, 2];
-    settings[distance() ? 'distanceClock' : 'clockMode'] = order[(order.indexOf(clockMode()) + 1) % order.length]; saveSettings();
+    settings.clockMode = order[(order.indexOf(clockMode()) + 1) % order.length]; saveSettings();
     applyClockMode(); renderClock();
     log('Clock: ' + CLOCK_MODES[clockMode()]);
   }
@@ -828,8 +832,12 @@
     var h12 = p.h % 12 === 0 ? 12 : p.h % 12;
     var ct = $('clockTime');
     ct.innerHTML = '';
-    ct.appendChild(document.createTextNode(h12 + ':' + C.pad(p.mi) + (clockSecs() ? ':' + C.pad(p.s) : '')));
-    ct.appendChild(el('small', '', p.h >= 12 ? 'PM' : 'AM'));
+    ct.appendChild(document.createTextNode(h12 + ':' + C.pad(p.mi)));
+    var suffix = el('span', 'clock-suffix');
+    if (clockSecs()) suffix.appendChild(el('span', 'clock-seconds', C.pad(p.s)));
+    suffix.appendChild(el('small', '', p.h >= 12 ? 'PM' : 'AM'));
+    ct.appendChild(suffix);
+    $('clock').setAttribute('aria-label', ct.firstChild.nodeValue + (clockSecs() ? ':' + C.pad(p.s) : '') + ' ' + suffix.lastChild.textContent + '. ' + $('clock').title);
 
     // date rollover (masjid time zone) — re-render and refresh, no page reload
     if (p.ymd !== renderedYmd) {
