@@ -909,6 +909,7 @@ html:not(.distance).clock-small .next-line .k{font-size:.45em}
 html:not(.distance) .hero-tools{position:static;order:9;justify-content:center;align-items:center;margin:0}
 @media(max-width:700px) and (orientation:portrait){
  .distance .hero-tools,.distance .dates{grid-column:1/-1;justify-self:center}
+ .distance .hero-tools{margin:0}
 }
 @media(max-width:370px){.hero-tools{flex-wrap:wrap;justify-content:center;gap:.1em}}
 html.curated #themeBtn{display:none}
@@ -950,3 +951,4 @@ html.moonwater{
 html.basalt{
  --bg:#131516;--card:#232627;--ink:#e9eae6;--dial:#f1eee2;--blue:#bbd99e;--tile:#343839;--text2:#d5d6d3;--muted:#c1c3c0;--faint:#b2b3b1;--line:#535555;--pill:#333636;--blue-soft:#364535;--blue-2:#cadeb5;
 }
+.curated.dark .icon-chip.silent-on{color:var(--bg)}
