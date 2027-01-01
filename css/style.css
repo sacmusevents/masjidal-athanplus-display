@@ -999,3 +999,16 @@ html.curated.lantern{--soon:#ff953e;--soon-bg:#412005;--now:#c5dc83;--now-bg:#28
 html.lantern:not(.distance) .times tr.is-next td,html.lantern.distance .times tr[data-upcoming] td{
  background:var(--tile);color:var(--dial)
 }
+
+/* Harbor: sea-glass surround, mist cards, navy clock and text, steel
+   labels, burnt sienna prayer accent and pale blue secondary tiles. */
+html.harbor{
+ --bg:#94b2b9;--card:#d8e7e8;--ink:#10314b;--dial:var(--ink);--text2:var(--ink);
+ --muted:#375664;--faint:var(--muted);--blue:#853608;--blue-2:#622a08;
+ --tile:#b9d4dc;--pill:var(--tile);--line:#95b3bc;--blue-soft:var(--tile)
+}
+.harbor .event-name,.harbor .hero .countdown:not(.soon):not(.now) b{color:var(--blue)}
+.harbor .hero .progress:not(.now):not(.soon) span{background:var(--blue)}
+html.harbor:not(.distance) .times tr.is-next td,html.harbor.distance .times tr[data-upcoming] td{
+ background:var(--tile);color:var(--blue);font-weight:700
+}
