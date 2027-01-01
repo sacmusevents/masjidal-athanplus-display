@@ -966,6 +966,20 @@ html.courtyard{
  --soon:#ffad87;--soon-bg:#55281c;--now:#8ff1be;--now-bg:#104337;
  background:linear-gradient(155deg,#194754,#0b303a);color:var(--text2)
 }
+/* Forest shade, amber highlights and a redwood timetable. */
+html.redwood-court{
+ --bg:#ae9578;--card:#e9dcc3;--ink:#30261b;--text2:#422c1b;--muted:#59432d;
+ --faint:#695540;--line:#c7b293;--pill:#dbcaad;--tile:#d9ba91;
+ --blue:#16442f;--blue-2:#0f3122;--blue-soft:#bdcdb0;--dial:#713514;
+ --band:#184530;--band-text:#ffda86;--band-alert:#fff1ca;--band-alert-bg:#66340d
+}
+.redwood-court .hero{
+ --card:#163a2b;--ink:#ffda86;--dial:#f7ecd2;--text2:#e2e5cf;--muted:#d0d6ba;
+ --tile:#65391e;--line:#516b50;--blue:#ffda86;--pill:#31513c;
+ --soon:#ffb454;--soon-bg:#522d09;--now:#adf1a4;--now-bg:#164625;
+ background:linear-gradient(155deg,#204b36,#102e23);color:var(--text2)
+}
+.redwood-court .hero .silent-on,
 .courtyard .hero .silent-on{color:#37251c}
 
 /* Vesper keeps both cards dark. The prayer and its schedule share an apricot accent. */
@@ -977,16 +991,19 @@ html.vesper{
 }
 .vesper .hero{background:linear-gradient(160deg,#322b42,#231f30)}
 .vesper .event-name{color:var(--blue)}
+.redwood-court .hero .progress:not(.now):not(.soon) span,
 .courtyard .hero .progress:not(.now):not(.soon) span,
 .vesper .hero .progress:not(.now):not(.soon) span{background:var(--blue)}
-.courtyard .countdown:not(.soon):not(.now) b,.vesper .countdown:not(.soon):not(.now) b{color:var(--blue)}
+.redwood-court .countdown:not(.soon):not(.now) b,.courtyard .countdown:not(.soon):not(.now) b,.vesper .countdown:not(.soon):not(.now) b{color:var(--blue)}
 /* Reverse the selected row, including its bell and Duha label. */
+html.redwood-court:not(.distance) .times tr.is-next,html.redwood-court.distance .times tr[data-upcoming],
 html.courtyard:not(.distance) .times tr.is-next,html.courtyard.distance .times tr[data-upcoming],
 html.vesper:not(.distance) .times tr.is-next,html.vesper.distance .times tr[data-upcoming]{
  --blue:var(--band-text);--blue-soft:var(--band);--muted:var(--band-text);
  --text2:var(--band-text);--ink:var(--band-text);--card:var(--band);
  --soon:var(--band-alert);--soon-bg:var(--band-alert-bg)
 }
+html.redwood-court:not(.distance) .times tr.is-next td,html.redwood-court.distance .times tr[data-upcoming] td,
 html.courtyard:not(.distance) .times tr.is-next td,html.courtyard.distance .times tr[data-upcoming] td,
 html.vesper:not(.distance) .times tr.is-next td,html.vesper.distance .times tr[data-upcoming] td{
  background:var(--band,var(--blue-soft));color:var(--band-text,var(--blue))
