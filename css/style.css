@@ -792,3 +792,13 @@ html:not(.distance).clock-small .progress-wrap{padding-top:3.9em}
  .xl.clock-small .countdown{font-size:7vw}
  .distance.clock-small .next-line .k{font-size:3.8vw}
 }
+.actions.open .act-side{max-width:100%;flex-wrap:wrap}
+.actions{max-width:100%}
+html.clock-small:not(.distance) .clock{font-size:min(5.1vw,9vh)}
+html:not(.distance).clock-small .next-line{font-size:min(5.5vw,9.4vh)}
+html:not(.distance).clock-small .next-line .k{font-size:.45em}
+@media(max-width:999px) and (orientation:portrait){
+ html:not(.distance).clock-small .next-line{font-size:10vw}
+ html:not(.distance).clock-small .clock{font-size:11vw}
+}
+.clock-small .event-name,.distance .event-name{white-space:nowrap;display:block;line-height:1.05}

@@ -659,7 +659,13 @@
       var action = nx.kind === 'adhan' ? 'Adhan' : nx.kind === 'iqamah' ? 'Iqamah' : 'Next';
       var prefix = nx.ymd !== D.todayYmd() ? 'Tomorrow · ' : '';
       line.appendChild(el('span','k',prefix + action + ' at ' + C.to12h(nx.time)));
-      line.appendChild(el('span','event-name',name));
+      var eventName = el('span','event-name',name);
+      line.appendChild(eventName);
+      // Keep long Friday shift labels inside the card and portrait column.
+      var limit = $('clock').closest('.hero').clientWidth * (distance() && matchMedia('(max-aspect-ratio:11/10)').matches ? (clockMode() >= 2 ? .61 : .46) : .88);
+      if (eventName.scrollWidth > limit && limit > 0) {
+        eventName.style.fontSize = (limit / eventName.scrollWidth) + 'em';
+      }
     } else {
       line.appendChild(el('span', 'k', 'Next: '));
       line.appendChild(document.createTextNode(momentText(plan.next)));
