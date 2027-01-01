@@ -809,6 +809,11 @@
     themeTimer = ms ? setTimeout(function () { themeUi = 'idle'; renderTopButtons(); }, ms) : null;
   }
   function renderTopButtons() {
+    var pick = $('palettePick'), button = $('paletteBtn');
+    pick.value = palette();
+    button.title = 'Palette: ' + pick.options[pick.selectedIndex].text + '. Switch to ' +
+      pick.options[(pick.selectedIndex + 1) % pick.options.length].text;
+    button.setAttribute('aria-label', button.title);
     var t = $('themeBtn'), s = $('silentBtn'), dark = isDarkNow();
     // the icon is the next action (☀ while dark, ☾ while light). Right after a switch it offers
     // "A" (Auto) for a few seconds; choosing it shows "Auto" briefly, like Silent does.
@@ -1496,6 +1501,10 @@
     bindSwitch('iqChangeSwitch', 'iqChange', 'Mark Fajr and Isha Iqamah changes', function () { renderToday(); renderBells(); renderStatuses(); renderClock(); });
     bindSelect('duhaPick', 'duhaMinutes', function () { rebuildEvents(); renderToday(); renderBells(); renderClock(); log('Duha: ' + settings.duhaMinutes + ' min after sunrise'); });
     // top-bar buttons: light/dark (Auto → Light → Dark) and silent mode
+    $('paletteBtn').addEventListener('click', function () {
+      if (!isEditing()) return;
+      viewChanged('palette', palettes[(palettes.indexOf(palette()) + 1) % palettes.length]);
+    });
     $('themeBtn').addEventListener('click', function () {
       // "Auto" is only a confirmation label: a tap on it does nothing; it clears itself (see setThemeUi).
       if (themeUi === 'note') return;
