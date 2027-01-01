@@ -184,14 +184,17 @@
         <h3>Screensaver</h3>
     <div class="settings-grid">
       <label class="switch-row"><span><strong>Between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
+        <label class="switch-row"><span><strong>All night</strong></span>
+          <input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
     </div>
+      <label class="range-row cue-len"><span><strong>Interval</strong></span>
+        <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select> min</span></label>
     <div class="btn-row"><button class="btn" id="btnDhikrNow" type="button">▶ Show now</button></div>
 
+        <h3>Timing &amp; alerts</h3>
       <div class="settings-grid">
         <label class="switch-row"><span><strong>Daily page refresh</strong><br><small id="watchdogInfo"></small></span>
           <input type="checkbox" id="watchdogSwitch" class="switch"></label>
-        <label class="switch-row"><span><strong>All night</strong></span>
-          <input type="checkbox" id="dhikrNightSwitch" class="switch"></label>
         <label class="switch-row"><span><strong>Flag Fajr &amp; Isha changes</strong></span>
           <input type="checkbox" id="iqChangeSwitch" class="switch"></label>
         <label class="switch-row"><span><strong>Prohibited-time warning</strong><br><small>Sunrise until Duha</small></span>
@@ -199,8 +202,6 @@
         <label class="switch-row" id="brightRow" hidden><span><strong>Screen brightness</strong></span>
           <select id="brightness"><option value="0">Device setting</option><option value="40">40%</option><option value="60">60%</option><option value="80">80%</option><option value="100">100%</option></select></label>
       </div>
-      <label class="range-row cue-len"><span><strong>Interval</strong></span>
-        <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select> min</span></label>
       <label class="range-row cue-len"><span><strong>Duha</strong></span>
         <select id="duhaPick"><option value="10">10 min after sunrise</option><option value="15">15 min after sunrise</option><option value="20">20 min after sunrise</option>
           <option value="25">25 min after sunrise</option><option value="30">30 min after sunrise</option></select>
