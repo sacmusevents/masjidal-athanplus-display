@@ -958,7 +958,7 @@ html.courtyard{
  --bg:#a8a598;--card:#e1dccb;--ink:#192f33;--text2:#243d40;--muted:#425253;
  --faint:#515b57;--line:#b2b2a4;--pill:#cecbbd;--tile:#d2c3aa;
  --blue:#064956;--blue-2:#13353a;--blue-soft:#b1ccc6;--dial:#713922;
- --band:#104553;--band-text:#ffdf98
+ --band:#104553;--band-text:#ffdf98;--band-alert:#ffbda6;--band-alert-bg:#57251c
 }
 .courtyard .hero{
  --card:#113b46;--ink:#ffdf98;--dial:#f6edd4;--text2:#d2e3df;--muted:#bdd3d4;
@@ -973,7 +973,7 @@ html.vesper{
  --bg:#151320;--card:#282333;--ink:#f1e6df;--text2:#e0d7de;--muted:#c2b9ce;
  --faint:#aba3b6;--line:#4e4256;--pill:#393044;--tile:#413448;
  --blue:#ffc198;--blue-2:#ffdbbd;--blue-soft:#513747;--dial:#d4cafa;
- --band:#f1bb98;--band-text:#382332
+ --band:#f1bb98;--band-text:#382332;--band-alert:#671b2c;--band-alert-bg:#ffe3ce
 }
 .vesper .hero{background:linear-gradient(160deg,#322b42,#231f30)}
 .vesper .event-name{color:var(--blue)}
@@ -984,7 +984,8 @@ html.vesper{
 html.courtyard:not(.distance) .times tr.is-next,html.courtyard.distance .times tr[data-upcoming],
 html.vesper:not(.distance) .times tr.is-next,html.vesper.distance .times tr[data-upcoming]{
  --blue:var(--band-text);--blue-soft:var(--band);--muted:var(--band-text);
- --text2:var(--band-text);--ink:var(--band-text);--card:var(--band)
+ --text2:var(--band-text);--ink:var(--band-text);--card:var(--band);
+ --soon:var(--band-alert);--soon-bg:var(--band-alert-bg)
 }
 html.courtyard:not(.distance) .times tr.is-next td,html.courtyard.distance .times tr[data-upcoming] td,
 html.vesper:not(.distance) .times tr.is-next td,html.vesper.distance .times tr[data-upcoming] td{
