@@ -40,10 +40,15 @@
       playerVars: { playsinline:1, fs:0, origin:location.origin },
       events: {
         onReady:function (e) { player = e.target; player.mute(); checkAudio(); player.playVideo(); },
-        onError:function () { id('mkVideo').replaceWith(fallback()); }
+        onStateChange:function (e) { if (e.data === YT.PlayerState.ENDED) unavailable(); },
+        onError:unavailable
       }
     });
   };
+  function unavailable() {
+    player = null;
+    id('mkVideo').replaceWith(fallback());
+  }
   function fallback() {
     var a = document.createElement('a');
     a.id = 'mkVideo'; a.href = 'https://aloula.sba.sa/en/live/quran';
@@ -52,7 +57,7 @@
   }
   var api = document.createElement('script');
   api.src = 'https://www.youtube.com/iframe_api';
-  api.onerror = function () { id('mkVideo').replaceWith(fallback()); };
+  api.onerror = unavailable;
   document.head.appendChild(api);
   window.updateMakkah = function (clock, date, kind, event, left, percent) {
     id('mkClock').textContent = clock;
