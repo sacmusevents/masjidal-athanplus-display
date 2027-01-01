@@ -58,7 +58,7 @@
   var CUE_IDS = ['fajr', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah1', 'jumuah2', 'jumuah3'];
   var RECORDINGS = CFG.ATHAN_RECORDINGS || [];
   var FAJR_RECORDINGS = CFG.FAJR_RECORDINGS || [];
-  var tvDevice = /smart[- ]?tv|hbbtv|googletv|google tv|android tv|androidtv|tizen.+tv|web0s|webos.+tv|netcast|viera|bravia|\baft[a-z0-9]+\b|fire tv|crkey|roku|\bTV\b/i.test(navigator.userAgent);
+  var tvDevice = new URLSearchParams(location.search).get('tv') === '1' || /smart[- ]?tv|hbbtv|googletv|google tv|android tv|androidtv|tizen.+tv|web0s|webos.+tv|netcast|viera|bravia|\baft[a-z0-9]+\b|fire tv|crkey|roku|\bTV\b/i.test(navigator.userAgent);
   var layouts = ['classic','distance','xl'], palettes = ['original','stone','sage','slate'];
   var viewParams = new URLSearchParams(location.search);
   var SCHEMA = {
@@ -327,7 +327,7 @@
     $('moreLbl').textContent = on ? 'Exit edit mode' : 'Hold to unlock';
     b.classList.add('show-lbl');
     if (!on) { closePanel('btnSettings', 'settings'); closePanel('btnMonthly', 'monthly'); } // locking closes panels so none is left inert
-    if (on) { peekTimes(false); unlockOrientation(); } else { lockOrientation(); }
+    if (on) { peekTimes(false); unlockOrientation(); } else { window.scrollTo(0, 0); lockOrientation(); }
     if (!quiet) log(on ? 'Edit mode on' : 'Screen locked');
   }
   /* Peek: with the prayer times hidden and outside edit mode, a tap on the clock card slides the
@@ -1349,6 +1349,58 @@
     $('resetConfirm').addEventListener('click', reset);
   }
 
+  // Some TV browsers move a virtual cursor instead of sending arrow keys.
+  function wireTvScroll() {
+    if (!tvDevice && !/Silk\//i.test(navigator.userAgent)) return;
+    var controls = $('tvScroll'), timer, edge = 0;
+    function allowed() {
+      return isEditing() && !document.hidden && !$('resetDialog').open &&
+        ['masjidSheet','cue','dhikr','forbid','btnAudio'].every(function (id) { return $(id).hidden; });
+    }
+    function update() {
+      var max = document.documentElement.scrollHeight - innerHeight;
+      controls.hidden = max <= 2;
+      $('tvUp').disabled = scrollY <= 1;
+      $('tvDown').disabled = scrollY >= max - 1;
+    }
+    function move(dir, fraction) {
+      if (allowed()) window.scrollBy({top: Math.round(innerHeight * dir * fraction), behavior:'smooth'});
+    }
+    $('tvUp').onclick = function () { move(-1, .68); };
+    $('tvDown').onclick = function () { move(1, .68); };
+    function keys(e) {
+      if (!allowed() || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey ||
+          e.target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      var dir = {ArrowUp:-1,ArrowDown:1,PageUp:-1,PageDown:1}[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      window.scrollBy(0, Math.round(innerHeight * dir * (e.key.indexOf('Page') === 0 ? .75 : .15)));
+    }
+    document.addEventListener('keydown', keys);
+    if (SHELL) {
+      SHELL.document.addEventListener('keydown', keys);
+      window.addEventListener('pagehide', function () { SHELL.document.removeEventListener('keydown', keys); });
+    }
+    function cancel() { clearTimeout(timer); edge = 0; }
+    document.addEventListener('mousemove', function (e) {
+      var band = Math.max(14, innerHeight * .035);
+      var dir = e.clientY < band ? -1 : e.clientY > innerHeight - band ? 1 : 0;
+      if (!dir || !allowed() || e.buttons || e.target.closest('button,input,select,a')) return cancel();
+      if (edge === dir) return;
+      cancel(); edge = dir;
+      // A stationary cursor should never carry the page away indefinitely.
+      timer = setTimeout(function () { move(dir, .48); cancel(); }, 360);
+    });
+    document.addEventListener('mouseleave', cancel);
+    document.addEventListener('pointerdown', cancel, true);
+    window.addEventListener('blur', cancel);
+    window.addEventListener('scroll', update, {passive:true});
+    window.addEventListener('resize', update);
+    if (window.ResizeObserver) new ResizeObserver(update).observe(document.body);
+    else document.addEventListener('click', function () { setTimeout(update, 300); });
+    update();
+  }
+
   function wireSettings() {
     $('layoutPick').value = layout();
     $('palettePick').value = palette();
@@ -1848,6 +1900,7 @@
     })();
 
     wireSettings();
+    wireTvScroll();
     wireMasjidForm();
     wireMasjidPicker();
     renderMasjidInfo();
