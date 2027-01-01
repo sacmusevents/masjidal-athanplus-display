@@ -66,13 +66,14 @@
     wakeLock:  [true, isBool],                       // always on (no setting): the screen stays awake while the page is visible
     watchdog:  [true, isBool],
     // iqamah reminder (countdown + chime) per prayer, Duha and each Jumu'ah
-    cue:       [{ fajr: true, duha: true, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: false, jumuah2: false, jumuah3: false }, isBool],
+    cue:       [{ fajr: true, duha: false, dhuhr: true, asr: true, maghrib: true, isha: true, jumuah1: false, jumuah2: false, jumuah3: false }, isBool],
     cueMode:   ['all', oneOf(['all', 'custom'])],    // one countdown length for all, or one per reminder
     cueMinutes:[1, inRange(1, 60)],
     cueEach:   [perPrayer(1, CUE_IDS), inRange(1, 120)],
+    showDuha: [false, isBool],
     duhaMinutes: [15, oneOf([10, 15, 20, 25, 30])],
     iqChange:  [true, isBool],
-    forbidWarn: [true, isBool],                       // see-through warning from sunrise until Duha, with a countdown                        // Fajr / Isha Iqamah different from the day before: orange + "changed"  // Duha = the masjid's sunrise + this many minutes
+    forbidWarn: [false, isBool],                       // see-through warning from sunrise until Duha, with a countdown                        // Fajr / Isha Iqamah different from the day before: orange + "changed"  // Duha = the masjid's sunrise + this many minutes
     // screen care (dhikr display against burn-in)
     dhikr:     [true, isBool],
     dhikrNight:[true, isBool],
@@ -100,6 +101,8 @@
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null'); } catch (e) { saved = null; }
     settings = readSettings(saved);
+    // Keep a previously enabled reminder visible on devices upgrading from the old layout.
+    if (saved && saved.showDuha === undefined && settings.cue.duha) settings.showDuha = true;
     settings.wakeLock = true; // no longer a setting: always keep the screen awake
     if (saved && saved.master === false) { // the master switch is gone: carry an "all off" choice onto each prayer
       C.PRAYERS.forEach(function (p) { settings.enabled[p] = false; });
@@ -236,7 +239,7 @@
     }
     var SILENT = '\uD83D\uDCF5'; // 📵 under the Iqamah name: phones off
     var du = duhaTime(day);
-    add('duha', du, 'Duha time', 'Duha in', '', 'Sunrise ' + C.to12h(day.adhan.sunrise) + '  ·  Duha ' + C.to12h(du));
+    if (settings.showDuha && du) add('duha', du, 'Duha time', 'Duha in', '', 'Sunrise ' + C.to12h(day.adhan.sunrise) + '  ·  Duha ' + C.to12h(du));
     C.PRAYERS.forEach(function (p) {
       if (p === 'dhuhr' && jt.length) return; // on Friday Jumu'ah replaces the Dhuhr iqamah
       add(p, day.iqamah[p], LABEL[p] + ' Iqamah', LABEL[p] + ' iqamah in', SILENT,
@@ -286,10 +289,18 @@
      The page is a display first. Controls marked data-edit (bells, theme, silent, the clock's
      size tap, the prayer-times × and list icon) only act while html.edit is set; the pencil
      under the cards turns it on and opens the page buttons, its × turns it off. Leaving edit
-     mode (or 5 idle minutes) sets html.calm: those controls stay hidden until the pencil is
-     tapped again. Dismiss buttons (Athan, reminders, screensaver, warnings) always work. */
+     mode sets html.calm: those controls stay hidden until the pencil is
+     held again. Dismiss buttons (Athan, reminders, screensaver, warnings) always work. */
   function isEditing() { return document.documentElement.classList.contains('edit'); }
   function isLocked() { return document.documentElement.classList.contains('locked'); } // the resting state when not editing
+  function lockKey() { return 'athan.locked.v1' + (offset ? '.test' : ''); }
+  function chooseLock(locked) {
+    try {
+      if (locked) sessionStorage.setItem(lockKey(), '1');
+      else sessionStorage.removeItem(lockKey());
+    } catch (e) {}
+    setEdit(!locked);
+  }
   function setEdit(on, quiet) {
     var d = document.documentElement, b = $('moreBtn');
     d.classList.toggle('edit', on);
@@ -297,9 +308,9 @@
     d.classList.toggle('locked', !on);               // not editing = locked: no scroll, orientation held
     $('actions').classList.toggle('open', on);
     b.setAttribute('aria-expanded', String(on));
-    b.setAttribute('aria-label', on ? 'Exit edit mode' : 'Edit mode'); b.title = on ? 'Exit edit mode' : 'Hold to edit';
-    $('moreLbl').textContent = on ? 'Exit edit mode' : 'Hold to edit';
-    b.classList.toggle('show-lbl', on);
+    b.setAttribute('aria-label', on ? 'Exit edit mode' : 'Hold to unlock'); b.title = on ? 'Exit edit mode' : 'Hold to unlock';
+    $('moreLbl').textContent = on ? 'Exit edit mode' : 'Hold to unlock';
+    b.classList.add('show-lbl');
     if (!on) { closePanel('btnSettings', 'settings'); closePanel('btnMonthly', 'monthly'); } // locking closes panels so none is left inert
     if (on) { peekTimes(false); unlockOrientation(); } else { lockOrientation(); }
     if (!quiet) log(on ? 'Edit mode on' : 'Screen locked');
@@ -324,7 +335,7 @@
     if (isEditing()) return;
     var b = $('moreBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge', 'show-lbl');
     clearTimeout(nudgeTimer);
-    nudgeTimer = setTimeout(function () { b.classList.remove('nudge'); if (!isEditing()) b.classList.remove('show-lbl'); }, 3000);
+    nudgeTimer = setTimeout(function () { b.classList.remove('nudge'); }, 3000);
   }
   function editOnly(node) { // the nearest data-edit element around a tap target, or null
     for (var n = node; n && n.nodeType === 1; n = n.parentNode) if (n.hasAttribute('data-edit')) return n;
@@ -338,10 +349,11 @@
   var holdTimer = null, holdCell = null, holdFill = null, holdDone = false, holdX = 0, holdY = 0;
   function beginHold(cell, ring, onComplete) {
     endHold();
+    var duration = ring ? 2000 : LONGPRESS_MS;
     holdDone = false; holdCell = cell;
-    cell.classList.add('holding'); cell.style.setProperty('--hold-ms', LONGPRESS_MS + 'ms');
+    cell.classList.add('holding'); cell.style.setProperty('--hold-ms', duration + 'ms');
     if (!ring) { holdFill = document.createElement('span'); holdFill.className = 'hold-fill'; cell.appendChild(holdFill); void holdFill.offsetWidth; }
-    holdTimer = setTimeout(function () { holdDone = true; endHold(); swallowNextClick(); onComplete(); }, LONGPRESS_MS);
+    holdTimer = setTimeout(function () { holdDone = true; endHold(); swallowNextClick(); onComplete(); }, duration);
   }
   function endHold() {
     clearTimeout(holdTimer);
@@ -431,16 +443,16 @@
       if (k !== 'sunrise') ab.appendChild(mkBell('adhan', k));
       tr.appendChild(ab);
       // Sunrise row: the Iqamah column holds Duha (sunrise + offset), and its bell is the Duha reminder
-      var iq = timeCell('td', 'iq', k === 'sunrise' ? (day ? duhaTime(day) : null) : (day ? day.iqamah[k] : null));
+      var iq = timeCell('td', 'iq', k === 'sunrise' ? (day && settings.showDuha ? duhaTime(day) : null) : (day ? day.iqamah[k] : null));
       var wasIq = k === 'sunrise' ? '' : iqamahChangedFrom(t, k);
       if (wasIq) markChanged(iq, wasIq);
-      if (k === 'sunrise' && iq.firstChild) iq.insertBefore(el('small', 'duha-l', 'Duha '), iq.firstChild);
+      if (k === 'sunrise' && settings.showDuha && iq.firstChild) iq.insertBefore(el('small', 'duha-l', 'Duha '), iq.firstChild);
       if (day && k !== 'sunrise' && k !== 'fajr' && day.iqamah[k] && day.adhan[k] && day.iqamah[k] < day.adhan[k]) {
         iq.appendChild(el('span', 'flag', ' *')); flagged = true;
       }
       tr.appendChild(iq);
       var ib = el('td', 'bcol');
-      ib.appendChild(mkBell('cue', k === 'sunrise' ? 'duha' : k));
+      if (k !== 'sunrise' || settings.showDuha) ib.appendChild(mkBell('cue', k === 'sunrise' ? 'duha' : k));
       tr.appendChild(ib);
       var st = el('td', 'st-col');
       if (k !== 'sunrise') st.appendChild(el('span', 'st', ''));
@@ -568,7 +580,7 @@
       var jt = C.weekday(ymd) === 5 ? jumuahTimes(d) : [];
       function push(hhmm, m) { if (hhmm) { m.at = C.zonedToEpoch(ymd, hhmm, tz()); m.time = hhmm; m.ymd = ymd; out.push(m); } }
       push(d.adhan.sunrise, { kind: 'sunrise', name: 'Sunrise' });
-      push(duhaTime(d), { kind: 'duha', name: 'Duha' });
+      if (settings.showDuha) push(duhaTime(d), { kind: 'duha', name: 'Duha' });
       C.PRAYERS.forEach(function (p) {
         push(d.adhan[p], { kind: 'adhan', prayer: p, name: LABEL[p] });
         if (!(p === 'dhuhr' && jt.length)) push(d.iqamah[p], { kind: 'iqamah', prayer: p, name: 'Iqamah' });
@@ -596,7 +608,7 @@
     var plan = { next: nx, items: [], note: '' };
     if (nx.kind === 'sunrise' || nx.kind === 'duha') {
       plan.items = [find('sunrise'), find('duha')].filter(Boolean);
-      plan.note = 'No prayer from sunrise until Duha time';
+      if (settings.forbidWarn) plan.note = 'No prayer from sunrise until Duha time';
       return plan;
     }
     var sh = ms.filter(function (m) { return m.kind === 'jumuah' && m.ymd === nx.ymd; });
@@ -649,9 +661,8 @@
     var ms = moments();
     for (var i = 0; i < ms.length; i++) {
       if (ms[i].kind !== 'sunrise' || ms[i].at > n) continue;
-      for (var j = i + 1; j < ms.length; j++) {
-        if (ms[j].kind === 'duha' && ms[j].ymd === ms[i].ymd) { if (n < ms[j].at) return { key: ms[i].ymd, end: ms[j].at }; break; }
-      }
+      var end = C.zonedToEpoch(ms[i].ymd, duhaTime(D.getDay(ms[i].ymd)), tz());
+      if (n < end) return { key: ms[i].ymd, end: end };
     }
     return null;
   }
@@ -1156,7 +1167,7 @@
     chip.textContent = m.source === 'none' && firstRefreshDone ? 'No schedule loaded' : '';
     chip.className = 'chip err';
     chip.hidden = !chip.textContent;
-    $('footUpdated').textContent = 'Last live update: ' + fmtAgo(m.lastLiveOk) + (m.lastError ? ' · last error: ' + m.lastError : '');
+    $('footUpdated').textContent = m.source === 'widget' ? 'AthanPlus timetable checked ' + m.widgetChecked : 'Last live update: ' + fmtAgo(m.lastLiveOk) + (m.lastError ? ' · last error: ' + m.lastError : '');
 
     if (!today) {
       setBanner('data', 'err', 'Waiting for today\'s prayer times…', 'Retry now', function () { D.refresh('manual'); });
@@ -1195,7 +1206,7 @@
         td.colSpan = 13; tr.appendChild(td); body.appendChild(tr);
       }
       var jt = jumuahTimes(D.getDay(today));
-      $('monthSrc').textContent = (res.source === 'live' ? 'Live from Masjidal' : 'Offline: showing saved days only') +
+      $('monthSrc').textContent = (res.source === 'live' ? 'Live from Masjidal' : D.meta().source === 'widget' ? 'AthanPlus timetable' : 'Offline: showing saved days only') +
         (jt.length ? ' · Jumu\'ah: ' + jt.map(function (x) { return C.to12h(x); }).join(', ') : '');
     });
   }
@@ -1308,6 +1319,9 @@
     bindSwitch('dhikrSwitch', 'dhikr', 'Screensaver');
     bindSwitch('dhikrNightSwitch', 'dhikrNight', 'Screensaver all night');
     bindSelect('dhikrEvery', 'dhikrEvery');
+    bindSwitch('showDuhaSwitch', 'showDuha', 'Duha time', function () {
+      rebuildEvents(); renderToday(); renderBells(); renderClock();
+    });
     bindSwitch('forbidSwitch', 'forbidWarn', 'Prohibited-time warning', function () { renderClock(); });
     $('forbidClose').addEventListener('click', function () {
       forbidClosed = $('forbid').getAttribute('data-key') || ''; $('forbid').hidden = true; log('Prohibited-time warning closed');
@@ -1342,7 +1356,7 @@
       setInterval(applyBrightness, 5 * 60000);
     }
     $('btnDhikrNow').addEventListener('click', startDhikrManual);
-    $('btnDhikr').addEventListener('click', function () { if (isEditing()) setEdit(false); startDhikrManual(); });
+    $('btnDhikr').addEventListener('click', startDhikrManual);
     $('dhikrClose').addEventListener('click', dismissDhikr);
     $('dhikrSee').addEventListener('click', function () {
       settings.dhikrSeeThrough = !settings.dhikrSeeThrough; saveSettings(); renderDhikrLook();
@@ -1743,7 +1757,7 @@
       if (!$('monthly').hidden) renderMonth(false);
       var m = D.meta();
       if (reason === 'masjid-change') return; // cache shown; the live result logs next
-      if (reason !== 'init' || m.source !== 'live') log('Schedule ' + (m.source === 'live' ? 'refreshed (live)' : 'refresh failed: ' + m.lastError + ' (using ' + m.source + ')'), m.source !== 'live');
+      if (reason !== 'init' || m.source !== 'live') log(m.source === 'widget' ? 'Schedule refreshed from AthanPlus' : 'Schedule ' + (m.source === 'live' ? 'refreshed (live)' : 'refresh failed: ' + m.lastError + ' (using ' + m.source + ')'), m.source !== 'live' && m.source !== 'widget');
     });
 
     // load the saved schedule synchronously and render it instantly; the live fetch follows
@@ -1871,17 +1885,16 @@
     if (IN_APP || !(FSDOC.documentElement.requestFullscreen || FSDOC.documentElement.webkitRequestFullscreen)) $('btnFullscreen').hidden = true;
 
     // in edit mode the pencil's click exits; while locked a plain tap only nudges (a hold unlocks, wired below)
-    $('moreBtn').addEventListener('click', function () { if (isEditing()) setEdit(false); else nudgeEdit(); });
+    $('moreBtn').addEventListener('click', function () { if (isEditing()) chooseLock(true); else nudgeEdit(); });
     // a tap on the sound layer enables sound (the page-wide tap handler does the unlocking); if sound
     // already works, the layer just goes away
     $('btnAudio').addEventListener('click', function () { if (E.isUnlocked()) updateAudioButton(); });
     // TV remotes: OK on the sound layer counts as the tap that enables sound
     $('btnAudio').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('btnAudio').click(); } });
-    // First-ever open starts in edit mode for setup; after that — and after every reload (watchdog,
-    // Refresh, or a reload while editing) — it starts locked, so an unattended screen is never left open.
-    var firstOpen = false;
-    try { firstOpen = !localStorage.getItem('athan.seen.v1'); if (firstOpen) localStorage.setItem('athan.seen.v1', '1'); } catch (e) { firstOpen = true; }
-    setEdit(firstOpen, true);
+    // Remember an explicit lock through refreshes, without locking unrelated tabs.
+    var locked = false;
+    try { locked = sessionStorage.getItem(lockKey()) === '1'; } catch (e) {}
+    setEdit(!locked, true);
     /* Locked is now the page's own resting state (not editing). While locked only pop-up dismissals
        act (Athan, reminders, screensaver, prohibited-time warning), the pencil (held to unlock) and the
        pop-up "keep showing" checkboxes; a tap still enables sound; any other tap peeks at the times. */
@@ -1930,9 +1943,7 @@
       nudgeEdit();
       if (editOnly(e.target)) { e.preventDefault(); e.stopPropagation(); }
     }, true);
-    // idle (AthanIdle, js/idle.js): edit mode ends after 5 minutes; after 10 the
-    // data-idle-hide controls (the pencil too) fade out (html.idle) until the next touch
-    AthanIdle.after(5 * 60000, function () { if (isEditing()) setEdit(false); });
+    // Fade idle controls without changing the lock.
     AthanIdle.after(10 * 60000,
       function () { document.documentElement.classList.add('idle'); },
       function () { document.documentElement.classList.remove('idle'); });
@@ -1968,12 +1979,12 @@
       holdX = e.clientX; holdY = e.clientY;
       beginHold(row, false, function () { flipSwitch(input); });
     });
-    // the pencil: hold it (a ring fills) to enter edit mode / unlock; a quick tap only nudges
+    // the pencil: hold it (the button fills) to enter edit mode / unlock; a quick tap only nudges
     $('moreBtn').addEventListener('pointerdown', function (e) {
       if (isEditing()) return;                 // in edit mode the pencil's click exits instead
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       holdX = e.clientX; holdY = e.clientY;
-      beginHold($('moreBtn'), true, function () { setEdit(true); });
+      beginHold($('moreBtn'), true, function () { chooseLock(false); });
     });
     // cancel a hold on release, a drag, or a system cancel; clear the swallow once a completed hold's click is past
     document.addEventListener('pointerup', function () { if (holdDone) setTimeout(function () { swallow = false; }, 0); else endHold(); }, true);
@@ -1983,11 +1994,11 @@
     }, true);
     document.addEventListener('contextmenu', function (e) { if (holdCell) e.preventDefault(); });
 
-    // keyboard / TV remote: Enter or Space holds (needed because reloads start locked and a remote has no pointer)
+    // keyboard / TV remote: Enter or Space holds (for remotes without a pointer)
     document.addEventListener('keydown', function (e) {
       if (e.repeat || (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar')) return;
       var t = e.target;
-      if (t && t.id === 'moreBtn') { if (isEditing()) return; e.preventDefault(); beginHold($('moreBtn'), true, function () { setEdit(true); }); return; }
+      if (t && t.id === 'moreBtn') { if (isEditing()) return; e.preventDefault(); beginHold($('moreBtn'), true, function () { chooseLock(false); }); return; }
       var row = t && t.closest ? t.closest('.switch-row, .why-keep') : null;
       if (row && row.querySelector('input.switch')) {
         var input = row.querySelector('input.switch'); if (input.disabled) return;
@@ -2000,7 +2011,7 @@
     });
 
     // the floating Lock button (edit mode only): lock, exactly like leaving edit mode
-    $('btnLock').addEventListener('click', function () { setEdit(false); });
+    $('btnLock').addEventListener('click', function () { chooseLock(true); });
     // the orientation lock is only honoured in full screen / an installed PWA: (re)apply it on entering full screen.
     // (The "Press here to rotate" button needs on-device tilt detection and is not wired yet — see btnRotate.)
     FSDOC.addEventListener('fullscreenchange', function () { if (isLocked() && !isEditing()) lockOrientation(); });

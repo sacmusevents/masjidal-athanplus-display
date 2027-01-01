@@ -68,7 +68,14 @@ async function live(m) {
     for (const m of list) {
       if (!m || !ID_RE.test(String(m.id || ''))) continue;
       const err = await live(m);
-      if (err) problems.push(`${m.name} (${m.id}): Masjidal check failed: ${err}`);
+      if (err) {
+        try {
+          await require('./widget-month').fetchMonth(m.id, today().slice(0,8) + '01');
+          console.log('OK via AthanPlus monthly timetable:', m.name);
+        } catch (e) {
+          problems.push(m.name + ': API ' + err + ', widget ' + e.message);
+        }
+      }
       else console.log(`ok  ${m.id}  ${m.name}`);
     }
   }

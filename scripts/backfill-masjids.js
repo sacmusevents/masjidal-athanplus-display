@@ -91,7 +91,9 @@ async function lookup(id) {
   let added = 0;
   for (const id of fresh) {
     try {
-      if (!(await returnsTimes(id))) { console.log(`skip ${id}: Masjidal returns no times`); continue; }
+      if (!(await returnsTimes(id).catch(() => false))) {
+        await require('./widget-month').fetchMonth(id, todayPacific().slice(0,8) + '01');
+      }
       const info = await lookup(id);
       const tz = STATE_TZ[info.state] || DEFAULT_TZ;
       if (!STATE_TZ[info.state]) console.log(`note ${id}: state "${info.state || '?'}" unknown, time zone defaulting to ${DEFAULT_TZ} (check it)`);

@@ -2,6 +2,17 @@
 
 Ideas agreed in discussion but not built yet. Newest at the top. Move an item to the README once it ships.
 
+## Optional extensions catalog
+
+Add an **Extensions** entry inside Settings. Keep the main display and first-run setup free of extension prompts. Let people search or browse available extensions, inspect what each one does and which permissions it needs, then add only what they want. A **My extensions** list lets them configure, disable or remove each one.
+
+### First extension — custom notifications for Android and iOS
+
+- Leave notifications uninstalled and off by default. Ask for system permission only when the user explicitly enables delivery on that device. Explain how to recover if permission is denied or revoked.
+- Let users create multiple named notifications with independent messages, prayer or event selections, fixed times or offsets before or after an event, repeat counts, spacing and days of the week. Preview the next scheduled alerts before saving.
+- Support editing, pausing and deleting individual notifications. Cancel pending alerts when disabled or removed. Avoid duplicates when prayer times, time zones or daylight saving change.
+- Verify delivery on Android and iOS with the display in the background or closed. Document platform requirements and show a test notification on request. Keep existing on-screen reminders independent.
+
 ## Test/staging path on GitHub Pages (`/test` from a `test` branch)
 
 Let changes land on a staging URL before going live, so `main` isn't the only way to see a change on Pages. The repo currently uses classic *deploy-from-branch* (`main` → root), which can only ever serve one branch — so this needs switching the Pages source to **GitHub Actions** and adding one deploy workflow that assembles the site: `main` → root (`…/masjidal-athanplus-display/`, live, URL unchanged), `test` branch → a `test/` subfolder (`…/masjidal-athanplus-display/test/`). Triggered on push to either branch. Work on `test`, see it at `/test/`, merge `test` → `main` to promote. The app's relative paths already let it run under any subpath, so no app code changes for the pathing.

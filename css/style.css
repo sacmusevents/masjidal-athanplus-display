@@ -581,7 +581,7 @@ html.dark .more-btn.holding.show-lbl { background-image: linear-gradient(90deg, 
 .holding > .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms, 1200ms) linear; }
 .switch-row { position: relative; overflow: hidden; }
 .why-keep { position: relative; }
-@media (prefers-reduced-motion: reduce) { .more-btn.holding .hold-ring-bar, .more-btn.holding.show-lbl, .holding > .hold-fill { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .more-btn.holding .hold-ring-bar, .holding > .hold-fill { animation: none; transition: none; } }
 
 /* floating Lock: bottom-left, only in edit mode, reachable at any scroll position */
 .lock-float { position: fixed; z-index: 82; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
@@ -594,7 +594,7 @@ html.edit .lock-float { display: inline-flex; }
 /* while locked the pencil floats at bottom-left (same spot as Lock), so it is always reachable —
    the page can't scroll when locked and the cards may be taller than the screen */
 html.locked .more-btn { position: fixed; z-index: 82; left: max(14px, env(safe-area-inset-left));
-  bottom: max(14px, env(safe-area-inset-bottom)); background: var(--card); color: var(--blue); box-shadow: var(--shadow); opacity: 1; }
+  bottom: max(14px, env(safe-area-inset-bottom)); background-color: var(--card); color: var(--blue); box-shadow: var(--shadow); opacity: 1; min-height: 48px; padding: 0 1em; }
 
 /* orientation-changed acknowledgement: text is rotated to face the new orientation */
 .rotate-ack { position: fixed; z-index: 86; left: 50%; bottom: 9vh; transform: translateX(-50%);

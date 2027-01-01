@@ -1,7 +1,7 @@
 name: Update Masjidal prayer schedule snapshot
 
 # The Masjidal API is public (no API key), so this workflow uses NO secrets.
-# It only refreshes data/schedule.json, which the page uses as a fallback when
+# It refreshes the default and per-masjid schedules, which the page uses as a fallback when
 # the live API is unreachable. The page itself always tries the live API first.
 
 on:
@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: update-schedule
@@ -28,13 +29,22 @@ jobs:
       - name: Fetch masjid schedule
         run: node scripts/fetch-schedule.js
       - name: Commit if changed
+        id: publish
         run: |
-          if git diff --quiet -- data/schedule.json; then
+          if [ -z "$(git status --porcelain -- data/schedule.json data/schedules)" ]; then
             echo "No change."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/schedule.json
+          git add data/schedule.json data/schedules
           git commit -m "Update prayer schedule snapshot"
+          git pull --rebase --autostash
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      # A push with GITHUB_TOKEN does not automatically rebuild branch-based Pages.
+      - name: Publish updated schedules on GitHub Pages
+        if: steps.publish.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -36,8 +36,9 @@
     LS_DAYS = 'athan.schedule.v2.' + CFG.MASJID_ID + suffix;
     LS_META = 'athan.scheduleMeta.v2.' + CFG.MASJID_ID + suffix;
   }
-  /** the published snapshot (GitHub Action) only exists for the default masjid */
-  function snapshotApplies() { return CFG.MASJID_ID === CFG.DEFAULT_MASJID_ID; }
+  function scheduleUrl(id) {
+    return id === CFG.DEFAULT_MASJID_ID ? CFG.SNAPSHOT_URL : 'data/schedules/' + encodeURIComponent(id) + '.json';
+  }
 
   function emit(reason) {
     for (var i = 0; i < listeners.length; i++) {
@@ -107,10 +108,12 @@
   }
 
   function fetchSnapshot() {
-    if (!snapshotApplies()) return Promise.reject(new Error('no snapshot for this masjid'));
-    return fetchJson(CFG.SNAPSHOT_URL + '?t=' + Math.floor(clockFn() / 60000), 10000).then(function (snap) {
-      if (!snap || !snap.days) throw new Error('snapshot malformed');
-      if (snap.masjid_id && snap.masjid_id !== CFG.MASJID_ID) throw new Error('snapshot is for another masjid');
+    var gen = generation;
+    return fetchJson(scheduleUrl(CFG.MASJID_ID) + '?t=' + Math.floor(clockFn() / 60000), 10000).then(function (snap) {
+      if (gen !== generation || !snap || !snap.days) throw new Error('snapshot malformed');
+      if (snap.masjid_id !== CFG.MASJID_ID) throw new Error('snapshot is for another masjid');
+      if (Date.parse(snap.generated_at) < Date.parse(meta.snapshotGenerated)) throw new Error('Older snapshot');
+      meta.widgetChecked = snap.widget_checked_on || '';
       if (snap.jumuah_widget && snap.jumuah_widget.length) jumuahWidget = snap.jumuah_widget;
       meta.snapshotGenerated = snap.generated_at || '';
       return snap.days;
@@ -156,11 +159,16 @@
       return snapP.then(function (snapDays) {
         var t = todayYmd(), hadToday = C.validDay(days[t]);
         if (snapDays) {
-          // Previously cached live data is at least as fresh as the snapshot,
-          // so the snapshot only fills days we do not hold.
+          var stamp = Date.parse(meta.snapshotGenerated);
+          var newer = stamp > meta.lastLiveOk;
           var add = {};
-          Object.keys(snapDays).forEach(function (d) { if (!days[d]) add[d] = snapDays[d]; });
+          Object.keys(snapDays).forEach(function (d) { if (newer || !days[d]) add[d] = snapDays[d]; });
           merge(add);
+          if (newer && meta.widgetChecked && C.validDay(snapDays[t]) && Math.abs(Date.now() - stamp) < 48 * 3600000) {
+            meta.source = 'widget';
+            failures = 0;
+            return null;
+          }
         }
         meta.source = hadToday ? 'cache' : (C.validDay(days[t]) ? 'snapshot' : 'none');
         return null;
@@ -196,7 +204,7 @@
       var fallback = {};
       Object.keys(days).forEach(function (d) { if (d >= from && d <= to) fallback[d] = days[d]; });
       return fetchSnapshot().then(function (snap) {
-        Object.keys(snap).forEach(function (d) { if (d >= from && d <= to && !fallback[d]) fallback[d] = snap[d]; });
+        Object.keys(snap).forEach(function (d) { if (d >= from && d <= to && (!fallback[d] || (Date.parse(meta.snapshotGenerated) > meta.lastLiveOk && C.validDay(snap[d])))) fallback[d] = snap[d]; });
         return { days: fallback, fetched: 0, source: 'offline' };
       }, function () { return { days: fallback, fetched: 0, source: 'offline' }; });
     });
@@ -228,6 +236,11 @@
           throw new Error(j && j.message && j.message.length ? j.message.join('; ') : 'Masjidal did not recognise this ID');
         }
         return { date: j.data.date || '' };
+      }).catch(function (err) {
+        return fetchJson(scheduleUrl(id), 10000).catch(function () { throw err; }).then(function (snap) {
+          if (snap.masjid_id !== id || !snap.days || !C.validDay(snap.days[todayYmd()])) throw err;
+          return { date: todayYmd() };
+        });
       });
     },
     refresh: refresh,
