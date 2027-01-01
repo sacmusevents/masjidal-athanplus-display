@@ -775,7 +775,7 @@
         d.documentElement.classList.toggle('xl', layout() === 'xl');
         var key = palette();
         palettes.slice(1).forEach(function (k) { d.documentElement.classList.toggle(k, key === k); });
-        d.documentElement.classList.toggle('curated', ['original','stone','sage','slate'].indexOf(key) < 0);
+        d.documentElement.classList.toggle('curated', ['original','stone','sage'].indexOf(key) < 0);
         var bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
         var m = d.querySelector('meta[name="theme-color"]');
         if (m && bg) m.setAttribute('content', bg);

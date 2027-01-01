@@ -664,8 +664,7 @@ html.sage{
 .sage:not(.distance) .times tr.is-next .bell,html.sage.distance .times tr[data-upcoming] .bell{color:#fff6e7;background:transparent}
 .sage:not(.distance) .times tr.is-next .bell.on,html.sage.distance .times tr[data-upcoming] .bell.on{background:#f6d494;color:#193b30}
 html.sage.distance .times tr[data-upcoming] td{opacity:1}
-html.slate{--bg:#172435;--card:#233449;--ink:#f2f6fb;--blue:#9bcaff;--blue-soft:#304e70;--text2:#d6e1ec;--muted:#afc0d4;--faint:#98aac0;--line:#40556d;--tile:#35475c;--pill:#31475f}
-.sage #themeBtn,.slate #themeBtn{display:none}
+.sage #themeBtn{display:none}
 .view-options{display:flex;flex-wrap:wrap;gap:1em;margin:.8em 0}
 .view-options label{display:grid;gap:.4em;flex:1 1 11em;font-weight:600}
 .view-options select{font:inherit;padding:.6em;border:1px solid var(--muted);color:var(--ink);background:var(--card);border-radius:.65em}
@@ -924,32 +923,8 @@ html.curated.dark{--soon:#ffbd79;--soon-bg:#542e19;--now:#8be7b0;--now-bg:#15423
 html.dune{
  --bg:#bda989;--card:#eadcc3;--ink:#382719;--dial:#803b1c;--blue:#134c55;--tile:#e2c59b;--text2:#4a392a;--muted:#5c4b3b;--faint:#6a5a49;--line:#bfb19a;--pill:#dcceb5;--blue-soft:#c3d6ce;--blue-2:#1f4042;
 }
-html.porcelain{
- --bg:#99afba;--card:#d9e5e9;--ink:#192d40;--dial:#194d82;--blue:#763452;--tile:#c4d6e4;--text2:#2c3f51;--muted:#3f5262;--faint:#4f616f;--line:#abb9c0;--pill:#cad6db;--blue-soft:#e4cbd3;--blue-2:#58324c;
-}
-html.olive-grove{
- --bg:#aaa88b;--card:#e0dfc7;--ink:#272c1a;--dial:#3d521a;--blue:#72341d;--tile:#d0d4af;--text2:#3a3e2b;--muted:#4c503d;--faint:#5b5e4a;--line:#b4b49d;--pill:#d1d1b9;--blue-soft:#eac8a9;--blue-2:#5a311c;
-}
-html.rose-clay{
- --bg:#bda09a;--card:#ebd9d1;--ink:#38242c;--dial:#792d46;--blue:#164f50;--tile:#e5bfb4;--text2:#4a363c;--muted:#5c484d;--faint:#6a575a;--line:#c0aea9;--pill:#ddcbc4;--blue-soft:#c4d7d0;--blue-2:#214144;
-}
-html.lavender-mist{
- --bg:#aca5bf;--card:#e2deeb;--ink:#292438;--dial:#513584;--blue:#244969;--tile:#d4c9e4;--text2:#3b374a;--muted:#4e495c;--faint:#5d586a;--line:#b6b1c0;--pill:#d3cfdd;--blue-soft:#c6d6e6;--blue-2:#263d59;
-}
 html.minaret{
  --bg:#0b201f;--card:#143331;--ink:#e3f4eb;--dial:#f5d08d;--blue:#89e5cc;--tile:#394235;--text2:#cee1d8;--muted:#bacdc6;--faint:#a9beb7;--line:#46615e;--pill:#254240;--blue-soft:#204b46;--blue-2:#a6ead6;
-}
-html.midnight-ink{
- --bg:#10162c;--card:#1c2542;--ink:#e5edff;--dial:#b4caff;--blue:#f5cb83;--tile:#2c395a;--text2:#d1d9ec;--muted:#bdc5d9;--faint:#adb5ca;--line:#4c556f;--pill:#2c3551;--blue-soft:#403947;--blue-2:#f0d6ab;
-}
-html.ember{
- --bg:#231919;--card:#352526;--ink:#ffe9da;--dial:#ffb482;--blue:#f6d994;--tile:#4d3230;--text2:#ebd5c8;--muted:#d7c2b6;--faint:#c6b2a8;--line:#655451;--pill:#453534;--blue-soft:#51402e;--blue-2:#f9deaa;
-}
-html.moonwater{
- --bg:#0e202c;--card:#183343;--ink:#e4f6ff;--dial:#86deef;--blue:#e1c4ff;--tile:#21465a;--text2:#d0e2ec;--muted:#bbcfd9;--faint:#abbfca;--line:#496270;--pill:#284352;--blue-soft:#3a3b59;--blue-2:#e2d4ff;
-}
-html.basalt{
- --bg:#131516;--card:#232627;--ink:#e9eae6;--dial:#f1eee2;--blue:#bbd99e;--tile:#343839;--text2:#d5d6d3;--muted:#c1c3c0;--faint:#b2b3b1;--line:#535555;--pill:#333636;--blue-soft:#364535;--blue-2:#cadeb5;
 }
 .curated.dark .icon-chip.silent-on{color:var(--bg)}
 
@@ -982,29 +957,17 @@ html.redwood-court{
 .redwood-court .hero .silent-on,
 .courtyard .hero .silent-on{color:#37251c}
 
-/* Vesper keeps both cards dark. The prayer and its schedule share an apricot accent. */
-html.vesper{
- --bg:#151320;--card:#282333;--ink:#f1e6df;--text2:#e0d7de;--muted:#c2b9ce;
- --faint:#aba3b6;--line:#4e4256;--pill:#393044;--tile:#413448;
- --blue:#ffc198;--blue-2:#ffdbbd;--blue-soft:#513747;--dial:#d4cafa;
- --band:#f1bb98;--band-text:#382332;--band-alert:#671b2c;--band-alert-bg:#ffe3ce
-}
-.vesper .hero{background:linear-gradient(160deg,#322b42,#231f30)}
-.vesper .event-name{color:var(--blue)}
 .redwood-court .hero .progress:not(.now):not(.soon) span,
-.courtyard .hero .progress:not(.now):not(.soon) span,
-.vesper .hero .progress:not(.now):not(.soon) span{background:var(--blue)}
-.redwood-court .countdown:not(.soon):not(.now) b,.courtyard .countdown:not(.soon):not(.now) b,.vesper .countdown:not(.soon):not(.now) b{color:var(--blue)}
+.courtyard .hero .progress:not(.now):not(.soon) span{background:var(--blue)}
+.redwood-court .countdown:not(.soon):not(.now) b,.courtyard .countdown:not(.soon):not(.now) b{color:var(--blue)}
 /* Reverse the selected row, including its bell and Duha label. */
 html.redwood-court:not(.distance) .times tr.is-next,html.redwood-court.distance .times tr[data-upcoming],
-html.courtyard:not(.distance) .times tr.is-next,html.courtyard.distance .times tr[data-upcoming],
-html.vesper:not(.distance) .times tr.is-next,html.vesper.distance .times tr[data-upcoming]{
+html.courtyard:not(.distance) .times tr.is-next,html.courtyard.distance .times tr[data-upcoming]{
  --blue:var(--band-text);--blue-soft:var(--band);--muted:var(--band-text);
  --text2:var(--band-text);--ink:var(--band-text);--card:var(--band);
  --soon:var(--band-alert);--soon-bg:var(--band-alert-bg)
 }
 html.redwood-court:not(.distance) .times tr.is-next td,html.redwood-court.distance .times tr[data-upcoming] td,
-html.courtyard:not(.distance) .times tr.is-next td,html.courtyard.distance .times tr[data-upcoming] td,
-html.vesper:not(.distance) .times tr.is-next td,html.vesper.distance .times tr[data-upcoming] td{
+html.courtyard:not(.distance) .times tr.is-next td,html.courtyard.distance .times tr[data-upcoming] td{
  background:var(--band,var(--blue-soft));color:var(--band-text,var(--blue))
 }
