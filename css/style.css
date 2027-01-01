@@ -743,3 +743,6 @@ html.slate{--bg:#172435;--card:#233449;--ink:#f2f6fb;--blue:#9bcaff;--blue-soft:
  .distance .clock-date{font-size:3.4vw}
  .distance .clock small{font-size:.17em}
 }
+
+.edit #nextBox, .edit #progressWrap { cursor: pointer; touch-action: manipulation; }
+#progressWrap:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }

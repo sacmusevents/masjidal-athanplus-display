@@ -1440,6 +1440,20 @@
     renderTopButtons();
     applyTheme(); // Auto now follows the masjid's sunrise / Maghrib, re-checked each minute, not the device
     applyClockMode();
+    function cycleLayout() {
+      if (!isEditing()) return;
+      var next = layouts[(layouts.indexOf(layout()) + 1) % layouts.length];
+      $('layoutPick').value = next;
+      viewChanged('layout', next);
+    }
+    // Delegate to the permanent containers. The clock rebuilds their children every second.
+    $('nextBox').addEventListener('click', cycleLayout);
+    $('progressWrap').addEventListener('click', cycleLayout);
+    $('progressWrap').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (!e.repeat) cycleLayout();
+    });
     $('clock').addEventListener('click', cycleClock);
     $('clock').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycleClock(); } });
     if (kiosk()) {

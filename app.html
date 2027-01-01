@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=83">
+  <link rel="stylesheet" href="css/style.css?v=84">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -81,14 +81,14 @@
       <div class="offline-mark" id="offlineMark" hidden><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="offlineDays"></span></div>
       <div class="hero-row">
         <div id="clock" class="clock" aria-live="off" role="button" tabindex="0" data-edit title="Tap to change the clock size and seconds"><span id="clockTime">--:--</span><span class="clock-date" id="clockDate"></span></div>
-        <div class="next" id="nextBox">
+        <div class="next" id="nextBox" data-edit title="Tap to switch display layout">
           <div class="next-line" id="nextLine">—</div>
           <div class="next-time" id="nextRow">—</div>
           <div class="next-note" id="nextNote" hidden></div>
           <div class="next-sub" id="nextSub"></div>
         </div>
       </div>
-      <div class="progress-wrap" id="progressWrap"><div class="countdown" id="countdown" aria-live="off"></div><div class="progress" aria-hidden="true"><span id="progressBar"></span></div></div>
+      <div class="progress-wrap" id="progressWrap" data-edit role="button" tabindex="0" aria-label="Cycle display layout between Classic, Distance and Distance XL" title="Tap to switch display layout"><div class="countdown" id="countdown" aria-live="off"></div><div class="progress" aria-hidden="true"><span id="progressBar"></span></div></div>
       <div class="hero-tools"><button id="timesBtn" class="icon-chip times-btn" type="button" data-idle-hide data-edit aria-pressed="true" title="Hide the prayer times" aria-label="Hide the prayer times"><svg viewBox="0 0 24 24" aria-hidden="true" width="1.1em" height="1.1em" style="vertical-align:-.18em"><g fill="currentColor"><circle cx="5" cy="7" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="5" cy="17" r="1.5"/></g><path d="M9.5 7h10M9.5 12h10M9.5 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="themeBtn" class="icon-chip" type="button" data-idle-hide data-edit></button><button id="silentBtn" class="icon-chip" type="button" aria-pressed="false" data-idle-hide data-edit></button></div>
       <div class="dates"><span id="hijriDate">—</span><button class="masjid-name" id="masjidName" type="button" data-edit title="Change masjid"></button><span class="white-days" id="whiteDays" hidden>Tomorrow: White Days fasting (13, 14, 15)</span></div>
     </section>
@@ -300,13 +300,13 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=83"></script>
-  <script src="js/masjid.js?v=83"></script>
-  <script src="js/core.js?v=83"></script>
-  <script src="js/data.js?v=83"></script>
-  <script src="js/audio-store.js?v=83"></script>
-  <script src="js/audio-engine.js?v=83"></script>
-  <script src="js/idle.js?v=83"></script>
-  <script src="js/app.js?v=83"></script>
+  <script src="js/config.js?v=84"></script>
+  <script src="js/masjid.js?v=84"></script>
+  <script src="js/core.js?v=84"></script>
+  <script src="js/data.js?v=84"></script>
+  <script src="js/audio-store.js?v=84"></script>
+  <script src="js/audio-engine.js?v=84"></script>
+  <script src="js/idle.js?v=84"></script>
+  <script src="js/app.js?v=84"></script>
 </body>
 </html>
