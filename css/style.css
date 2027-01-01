@@ -981,7 +981,7 @@ html.beacon{
 }
 .beacon .event-name,.beacon .hero .countdown:not(.soon):not(.now) b{color:var(--blue)}
 html.beacon:not(.distance) .times tr.is-next,html.beacon.distance .times tr[data-upcoming]{
- --blue-soft:#ffdb46;--blue:#090b0c;--muted:var(--blue);--soon:#712801;--soon-bg:#fff2ce
+ --blue-soft:#ffdb46;--card:var(--blue-soft);--blue:#090b0c;--muted:var(--blue);--soon:#712801;--soon-bg:#fff2ce
 }
 html.beacon:not(.distance) .times tr.is-next td,html.beacon.distance .times tr[data-upcoming] td{
  background:var(--blue-soft);color:var(--blue);font-weight:700
