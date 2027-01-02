@@ -6,7 +6,7 @@
   var box = document.createElement('section');
   box.id = 'makkah';
   if (cinema) box.className = 'cinema';
-  if (mode === 'glass') box.className = 'glass';
+  if (mode === 'glass' || mode === 'wood') box.className = mode;
   box.innerHTML =
     '<header><div><strong id="mkClock"></strong><span id="mkDate"></span></div>' +
     '<div class="mkNext"><span id="mkKind"></span><strong id="mkEvent"></strong></div></header>' +
@@ -33,7 +33,7 @@
     else { player.mute(); sound.textContent = 'Sound on'; }
   };
   function checkAudio() {
-    var pause = (mode === 'glass' && !id('btnAudio').hidden) || !id('cue').hidden || !id('forbid').hidden || !id('btnStopNow').hidden;
+    var pause = (!cinema && !id('btnAudio').hidden) || !id('cue').hidden || !id('forbid').hidden || !id('btnStopNow').hidden;
     box.classList.toggle('interrupted', pause);
     if (!player || interrupted === pause) return;
     interrupted = pause;
