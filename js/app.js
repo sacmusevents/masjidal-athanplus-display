@@ -2027,6 +2027,7 @@
       clearTimeout(feedbackTimer);
       pendingReload = feedbackTimer = null;
       refreshButton.classList.remove('pending');
+      refreshButton.removeAttribute('aria-label');
       refreshButton.removeAttribute('aria-busy');
       refreshLabel.textContent = 'Refresh';
     }
@@ -2049,7 +2050,9 @@
         return;
       }
       resetRefresh();
-      refreshLabel.textContent = 'Stop – Reload data';
+      refreshLabel.textContent = 'Stop';
+      refreshLabel.appendChild(el('small', '', 'Reload data'));
+      refreshButton.setAttribute('aria-label', 'Stop page reload and refresh data only');
       refreshButton.classList.add('pending');
       pendingReload = setTimeout(function () {
         pendingReload = null;

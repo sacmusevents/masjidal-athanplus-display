@@ -1229,12 +1229,15 @@ html.makkah body{overflow:hidden}
 
 /* Keep the original hit target still for the second tap, even on a wrapped row. */
 #btnRefresh{position:relative}
-#btnRefresh.pending{background:var(--blue);color:var(--card);font-weight:650}
-#btnRefresh.pending::before{content:"Refresh";font-weight:500;visibility:hidden}
-#btnRefresh.pending span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
- padding:.42em .75em;background:var(--blue);color:var(--card);border-radius:1.2em;
- box-shadow:var(--shadow);overflow:hidden;z-index:2}
-#btnRefresh.pending span::after{content:"";position:absolute;bottom:0;left:0;width:100%;
- height:.18em;background:currentColor;transform-origin:left;animation:reloadWait 2s linear forwards}
+#btnRefresh.pending{background:var(--blue);color:var(--card)}
+#btnRefresh.pending::before{content:"Refresh";visibility:hidden}
+#btnRefresh.pending span{position:absolute;left:0;top:0;width:100%;height:100%;
+ display:grid;place-items:center;color:var(--card);font-weight:650}
+#btnRefresh.pending span small{position:absolute;bottom:calc(100% + .1em);left:50%;transform:translateX(-50%);
+ font-size:.9em;line-height:1.25;color:var(--card);padding:.35em .7em;border-radius:.65em;
+ background:var(--blue);box-shadow:var(--shadow);z-index:2}
+.panel-open #btnRefresh.pending span small{top:calc(100% + .1em);bottom:auto}
+#btnRefresh.pending::after{content:"";position:absolute;bottom:.1em;left:14%;width:72%;
+ height:.14em;background:currentColor;transform-origin:left;animation:reloadWait 2s linear forwards}
 @keyframes reloadWait{to{transform:scaleX(0)}}
-@media(prefers-reduced-motion:reduce){#btnRefresh.pending span::after{animation:none}}
+@media(prefers-reduced-motion:reduce){#btnRefresh.pending::after{animation:none}}
