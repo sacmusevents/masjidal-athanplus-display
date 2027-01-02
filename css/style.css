@@ -1195,7 +1195,7 @@ html.makkah body{overflow:hidden}
 #makkah #mkEvent{font-weight:550}
 #makkah #mkName{color:inherit;font-size:1em}
 #makkah #mkTime{font-weight:400;color:var(--text2);font-size:.88em;white-space:nowrap}
-#makkah.cinema #mkTime,#makkah.glass #mkTime{color:#d5deea}
+#makkah.cinema #mkTime,#makkah.glass #mkTime{color:#c1cbd8}
 #labChoices[data-group=overlay]{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 /* Soft fade: feather the contrast behind the lettering into the picture. */
@@ -1219,14 +1219,15 @@ html.makkah body{overflow:hidden}
 }
 #makkah.fade #mkLeft{position:absolute}
 #makkah.fade #mkLeft::before{inset:-7vh -17vw}
-#makkah.fade #mkKind,#makkah.fade #mkTime{color:var(--glint)}
+#makkah.fade #mkKind{color:var(--glint)}
+#makkah.fade #mkTime{color:#c7d1dc;color:color-mix(in srgb,var(--glint) 35%,#bfc9d1)}
 #makkah.fade #mkBar{background:var(--glint)}
 #makkah.fade .mkTrack{background:#0008;box-shadow:0 0 1vh #0006}
 #makkah.fade button,#makkah.fade #mkSource{background:#0a1528ad;border-radius:2em;padding:.55em .85em}
 #makkah.fade footer::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
  background:linear-gradient(transparent 0%,var(--shade) 52%,transparent 95%);opacity:.42}
 @media(max-aspect-ratio:1/1){
- #makkah.fade #mkLeft{position:relative;width:auto}
+ #makkah.fade #mkLeft{position:relative;left:auto;width:auto}
  #makkah.fade #mkLeft::before{inset:-5vh -18vw}
  #makkah.fade footer{flex-direction:column}
 }
