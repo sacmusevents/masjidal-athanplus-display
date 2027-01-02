@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=105">
+  <link rel="stylesheet" href="css/style.css?v=106">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -323,21 +323,25 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=105"></script>
-  <script src="js/masjid.js?v=105"></script>
-  <script src="js/core.js?v=105"></script>
-  <script src="js/data.js?v=105"></script>
-  <script src="js/audio-store.js?v=105"></script>
-  <script src="js/audio-engine.js?v=105"></script>
-  <script src="js/idle.js?v=105"></script>
+  <script src="js/config.js?v=106"></script>
+  <script src="js/masjid.js?v=106"></script>
+  <script src="js/core.js?v=106"></script>
+  <script src="js/data.js?v=106"></script>
+  <script src="js/audio-store.js?v=106"></script>
+  <script src="js/audio-engine.js?v=106"></script>
+  <script src="js/idle.js?v=106"></script>
   <dialog id="lab" aria-labelledby="labTitle">
     <div class="labHead"><h2 id="labTitle">TV display</h2><button id="labClose">Close ×</button></div>
     <div id="labTabs" role="tablist" aria-label="TV display"></div>
     <div id="labChoices" role="tabpanel"></div>
+    <label class="switch-row" id="fadeOption" hidden>
+      <span>Soft fade<small>Shade the clock and countdown using the current theme.</small></span>
+      <input type="checkbox" class="switch" id="fadeToggle">
+    </label>
     <div class="labFoot"><span id="labHint"></span><button id="labHome">Prayer display</button></div>
   </dialog>
-  <script src="js/makkah.js?v=105"></script>
-  <script src="js/experiments.js?v=105"></script>
-  <script src="js/app.js?v=105"></script>
+  <script src="js/makkah.js?v=106"></script>
+  <script src="js/experiments.js?v=106"></script>
+  <script src="js/app.js?v=106"></script>
 </body>
 </html>

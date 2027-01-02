@@ -7,10 +7,10 @@ window.mountMakkah = function (mode, openLab, back) {
   box.id = 'makkah';
   function style(value) {
     box.classList.remove('glass','fade','cinema','broadcast','quiet');
-    cinema = value === 'fade' || value === 'live';
+    cinema = value === 'live';
     if (cinema) box.classList.add('cinema');
     if (cinema) box.classList.add('broadcast');
-    if (value === 'glass' || value === 'fade') box.classList.add(value);
+    if (value === 'glass') box.classList.add('glass');
   }
   style(mode);
   box.innerHTML =

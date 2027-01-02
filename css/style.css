@@ -1054,14 +1054,14 @@ html.makkah body{overflow:hidden}
 #makkah.cinema{display:flex;flex-direction:column;justify-content:space-between;background:#090e18;color:white}
 .cinema #mkVideo{position:absolute;inset:0;object-fit:cover;display:block}
 #makkah.cinema header,#makkah.cinema footer{position:relative;z-index:1;padding:3vh 3vw;align-items:flex-start;text-shadow:0 2px 8px #0009}
-#makkah.cinema header{background:linear-gradient(#060c19eb,transparent);padding-bottom:12vh}
+#makkah.cinema header{padding-bottom:12vh}
 #makkah.cinema header>div{flex-direction:column;align-items:flex-start;gap:.32em}
 #makkah.cinema header .mkNext{align-items:flex-end;text-align:right}
 #makkah.cinema span,#makkah.cinema a,#makkah.cinema strong{color:white}
 #makkah.cinema #mkClock{font-size:3.8em;line-height:1;letter-spacing:-.055em}
 #makkah.cinema #mkKind{font-size:.78em;font-weight:650;letter-spacing:.13em;text-transform:uppercase}
 #makkah.cinema #mkEvent{font-size:2.1em}
-#makkah.cinema footer{background:linear-gradient(transparent,#060c19f2);padding:11vh 3vw 5vh;align-items:center}
+#makkah.cinema footer{padding:11vh 3vw 5vh;align-items:center}
 #makkah.cinema .mkTrack{top:auto;bottom:2.6vh;left:3%;width:94%;height:.62vh;background:#ffffff55;border-radius:1em;overflow:hidden}
 .cinema #mkBar{background:#83baff}
 #makkah.cinema #mkLeft{color:#fff;position:absolute;left:50%;transform:translateX(-50%);font-size:1.9em;white-space:nowrap}
@@ -1095,14 +1095,14 @@ html.makkah body{overflow:hidden}
  radial-gradient(ellipse 40% 35% at 86% 13%,#607c898a,transparent 85%),
  radial-gradient(ellipse 30% 53% at 6% 55%,#8c9290aa,transparent 88%),
  radial-gradient(ellipse 26% 54% at 95% 60%,#b8b5a790,transparent 90%),
- radial-gradient(ellipse 55% 17% at 62% 94%,#75879ba8,transparent 85%),#111c28;
+ radial-gradient(ellipse 55% 17% at 62% 94%,#75879ba8,transparent 85%),var(--shade);
  color:#fff;isolation:isolate
 }
 #makkah.glass header,#makkah.glass footer{
- background:linear-gradient(to bottom,#081222a6,transparent);
+ background:linear-gradient(to bottom,var(--shade),transparent);
  padding:0 2.3vw;text-shadow:0 1px 5px #0009
 }
-#makkah.glass footer{background:linear-gradient(to top,#07111ec9,transparent);display:grid;grid-template-columns:1fr auto 1fr;padding-bottom:1.1vh}
+#makkah.glass footer{background:linear-gradient(to top,var(--shade),transparent);display:grid;grid-template-columns:1fr auto 1fr;padding-bottom:1.1vh}
 #makkah.glass #mkVideo{justify-self:center;width:min(100%,149.33333vh);box-shadow:0 0 3.2vh #03091365}
 #makkah.glass #mkEvent,#makkah.glass #mkLeft{color:#fff}
 #makkah.glass span,#makkah.glass a{color:#e4edf7}
@@ -1196,18 +1196,29 @@ html.makkah body{overflow:hidden}
 #makkah #mkName{color:inherit;font-size:1em}
 #makkah #mkTime{font-weight:400;color:var(--text2);font-size:.88em;white-space:nowrap}
 #makkah.cinema #mkTime,#makkah.glass #mkTime{color:#c1cbd8}
-#labChoices[data-group=overlay]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#lab #fadeOption{margin:0 0 1em;background:var(--pill);font-weight:600;cursor:pointer}
+#fadeOption small{display:block;font-weight:400;margin-top:.2em;color:var(--text2)}
+#fadeToggle:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(max-width:700px){#labChoices[data-group=overlay]{grid-template-columns:1fr}}
 
-/* Soft fade: feather the contrast behind the lettering into the picture. */
-#makkah.fade{--shade:#081627;--glint:#a9cfff}
-.stone #makkah.fade{--shade:#152433;--glint:#c1d8ec}
-.sage #makkah.fade,.redwood-court #makkah.fade{--shade:#172f26;--glint:#ffda86}
-.dune #makkah.fade{--shade:#382414;--glint:#ffdaa4}
-.minaret #makkah.fade{--shade:#082925;--glint:#95e7cf}
-.courtyard #makkah.fade{--shade:#0a2e38;--glint:#ffdf98}
-.beacon #makkah.fade{--shade:#090b0c;--glint:#ffdb46}
-.lantern #makkah.fade{--shade:#211609;--glint:#f1ad50}
-.harbor #makkah.fade{--shade:#0c2d43;--glint:#afe2ee}
+/* Standard inherits the display palette. Video text uses its bright companion colors. */
+#makkah{--shade:#081627;--glint:#a9cfff}
+.stone #makkah{--shade:#152433;--glint:#c1d8ec}
+.sage #makkah{--shade:#351e14;--glint:#f6cf99}
+.redwood-court #makkah{--shade:#172f26;--glint:#ffda86}
+.dune #makkah{--shade:#382414;--glint:#ffdaa4}
+.minaret #makkah{--shade:#082925;--glint:#95e7cf}
+.courtyard #makkah{--shade:#0a2e38;--glint:#ffdf98}
+.beacon #makkah{--shade:#090b0c;--glint:#ffdb46}
+.lantern #makkah{--shade:#211609;--glint:#f1ad50}
+.harbor #makkah{--shade:#0c2d43;--glint:#afe2ee}
+#makkah:not(.glass):not(.cinema) #mkClock{color:var(--dial,var(--ink))}
+#makkah:is(.glass,.cinema) #mkKind,#makkah:is(.glass,.cinema) #mkLeft{color:var(--glint)}
+#makkah:is(.glass,.cinema) #mkTime{color:color-mix(in srgb,var(--glint) 35%,#bfc9d1)}
+#makkah:is(.glass,.cinema) #mkBar{background:var(--glint)}
+#makkah:is(.glass,.cinema) button{background:var(--shade);color:var(--glint)}
+#makkah:is(.glass,.cinema) #mkClock{color:color-mix(in srgb,var(--glint) 25%,white)}
+/* Only the Live overlay can feather individual text blocks. */
 #makkah.fade header,#makkah.fade footer{background:none;isolation:isolate}
 #makkah.fade header>div,#makkah.fade #mkLeft{position:relative;isolation:isolate}
 #makkah.fade header>div::before,#makkah.fade #mkLeft::before{
@@ -1219,9 +1230,6 @@ html.makkah body{overflow:hidden}
 }
 #makkah.fade #mkLeft{position:absolute}
 #makkah.fade #mkLeft::before{inset:-7vh -17vw}
-#makkah.fade #mkKind{color:var(--glint)}
-#makkah.fade #mkTime{color:#c7d1dc;color:color-mix(in srgb,var(--glint) 35%,#bfc9d1)}
-#makkah.fade #mkBar{background:var(--glint)}
 #makkah.fade .mkTrack{background:#0008;box-shadow:0 0 1vh #0006}
 #makkah.fade button,#makkah.fade #mkSource{background:#0a1528ad;border-radius:2em;padding:.55em .85em}
 #makkah.fade footer::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;

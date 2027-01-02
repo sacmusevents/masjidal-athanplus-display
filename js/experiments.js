@@ -7,9 +7,15 @@ window.initExperiments = function (host, apply) {
   var previews = [
     ['', 'Standard', 'Live · Clock and countdown bars'],
     ['glass', 'Frosted glass', 'Live · Soft edges around the video'],
-    ['live', 'Live overlay', 'Live · Text over the broadcast'],
-    ['fade', 'Soft fade', 'Live · Shaded text in your theme']
+    ['live', 'Live overlay', 'Live · Text over the broadcast']
   ];
+  var fadeKey = 'athan.tvSoftFade', fade = id('fadeToggle');
+  try { fade.checked = localStorage.getItem(fadeKey) === '1'; } catch (e) {}
+  fade.onchange = function () {
+    try { localStorage.setItem(fadeKey, fade.checked ? '1' : '0'); } catch (e) {}
+    id('makkah').classList.toggle('fade', fade.checked);
+    dialog.close();
+  };
   function options(key) {
     return Array.from(id(key + 'Pick').options, function (o) { return [o.value, o.text]; });
   }
@@ -26,6 +32,12 @@ window.initExperiments = function (host, apply) {
   function depth() { return (history.state && history.state.labDepth) || 0; }
   function render() {
     var url = new URL(host.location.href), q = url.searchParams;
+    // A previous release had a separate Soft fade view.
+    if (q.get('overlay') === 'fade') {
+      q.set('overlay','live');
+      fade.checked = true;
+      history.replaceState(history.state, '', url.href);
+    }
     if (q.has('overlay') && !previews.some(function (item) { return item[0] === q.get('overlay'); })) {
       q.delete('overlay');
       history.replaceState(history.state, '', url.href);
@@ -38,6 +50,7 @@ window.initExperiments = function (host, apply) {
       else { dispose(); dispose = null; }
     }
     if (mode !== null && !dispose) dispose = window.mountMakkah(mode, openLab, back);
+    if (mode !== null) id('makkah').classList.toggle('fade', mode === 'live' && fade.checked);
     previousMode = mode;
     id('labBack').hidden = !depth();
     apply(q);
@@ -45,7 +58,7 @@ window.initExperiments = function (host, apply) {
   }
   function change(key, value) {
     var url = new URL(host.location.href), q = url.searchParams;
-    if (key !== 'palette' || previousMode !== 'fade') {
+    if (key !== 'palette') {
       q.delete('makkah'); q.delete('overlay');
     }
     if (key === 'overlay') q.set('makkah','1');
@@ -80,10 +93,12 @@ window.initExperiments = function (host, apply) {
       tab.setAttribute('aria-selected', String(g === group));
       tab.tabIndex = g === group ? 0 : -1;
     });
-    id('labHint').textContent = group.hint;
+    id('fadeOption').hidden = active !== 'overlay' || previousMode !== 'live';
+    id('labHint').textContent = active === 'overlay' ? 'Theme · ' + id('palettePick').selectedOptions[0].text :
+      active === 'layout' ? 'Opens the prayer display.' : group.hint;
     group.items.forEach(function (item) {
       var selected = active === 'overlay' ? previousMode === item[0] :
-        (previousMode === null || (active === 'palette' && previousMode === 'fade')) && id(active + 'Pick').value === item[0];
+        (previousMode === null || active === 'palette') && id(active + 'Pick').value === item[0];
       var b = button(item[1], list, function () {
         if (selected) dialog.close(); else change(group.key, item[0]);
       });
@@ -125,18 +140,24 @@ window.initExperiments = function (host, apply) {
   id('labClose').onclick = function () { dialog.close(); };
   id('labHome').onclick = home;
   dialog.addEventListener('keydown', function (e) {
+    if (e.target === fade && e.key === 'Enter') {
+      if (!document.documentElement.classList.contains('locked')) return; // global switch handler
+      e.preventDefault(); fade.click(); return;
+    }
     if (!/^Arrow/.test(e.key)) return;
     e.preventDefault();
     var t = e.target, list = id('labChoices'), items = Array.from(list.children);
     var tabs = Array.from(id('labTabs').children), col = getComputedStyle(list).gridTemplateColumns.split(' ').length;
     var i = items.indexOf(t), j = tabs.indexOf(t), next;
-    if (j >= 0 && /Left|Right/.test(e.key)) {
+    var extra = !id('fadeOption').hidden ? fade : null;
+    if (t === fade) next = e.key === 'ArrowDown' ? id('labHome') : items[items.length-1];
+    else if (j >= 0 && /Left|Right/.test(e.key)) {
       next = tabs[(j + (e.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length]; next.click();
     } else if (i >= 0) {
       i += {ArrowLeft:-1,ArrowRight:1,ArrowUp:-col,ArrowDown:col}[e.key];
-      next = i < 0 ? id('labTab-' + active) : items[i] || id('labHome');
+      next = i < 0 ? id('labTab-' + active) : items[i] || extra || id('labHome');
     } else if (j >= 0) next = e.key === 'ArrowUp' ? id('labClose') : items[0];
-    else next = t === id('labHome') ? items[items.length-1] : id('labTab-' + active);
+    else next = t === id('labHome') ? extra || items[items.length-1] : id('labTab-' + active);
     next.focus();
   });
   function pop() {

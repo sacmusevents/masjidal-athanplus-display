@@ -121,7 +121,7 @@
     }
   })();
   function layout() { var q = viewParams.get('layout'); return layouts.indexOf(q) >= 0 ? q : settings.layout; }
-  function palette() { if (makkah && viewParams.get('overlay') !== 'fade') return 'original'; var q = viewParams.get('palette'); if (q === 'redwood') return 'sage'; return palettes.indexOf(q) >= 0 ? q : settings.palette; }
+  function palette() { var q = viewParams.get('palette'); if (q === 'redwood') return 'sage'; return palettes.indexOf(q) >= 0 ? q : settings.palette; }
   function distance() { return layout() !== 'classic'; }
   function viewChanged(key, value) {
     settings[key] = value;
