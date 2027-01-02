@@ -79,6 +79,7 @@
     sound.remove();
     id('mkSource').outerHTML = '<div class="mkCredit"><b>Recorded preview</b><span><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Makkah_Al-Mukarramah_-Kaaba-_Ramadan_2016.webm">World of Travel · excerpt</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></span></div>';
   } else {
+    if (cinema) box.classList.add('broadcast');
     if (cinema) id('mkSource').textContent = 'Aloula ↗';
     document.head.appendChild(api);
   }

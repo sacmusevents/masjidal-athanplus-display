@@ -1076,3 +1076,9 @@ html.makkah body{overflow:hidden}
  #makkah.cinema .mkTools{font-size:.84em;gap:.4em}
  #makkah.cinema .mkTools button{padding:.6em .75em}
 }
+/* Leave room for the broadcaster's corner marks and lower ticker. */
+@media(min-aspect-ratio: 11/10){
+ #makkah.broadcast header{padding-inline:16vw 13vw}
+ #makkah.broadcast footer{padding-bottom:13vh}
+ #makkah.broadcast .mkTrack{bottom:10.5vh}
+}
