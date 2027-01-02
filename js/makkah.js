@@ -33,7 +33,7 @@
     else { player.mute(); sound.textContent = 'Sound on'; }
   };
   function checkAudio() {
-    var pause = !id('cue').hidden || !id('forbid').hidden || !id('btnStopNow').hidden;
+    var pause = (mode === 'glass' && !id('btnAudio').hidden) || !id('cue').hidden || !id('forbid').hidden || !id('btnStopNow').hidden;
     box.classList.toggle('interrupted', pause);
     if (!player || interrupted === pause) return;
     interrupted = pause;
@@ -43,7 +43,7 @@
     } else if (restore) player.unMute();
   }
   var observer = new MutationObserver(checkAudio);
-  ['cue','forbid','btnStopNow'].forEach(function (key) {
+  ['cue','forbid','btnStopNow','btnAudio'].forEach(function (key) {
     observer.observe(id(key), {attributes:true,attributeFilter:['hidden']});
   });
   window.onYouTubeIframeAPIReady = function () {

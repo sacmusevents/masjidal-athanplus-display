@@ -1118,3 +1118,13 @@ html.makkah body{overflow:hidden}
  #makkah.glass .mkTrack{top:7vh}
  #makkah.glass #mkVideo{box-shadow:0 0 5vh #0005}
 }
+#makkah.glass header,#makkah.glass footer{
+ -webkit-backdrop-filter:blur(1.5vw) saturate(.8);backdrop-filter:blur(1.5vw) saturate(.8)
+}
+#makkah.glass #mkVideo{box-shadow:0 0 4vw #d7d7c328,0 0 1.3vw #060d1a40}
+#makkah.glass .mkTrack{box-shadow:0 1px 5px #08112544}
+#makkah.glass :focus-visible{outline-offset:-3px}
+@media(max-aspect-ratio:1/1){
+ #makkah.glass .mkTrack{top:calc(3vh + 2em)}
+ #makkah.glass footer{row-gap:2.5em}
+}
