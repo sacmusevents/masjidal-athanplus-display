@@ -13,6 +13,10 @@ for file in git('ls-files','index.html','app.html','sw.js','css','js','data','as
  src=Path(file)
  dest=out/file
  dest.parent.mkdir(exist_ok=True,parents=True)
+ if file=='icon.svg':
+  # Keep the original silhouette and change only the test build's colors.
+  dest.write_text(src.read_text().replace('#0d1b1e','#512593').replace('#e2b65a','#f4eaff'))
+  continue
  if src.suffix not in ('.html','.js','.webmanifest'):
   shutil.copyfile(src,dest)
   continue
@@ -34,9 +38,11 @@ for file in git('ls-files','index.html','app.html','sw.js','css','js','data','as
   s=s.replace("return caches.match(req.url.split('?')[0]).then(function (r) { return r || caches.match('index.html'); });","return caches.open(CACHE).then(function(c){ return c.match(req.url.split('?')[0]).then(function(r){ return r || c.match('index.html'); }); });")
  if file=='manifest.webmanifest':
   data=json.loads(s)
+  data['icons'].append(dict(src='assets/test-icon.png',sizes='512x512',type='image/png'))
   data.update(name='Athan Display Test',short_name='Athan Test',scope='./',id='./')
   s=json.dumps(data,indent=2)
  if file.endswith('.html'):
+  s=s.replace('href="icon.svg"', 'href="icon.svg?test=purple"').replace('</head>', '<link rel="apple-touch-icon" href="assets/test-icon.png">\n</head>')
   s=s.replace('<title>','<meta name="robots" content="noindex"><title>TEST · ')
  dest.write_text(s)
 assert 'athan-test.settings.v1' in (out/'js/app.js').read_text()

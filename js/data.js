@@ -226,7 +226,23 @@
       if (opts && opts.storageSuffix) suffix = opts.storageSuffix;
       setKeys();
       loadCache();
-      return refresh('init');
+      if (!opts || !opts.pageOnly) return refresh('init');
+      // A page-only refresh never calls the upstream API. Recover a missing
+      // local day from the published per-masjid snapshot when possible.
+      scheduleNext();
+      if (C.validDay(days[todayYmd()])) return Promise.resolve();
+      var gen = generation;
+      return fetchSnapshot().then(function (snapshot) {
+        if (gen !== generation || !C.validDay(snapshot[todayYmd()])) return;
+        var missing = {};
+        Object.keys(snapshot).forEach(function (d) {
+          if (!C.validDay(days[d])) missing[d] = snapshot[d];
+        });
+        merge(missing);
+        meta.source = 'snapshot';
+        save();
+        emit('page-only');
+      }, function () { /* Keep the existing Retry action available. */ });
     },
     /** switch to the masjid now in ATHAN_CONFIG: drop old data, load its cache, fetch live */
     useMasjid: function () {

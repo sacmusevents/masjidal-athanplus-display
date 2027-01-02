@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=101">
+  <link rel="stylesheet" href="css/style.css?v=102">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -118,7 +118,7 @@
       <button class="act" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
       <button class="act" id="btnLabs" aria-haspopup="dialog">Experiments</button>
       <button class="act" id="labBack" hidden>← Back</button>
-      <button class="act" id="btnRefresh" type="button">Refresh</button>
+      <button class="act" id="btnRefresh" aria-haspopup="dialog" aria-controls="refreshDialog" type="button">Refresh</button>
       <button class="act" id="btnFullscreen" type="button">Full screen</button>
       <button class="act" id="btnDhikr" type="button">Screensaver</button>
     </span>
@@ -313,21 +313,29 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=101"></script>
-  <script src="js/masjid.js?v=101"></script>
-  <script src="js/core.js?v=101"></script>
-  <script src="js/data.js?v=101"></script>
-  <script src="js/audio-store.js?v=101"></script>
-  <script src="js/audio-engine.js?v=101"></script>
-  <script src="js/idle.js?v=101"></script>
+  <script src="js/config.js?v=102"></script>
+  <script src="js/masjid.js?v=102"></script>
+  <script src="js/core.js?v=102"></script>
+  <script src="js/data.js?v=102"></script>
+  <script src="js/audio-store.js?v=102"></script>
+  <script src="js/audio-engine.js?v=102"></script>
+  <script src="js/idle.js?v=102"></script>
+  <dialog id="refreshDialog" aria-labelledby="refreshHeading">
+    <h2 id="refreshHeading">Refresh</h2>
+    <button id="refreshPage" autofocus>Refresh page<small>Reload with saved prayer times.</small></button>
+    <button id="refreshData">Refresh data<small>Check for new prayer times without reloading.</small></button>
+    <div id="refreshResult" role="status"></div>
+    <button id="refreshCancel">Cancel</button>
+  </dialog>
+
   <dialog id="lab" aria-labelledby="labTitle">
     <div class="labHead"><h2 id="labTitle">Experiments</h2><button id="labClose">Close ×</button></div>
     <div id="labTabs" role="tablist" aria-label="Experiments"></div>
     <div id="labChoices" role="tabpanel"></div>
     <div class="labFoot"><span id="labHint"></span><button id="labHome">Prayer display</button></div>
   </dialog>
-  <script src="js/makkah.js?v=101"></script>
-  <script src="js/experiments.js?v=101"></script>
-  <script src="js/app.js?v=101"></script>
+  <script src="js/makkah.js?v=102"></script>
+  <script src="js/experiments.js?v=102"></script>
+  <script src="js/app.js?v=102"></script>
 </body>
 </html>

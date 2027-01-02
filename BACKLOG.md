@@ -2,6 +2,14 @@
 
 Ideas agreed in discussion but not built yet. Newest at the top. Move an item to the README once it ships.
 
+## Prioritize scheduled GitHub snapshots over per-device API requests
+
+Render saved prayer times immediately. Check the schedule published by the twice-daily GitHub Actions job first on startup, periodic refresh, resume, and timetable navigation. Share the result across devices using cacheable URLs and conditional requests. Use the default snapshot or the selected masjid's file as appropriate.
+
+- Validate masjid ID, timestamps, local date coverage, prayer times, iqamah and Jumu’ah before accepting a snapshot. Never overwrite newer valid data with older results.
+- Define freshness against expected job completion and account for missed runs. Use the upstream API only for missing, invalid, stale or incomplete coverage, or an explicit data refresh. Deduplicate requests and back off on errors.
+- Keep saved times and accurate source status offline. Verify that many clients with a fresh snapshot generate zero upstream requests, including monthly views with complete coverage. Test new masjids and date changes.
+
 ## Optional extensions catalog
 
 Add an **Extensions** entry inside Settings. Keep the main display and first-run setup free of extension prompts. Let people search or browse available extensions, inspect what each one does and which permissions it needs, then add only what they want. A **My extensions** list lets them configure, disable or remove each one.

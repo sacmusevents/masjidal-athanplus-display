@@ -1032,7 +1032,7 @@
   }
   /** '' (hidden), 'manual', 'night' or 'day' */
   function dhikrMode(n, p) {
-    if ($('lab').open || E.isPlaying() || !$('cue').hidden) return '';               // the Athan and reminders come first
+    if ($('lab').open || $('refreshDialog').open || E.isPlaying() || !$('cue').hidden) return '';               // the Athan and reminders come first
     if (dh.manual) return 'manual';
     // not in the first minutes after the page opens or after any touch, click or key press
     // (a round already on screen keeps going, so its own links do not close it)
@@ -1395,7 +1395,7 @@
     if (!tvDevice && !/Silk\//i.test(navigator.userAgent)) return;
     var controls = $('tvScroll'), timer, edge = 0;
     function allowed() {
-      return isEditing() && !$('lab').open && !document.hidden && !$('resetDialog').open &&
+      return isEditing() && !$('lab').open && !$('refreshDialog').open && !document.hidden && !$('resetDialog').open &&
         ['masjidSheet','cue','dhikr','forbid','btnAudio'].every(function (id) { return $(id).hidden; });
     }
     function update() {
@@ -1970,19 +1970,25 @@
     D.onUpdate(function (reason) {
       // The schedule changed: rebuild events and re-render. The audio engine and its
       // permission are untouched; already-played prayers stay recorded.
-      if (reason !== 'masjid-change') firstRefreshDone = true;
+      if (reason !== 'masjid-change' && reason !== 'page-only') firstRefreshDone = true;
       rebuildEvents();
       renderToday();
       renderClock(); // hero shows the next prayer immediately, not on the next tick
       renderDataStatus();
       if (!$('monthly').hidden) renderMonth(false);
       var m = D.meta();
+      if (reason === 'page-only') return;
       if (reason === 'masjid-change') return; // cache shown; the live result logs next
       if (reason !== 'init' || m.source !== 'live') log(m.source === 'widget' ? 'Schedule refreshed from AthanPlus' : 'Schedule ' + (m.source === 'live' ? 'refreshed (live)' : 'refresh failed: ' + m.lastError + ' (using ' + m.source + ')'), m.source !== 'live' && m.source !== 'widget');
     });
 
-    // load the saved schedule synchronously and render it instantly; the live fetch follows
-    D.init({ clock: now, storageSuffix: offset ? '.test' : '' });
+    var pageOnly = !!(history.state && history.state.pageOnly);
+    if (pageOnly) {
+      var state = Object.assign({}, history.state);
+      delete state.pageOnly;
+      history.replaceState(state, '', location.href);
+    }
+    D.init({ clock: now, pageOnly: pageOnly, storageSuffix: offset ? '.test' : '' });
     rebuildEvents();
     renderToday();
     renderClock();
@@ -2013,16 +2019,44 @@
     });
     $('monthPrev').addEventListener('click', function () { if (--monthM < 1) { monthM = 12; monthY--; } renderMonth(false); });
     $('monthNext').addEventListener('click', function () { if (++monthM > 12) { monthM = 1; monthY++; } renderMonth(false); });
-    // "Refresh" reloads the schedule; for 30 s afterwards the same button offers
-    // "Reload", a full reload done exactly the way the watchdog does it (doReload)
-    var refreshTimer = null;
-    $('btnRefresh').addEventListener('click', function () {
-      var b = $('btnRefresh');
-      if (refreshTimer) { log('Page refresh (manual, same as the scheduled refresh)'); doReload(); return; }
-      D.refresh('manual');
-      b.textContent = 'Reload';
-      refreshTimer = setTimeout(function () { refreshTimer = null; b.textContent = 'Refresh'; }, 30000);
+    var refreshBox = $('refreshDialog'), dataButton = $('refreshData'), result = $('refreshResult');
+    $('btnRefresh').onclick = function () {
+      if (!dataButton.disabled) {
+        result.textContent = '';
+        $('refreshCancel').textContent = 'Cancel';
+      }
+      refreshBox.showModal();
+      $('refreshPage').focus();
+    };
+    $('refreshCancel').onclick = function () { refreshBox.close(); };
+    $('refreshPage').onclick = function () {
+      // Mark just this navigation, leaving normal startup and the watchdog alone.
+      history.replaceState(Object.assign({}, history.state, {pageOnly:true}), '', location.href);
+      location.reload();
+    };
+    dataButton.onclick = function () {
+      dataButton.disabled = true;
+      result.textContent = 'Checking prayer times…';
+      $('refreshCancel').textContent = 'Close';
+      $('refreshCancel').focus();
+      D.refresh('manual').then(function () {
+        dataButton.disabled = false;
+        var source = D.meta().source;
+        result.textContent = source === 'live' ? 'Prayer times updated.' :
+          source === 'widget' ? 'Using the published timetable.' :
+          source === 'none' ? 'No timetable available. Try again later.' : 'Could not update. Using saved times.';
+      });
+    };
+    refreshBox.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      var choices = Array.from(refreshBox.querySelectorAll('button:enabled'));
+      choices[(choices.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length].focus();
     });
+    var closeRefresh = new MutationObserver(function () {
+      if (refreshBox.open && (!$('cue').hidden || !$('forbid').hidden || !$('btnStopNow').hidden)) refreshBox.close();
+    });
+    ['cue','forbid','btnStopNow'].forEach(function (key) { closeRefresh.observe($(key), {attributes:true,attributeFilter:['hidden']}); });
     /* Full screen survives reloads (the watchdog's or a manual one) in this tab.
        Browsers only allow entering full screen from a tap or key press, so after a reload
        the full-screen layout is applied at once, entry is attempted (some kiosk setups allow
