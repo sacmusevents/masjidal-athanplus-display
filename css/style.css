@@ -1082,3 +1082,39 @@ html.makkah body{overflow:hidden}
  #makkah.broadcast footer{padding-bottom:13vh}
  #makkah.broadcast .mkTrack{bottom:10.5vh}
 }
+
+/* A continuous matte surround. All gradients sit behind the opaque player. */
+#makkah.glass{
+ grid-template-rows:8vh minmax(0,1fr) 8vh;
+ background:
+ radial-gradient(ellipse 46% 26% at 34% 9%,#a69c87aa,transparent 80%),
+ radial-gradient(ellipse 40% 35% at 86% 13%,#607c898a,transparent 85%),
+ radial-gradient(ellipse 30% 53% at 6% 55%,#8c9290aa,transparent 88%),
+ radial-gradient(ellipse 26% 54% at 95% 60%,#b8b5a790,transparent 90%),
+ radial-gradient(ellipse 55% 17% at 62% 94%,#75879ba8,transparent 85%),#111c28;
+ color:#fff;isolation:isolate
+}
+#makkah.glass header,#makkah.glass footer{
+ background:linear-gradient(to bottom,#081222a6,transparent);
+ padding:0 2.3vw;text-shadow:0 1px 5px #0009
+}
+#makkah.glass footer{background:linear-gradient(to top,#07111ec9,transparent);display:grid;grid-template-columns:1fr auto 1fr;padding-bottom:1.1vh}
+#makkah.glass #mkVideo{justify-self:center;width:min(100%,149.33333vh);box-shadow:0 0 3.2vh #03091365}
+#makkah.glass #mkEvent,#makkah.glass #mkLeft{color:#fff}
+#makkah.glass span,#makkah.glass a{color:#e4edf7}
+#makkah.glass #mkKind{font-size:.72em;font-weight:650;letter-spacing:.1em;text-transform:uppercase}
+#makkah.glass .mkTools{justify-self:end;gap:.25em}
+#makkah.glass button{
+ color:#fff;font-size:.77em;background:#ffffff16;border:1px solid #ffffff40;
+ padding:.48em .85em;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)
+}
+#makkah.glass button:hover,#makkah.glass button:focus-visible{background:#ffffff38}
+#makkah.glass .mkTrack{top:auto;left:2.3vw;width:95.4vw;bottom:1vh;height:.48vh;border-radius:2em;background:#ffffff38;overflow:hidden}
+.glass #mkBar{background:#a7d3ff;border-radius:inherit}
+@media(max-aspect-ratio:1/1){
+ #makkah.glass{grid-template-rows:1fr minmax(200px,56.25vw) 1fr;font-size:3.25vw}
+ #makkah.glass header{align-self:end;padding-bottom:4vh;background:none}
+ #makkah.glass footer{align-self:start;display:flex;gap:1.8em .6em;padding:3vh 2vw 2vh;background:none}
+ #makkah.glass .mkTrack{top:7vh}
+ #makkah.glass #mkVideo{box-shadow:0 0 5vh #0005}
+}

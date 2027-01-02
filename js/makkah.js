@@ -6,6 +6,7 @@
   var box = document.createElement('section');
   box.id = 'makkah';
   if (cinema) box.className = 'cinema';
+  if (mode === 'glass') box.className = 'glass';
   box.innerHTML =
     '<header><div><strong id="mkClock"></strong><span id="mkDate"></span></div>' +
     '<div class="mkNext"><span id="mkKind"></span><strong id="mkEvent"></strong></div></header>' +

@@ -65,7 +65,7 @@
   if (makkah) {
     document.documentElement.classList.add('makkah');
     var preview = document.createElement('script');
-    preview.src = 'js/makkah.js?v=98';
+    preview.src = 'js/makkah.js?v=99';
     document.head.appendChild(preview);
   }
   var SCHEMA = {
