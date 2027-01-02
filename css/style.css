@@ -1136,12 +1136,12 @@ html.makkah body{overflow:hidden}
 }
 #makkah.wood::before,#makkah.wood::after{
  content:"";position:absolute;top:0;bottom:0;width:9.7vw;left:0;pointer-events:none;
- background:#11352d url('../assets/star-inlay.svg') center center/9.375vw auto repeat-y;
+ background:#11352d url('../assets/star-inlay.svg') center top/9.375vw auto repeat-y;
  box-shadow:inset 0 0 0 .22vw #361f10,inset 0 0 0 .34vw #d7ae60,inset 0 0 1vw .27vw #150901
 }
 #makkah.wood::after{left:auto;right:0}
 #makkah.wood header,#makkah.wood footer{
- background:linear-gradient(#210d07aa,transparent 24%,#15060044 73%,#190902aa),url('../assets/walnut-grain.svg') center/100% 100%,#502613;
+ background:linear-gradient(#210d07ee,#290e03a6 24%,#1e0900ad 73%,#190902ef),url('../assets/walnut-grain.svg') center/100% 100%,#502613;
  box-shadow:inset 0 0 0 .22vh #26120b,inset 0 0 0 .42vh #d8ac67,inset 0 0 0 .68vh #482713,inset 0 0 0 .76vh #bf8547
 }
 #makkah.wood>*{grid-column:2;min-width:0}
