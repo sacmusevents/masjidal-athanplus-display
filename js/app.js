@@ -65,7 +65,7 @@
   if (makkah) {
     document.documentElement.classList.add('makkah');
     var preview = document.createElement('script');
-    preview.src = 'js/makkah.js?v=96';
+    preview.src = 'js/makkah.js?v=97';
     document.head.appendChild(preview);
   }
   var SCHEMA = {
@@ -127,7 +127,7 @@
     }
   })();
   function layout() { var q = viewParams.get('layout'); return layouts.indexOf(q) >= 0 ? q : settings.layout; }
-  function palette() { var q = viewParams.get('palette'); if (q === 'redwood') return 'sage'; return palettes.indexOf(q) >= 0 ? q : settings.palette; }
+  function palette() { if (makkah) return 'original'; var q = viewParams.get('palette'); if (q === 'redwood') return 'sage'; return palettes.indexOf(q) >= 0 ? q : settings.palette; }
   function distance() { return layout() !== 'classic'; }
   function viewChanged(key, value) {
     settings[key] = value;

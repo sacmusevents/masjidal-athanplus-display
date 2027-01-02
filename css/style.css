@@ -1038,3 +1038,36 @@ html.makkah body{overflow:hidden}
  #makkah footer{flex-wrap:wrap;justify-content:space-around;align-content:center}
  #mkLeft{order:-1;width:100%;text-align:center}
 }
+
+/* Original appearance for the live rails. Only local footage uses overlays. */
+#makkah{background:var(--card);color:var(--ink)}
+#makkah span,#makkah a{color:var(--text2)}
+#makkah .mkNext strong,#makkah #mkLeft{color:var(--blue)}
+#makkah button{background:var(--blue-soft);color:var(--blue);border-radius:2em;font-weight:600;font-size:.86em}
+#makkah .mkTrack{background:var(--line)}
+#mkBar{background:var(--blue);transition:width .4s linear}
+#makkah.cinema{display:flex;flex-direction:column;justify-content:space-between;background:#090e18;color:white}
+.cinema video#mkVideo{position:absolute;inset:0;object-fit:cover;display:block}
+#makkah.cinema header,#makkah.cinema footer{position:relative;z-index:1;padding:3vh 3vw;align-items:flex-start;text-shadow:0 2px 8px #0009}
+#makkah.cinema header{background:linear-gradient(#060c19eb,transparent);padding-bottom:12vh}
+#makkah.cinema header>div,#makkah.cinema .mkCredit{flex-direction:column;align-items:flex-start;gap:.32em}
+#makkah.cinema header .mkNext{align-items:flex-end;text-align:right}
+#makkah.cinema span,#makkah.cinema a,#makkah.cinema strong{color:white}
+#makkah.cinema #mkClock{font-size:3.8em;line-height:1;letter-spacing:-.055em}
+#makkah.cinema #mkKind,.mkCredit b{font-size:.78em;font-weight:650;letter-spacing:.13em;text-transform:uppercase}
+#makkah.cinema #mkEvent{font-size:2.1em}
+#makkah.cinema footer{background:linear-gradient(transparent,#060c19f2);padding:11vh 3vw 5vh;align-items:center}
+#makkah.cinema .mkTrack{top:auto;bottom:2.6vh;left:3%;width:94%;height:.62vh;background:#ffffff55;border-radius:1em;overflow:hidden}
+.cinema #mkBar{background:#83baff}
+#makkah.cinema #mkLeft{position:absolute;left:50%;transform:translateX(-50%);font-size:1.9em;white-space:nowrap}
+#makkah.cinema .mkCredit span{font-size:.68em;opacity:.88}
+#makkah.cinema button{color:white;background:#13234099;border:1px solid #ffffff65;backdrop-filter:blur(12px)}
+.mkTools{transition:opacity .35s}
+.quiet .mkTools:not(:focus-within){opacity:0;pointer-events:none}
+@media(max-aspect-ratio:1/1){
+ #makkah.cinema header{padding-top:5vh}
+ #makkah.cinema #mkClock{font-size:2.5em}
+ #makkah.cinema #mkEvent{font-size:1.65em}
+ #makkah.cinema #mkLeft{position:static;transform:none}
+ #makkah.cinema footer{justify-content:space-between}
+}
