@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=103">
+  <link rel="stylesheet" href="css/style.css?v=104">
 </head>
 <body>
   <!-- Iqamah / Jumu'ah / Duha reminder: countdown, then the name (📵 under an Iqamah) with a chime -->
@@ -116,7 +116,7 @@
     <span class="act-side">
       <button class="act" id="btnMonthly" type="button" aria-expanded="false" aria-controls="monthly">Timetable</button>
       <button class="act" id="btnSettings" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
-      <button class="act" id="btnLabs" aria-haspopup="dialog">Experiments</button>
+      <button class="act" id="btnLabs" aria-haspopup="dialog">TV display</button>
       <button class="act" id="labBack" hidden>← Back</button>
       <button class="act" id="btnRefresh" aria-live="polite" aria-atomic="true" type="button"><span id="refreshLabel">Refresh</span></button>
       <button class="act" id="btnFullscreen" type="button">Full screen</button>
@@ -143,7 +143,8 @@
   <section id="settings" class="panel card" hidden aria-labelledby="settingsTitle">
     <h2 id="settingsTitle" class="sr-only">Settings</h2>
     <div class="prefs">
-      <div class="pref-group">
+      <nav id="prefNav" aria-label="Settings sections"></nav>
+      <section class="pref-group" id="prefDisplay">
         <h3>Display</h3>
     <div class="view-options">
       <label>Display layout<select id="layoutPick"><option value="classic">Classic</option><option value="distance">Distance</option><option value="xl">Distance XL</option></select></label>
@@ -153,7 +154,7 @@
         <input id="titleInput" maxlength="80" placeholder="e.g. your masjid's name">
       </label>
         <h3>Athan</h3>
-    <div class="settings-grid">
+    <div class="settings-grid volume-line">
       <label class="range-row">
         <span><strong>Volume</strong> <output id="volOut">80%</output></span>
         <input type="range" id="volume" min="0" max="100" step="1" value="80">
@@ -173,8 +174,8 @@
         <div class="rec-ctl"><select id="athanFajrPick" aria-label="Fajr Athan recording"></select><button class="btn btn-play" id="btnTestFajr" type="button" aria-label="Test Fajr Athan" title="Test Fajr Athan">▶</button></div>
       </div>
     </div>
-      </div>
-      <div class="pref-group">
+      </section>
+      <section class="pref-group" id="prefIqamah" hidden>
         <h3>Iqamah reminders</h3>
     <label class="range-row cue-len"><span><strong>Countdown</strong></span>
       <div class="rec-ctl"><select id="cueMinutes">
@@ -185,8 +186,8 @@
       </select><button class="btn btn-play" id="btnTestCue" type="button" aria-label="Test reminder" title="Test reminder">▶</button></div>
     </label>
         <div id="cueSwitches"></div>
-      </div>
-      <div class="pref-group">
+      </section>
+      <section class="pref-group" id="prefSaver" hidden>
         <h3>Screensaver</h3>
     <div class="settings-grid">
       <label class="switch-row"><span><strong>Between prayers</strong></span><input type="checkbox" id="dhikrSwitch" class="switch"></label>
@@ -197,6 +198,8 @@
         <span class="each-input">every <select id="dhikrEvery"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select> min</span></label>
     <div class="btn-row"><button class="btn" id="btnDhikrNow" type="button">▶ Show now</button></div>
 
+      </section>
+      <section class="pref-group" id="prefTiming" hidden>
         <h3>Timing &amp; alerts</h3>
       <div class="settings-grid">
         <label class="switch-row"><span><strong>Daily page refresh</strong><br><small id="watchdogInfo"></small></span>
@@ -212,9 +215,8 @@
         <select id="duhaPick"><option value="10">10 min after sunrise</option><option value="15">15 min after sunrise</option><option value="20">20 min after sunrise</option>
           <option value="25">25 min after sunrise</option><option value="30">30 min after sunrise</option></select>
       </label>
-      </div>
-    </div>
-    <div class="masjid-settings">
+      </section>
+      <section class="pref-group" id="prefMasjid" hidden>
       <div class="masjid-heading"><h3>Masjid</h3>    <p class="fine"><strong id="curMasjid"></strong> <span id="curMasjidSrc"></span>.
       <span id="masjidHelp"></span></p>
 </div>
@@ -231,7 +233,18 @@
       <p class="fine"><a id="mLink" href="#">Share link</a></p>
     </form>
 
-    <button type="button" class="btn" id="resetDisplay">Reset display…</button>
+      </section>
+      <section class="pref-group" id="prefAbout" hidden>
+        <h3>About</h3>
+        <p class="fine">Prayer times follow your masjid’s published schedule. Keep this page open and the device awake for the Athan.</p>
+        <div id="aboutStatus"></div>
+          <details id="activity" class="panel"><summary>Activity and source code</summary>
+      <p class="fine">Source code: <a href="https://github.com/sacmusevents/masjidal-athanplus-display" target="_blank" rel="noopener">masjidal-athanplus-display</a></p>
+      <h3>Activity log</h3>
+      <ol id="log" class="log" reversed></ol>
+  </details>
+        <div><button type="button" class="btn" id="resetDisplay">Reset display…</button></div>
+      </section>
     </div>
     <dialog id="resetDialog" aria-labelledby="resetHeading" aria-describedby="resetInfo">
       <h2 id="resetHeading">Reset this display?</h2>
@@ -244,11 +257,6 @@
     <p id="resetStatus" role="status" class="fine" hidden></p>
   </section>
 
-  <details id="activity" class="panel card" hidden><summary>Activity and source code</summary>
-      <p class="fine">Source code: <a href="https://github.com/sacmusevents/masjidal-athanplus-display" target="_blank" rel="noopener">masjidal-athanplus-display</a></p>
-      <h3>Activity log</h3>
-      <ol id="log" class="log" reversed></ol>
-  </details>
   <section id="monthly" class="panel card" hidden aria-labelledby="monthTitle">
     <div class="month-head">
       <button class="btn" id="monthPrev" type="button" aria-label="Previous month">‹</button>
@@ -313,21 +321,21 @@
     <span id="footUpdated"></span>
   </footer>
 
-  <script src="js/config.js?v=103"></script>
-  <script src="js/masjid.js?v=103"></script>
-  <script src="js/core.js?v=103"></script>
-  <script src="js/data.js?v=103"></script>
-  <script src="js/audio-store.js?v=103"></script>
-  <script src="js/audio-engine.js?v=103"></script>
-  <script src="js/idle.js?v=103"></script>
+  <script src="js/config.js?v=104"></script>
+  <script src="js/masjid.js?v=104"></script>
+  <script src="js/core.js?v=104"></script>
+  <script src="js/data.js?v=104"></script>
+  <script src="js/audio-store.js?v=104"></script>
+  <script src="js/audio-engine.js?v=104"></script>
+  <script src="js/idle.js?v=104"></script>
   <dialog id="lab" aria-labelledby="labTitle">
-    <div class="labHead"><h2 id="labTitle">Experiments</h2><button id="labClose">Close ×</button></div>
-    <div id="labTabs" role="tablist" aria-label="Experiments"></div>
+    <div class="labHead"><h2 id="labTitle">TV display</h2><button id="labClose">Close ×</button></div>
+    <div id="labTabs" role="tablist" aria-label="TV display"></div>
     <div id="labChoices" role="tabpanel"></div>
     <div class="labFoot"><span id="labHint"></span><button id="labHome">Prayer display</button></div>
   </dialog>
-  <script src="js/makkah.js?v=103"></script>
-  <script src="js/experiments.js?v=103"></script>
-  <script src="js/app.js?v=103"></script>
+  <script src="js/makkah.js?v=104"></script>
+  <script src="js/experiments.js?v=104"></script>
+  <script src="js/app.js?v=104"></script>
 </body>
 </html>

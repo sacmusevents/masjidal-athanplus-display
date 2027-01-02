@@ -830,10 +830,16 @@ html:not(.distance).clock-small .next-line .k{font-size:.45em}
 .panel-open .act[aria-expanded=true]{background:var(--blue);color:var(--card);font-weight:700}
 .panel-open .act[aria-expanded=true]::after{content:" ×";font-weight:700}
 .panel-open #settings,.panel-open #monthly{margin:0}
-#settings{font-size:clamp(14px,min(1.35vw,2.42vh),30px);line-height:1.22;padding:.85em}
-.prefs{display:grid;grid-template-columns:1.08fr .92fr 1fr;gap:1em}
-.pref-group{min-width:0;display:flex;flex-direction:column;gap:.45em}
-.pref-group+.pref-group{border-left:1px solid var(--line);padding-left:1em}
+#settings{font-size:clamp(15px,min(1.65vw,3vh),32px);line-height:1.3;padding:1.1em}
+.settings-open #help{display:none}
+.prefs{display:grid;grid-template-columns:11em minmax(0,1fr);gap:1.35em;align-items:start;max-width:63em;margin:auto}
+#prefNav{display:grid;grid-template-columns:1fr;gap:.28em;border-right:1px solid var(--line);padding-right:.85em}
+.pref-tab{border:0;font:inherit;font-size:.94em;font-weight:550;color:var(--text2);background:transparent;
+ text-align:left;cursor:pointer;border-radius:.65em;padding:.82em .72em}
+.pref-tab:hover{background:var(--pill)}
+.pref-tab[aria-pressed=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}
+.pref-tab:focus-visible{outline:2px solid var(--blue)}
+.pref-group{min-width:0;display:grid;gap:.8em;align-content:start;grid-template-columns:minmax(0,1fr)}
 #settings h3{font-size:1em;letter-spacing:.035em;margin:0;color:var(--blue);text-transform:none}
 #settings .view-options{display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin:0}
 #settings .view-options label,#settings .masjid-form label,#settings .title-form{min-width:0;font-size:.88em;color:var(--text2);gap:.25em}
@@ -856,53 +862,49 @@ html:not(.distance).clock-small .next-line .k{font-size:.45em}
 .cue-line label{flex:1}
 #cueSwitches:not(.custom) .each-input{display:none}
 #settings .each-input input{width:4.6em}
-.masjid-settings{border-top:1px solid var(--line);margin-top:.7em;padding-top:.65em;display:grid;grid-template-columns:1fr auto;gap:.45em;align-items:end}
-.masjid-heading{grid-column:1/-1;display:flex;align-items:center;gap:.8em}
-#settings .fine{margin:0;color:var(--text2)}
-#masjidForm{grid-template-columns:.7fr 1fr 1.1fr auto;gap:.4em .6em}
-#masjidForm .btn-row{grid-column:auto;flex-wrap:nowrap}
-#masjidForm .btn{white-space:nowrap}
+#settings .fine{margin:0;color:var(--text2);overflow-wrap:anywhere}
+#settings .volume-line{grid-template-columns:minmax(0,1fr) auto}
+#settings .rec-grid,#settings .settings-grid:not(.volume-line){grid-template-columns:repeat(2,minmax(0,1fr));gap:.65em;align-items:stretch}
+#settings .rec-item{padding:.65em}
+#settings .switch-row{min-height:3.15em;padding:.55em .75em}
+#settings .cue-len{justify-self:start;gap:1em;padding:.55em .75em}
+#settings .title-form{grid-template-columns:1fr;margin:0}
+#cueSwitches{grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}
+#cueSwitches.custom .cue-line{background:var(--pill);border-radius:.7em;flex-direction:column;gap:0}
+#cueSwitches.custom .each-input{padding:0 .7em .55em;font-size:.9em}
+#cueSwitches.custom .each-input input{min-height:2em}
+.masjid-heading{display:grid;gap:.5em}
+#masjidForm{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}
 #masjidForm p:empty{display:none}
-#masjidForm p:last-child{grid-column:1/-1}
-#resetDisplay{margin:0;align-self:center;color:var(--err)}
+#resetDisplay{color:var(--err)}
 #activity summary{cursor:pointer;color:var(--blue)}
-#activity{padding:.65em 1em}
-.panel-open #activity{margin:4em 0}
+#activity{margin:0}
+#aboutStatus .foot{margin:0;font-size:.88em;gap:.5em;display:grid;color:var(--text2)}
 .panel-open :focus{scroll-margin-top:5rem}
-@media(min-width:960px) and (min-height:540px){
- .panel-open #settings{min-height:calc(100vh - 4.8em)}
- .panel-open #settings .prefs{min-height:59vh}
- .pref-group{justify-content:space-between}
-}
-@media(max-width:959px){
- .prefs{grid-template-columns:repeat(2,minmax(0,1fr))}
- .pref-group:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;border:0;padding:0}
- .pref-group:last-child h3,.pref-group:last-child .settings-grid:last-of-type{grid-column:1/-1}
- #masjidForm{grid-template-columns:1fr 1fr}
- #masjidForm .btn-row{grid-column:1/-1;flex-wrap:wrap}
- .masjid-settings{display:block}
- .masjid-heading{margin-bottom:.6em}
- #resetDisplay{margin-top:.65em}
-}
-@media(max-width:640px){
- .prefs,.pref-group:last-child,#masjidForm{grid-template-columns:minmax(0,1fr)}
- .pref-group+.pref-group{border:0;border-top:1px solid var(--line);padding:.8em 0 0}
- .panel-open .actions{font-size:14px;gap:.15em}
- .panel-open .act{padding:.45em}
- .panel-open .act-side{gap:.1em}
- #settings{font-size:16px}
- .panel-open :focus{scroll-margin-top:8rem}
-}
 @media(min-width:960px){
  .panel-open .lock-float,.panel-open #tvScroll{bottom:auto;top:.25vh}
  .panel-open .lock-float{font-size:clamp(14px,1.35vw,26px);padding:.45em .8em}
 }
-@media(min-width:960px) and (max-height:650px){
- .panel-open #settings{font-size:clamp(12px,2.35vh,15px);padding:.6em}
- .pref-group,#cueSwitches,#settings .settings-grid{gap:.25em}
- .masjid-settings{margin-top:.45em;padding-top:.45em}
+@media(max-width:900px){
+ .prefs{grid-template-columns:10em minmax(0,1fr);gap:.8em}
+ #cueSwitches{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-
+@media(max-width:700px){
+ #settings{padding:.8em;font-size:16px}
+ .prefs{grid-template-columns:minmax(0,1fr)}
+ #prefNav{grid-template-columns:repeat(3,1fr);border-right:0;border-bottom:1px solid var(--line);padding:0 0 .6em;gap:.2em}
+ .pref-tab{font-size:.83em;text-align:center;padding:.6em .15em}
+ #settings .rec-grid,#settings .settings-grid:not(.volume-line),#masjidForm{grid-template-columns:minmax(0,1fr)}
+ .panel-open .actions{font-size:14px;gap:.15em}
+ .panel-open .act{padding:.45em}
+ .panel-open .act-side{gap:.1em}
+ .panel-open :focus{scroll-margin-top:8rem}
+ #settings{margin-bottom:4em}
+}
+@media(max-width:390px){
+ #settings .switch-row{font-size:.82em;padding:.5em}
+ #settings .cue-len{gap:.5em}
+}
 /* Test display identification shares the tools row, outside the clock and countdown. */
 #viewLabel{align-self:center;font-size:clamp(12px,1.1vw,24px);font-weight:600;color:var(--text2);white-space:nowrap}
 html:not(.distance) .hero-tools{position:static;order:9;justify-content:center;align-items:center;margin:0}
@@ -1173,7 +1175,6 @@ html.makkah body{overflow:hidden}
 }
 
 /* Test navigation */
-#btnLabs,#labBack{color:var(--blue);background:var(--blue-soft);font-weight:650}
 #lab{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25em;padding:1.15em;
  font-size:clamp(15px,min(1.6vw,2.85vh),28px);width:min(46em,95vw);max-width:95vw;max-height:94vh;box-shadow:var(--shadow)}
 #lab::backdrop{background:#07101cd6}
@@ -1227,17 +1228,7 @@ html.makkah body{overflow:hidden}
  #makkah.cinema footer{justify-content:center}
 }
 
-/* Keep the original hit target still for the second tap, even on a wrapped row. */
-#btnRefresh{position:relative}
-#btnRefresh.pending{background:var(--blue);color:var(--card)}
-#btnRefresh.pending::before{content:"Refresh";visibility:hidden}
-#btnRefresh.pending span{position:absolute;left:0;top:0;width:100%;height:100%;
- display:grid;place-items:center;color:var(--card);font-weight:650}
-#btnRefresh.pending span small{position:absolute;bottom:calc(100% + .1em);left:50%;transform:translateX(-50%);
- font-size:.9em;line-height:1.25;color:var(--card);padding:.35em .7em;border-radius:.65em;
- background:var(--blue);box-shadow:var(--shadow);z-index:2}
-.panel-open #btnRefresh.pending span small{top:calc(100% + .1em);bottom:auto}
-#btnRefresh.pending::after{content:"";position:absolute;bottom:.1em;left:14%;width:72%;
- height:.14em;background:currentColor;transform-origin:left;animation:reloadWait 2s linear forwards}
-@keyframes reloadWait{to{transform:scaleX(0)}}
-@media(prefers-reduced-motion:reduce){#btnRefresh.pending::after{animation:none}}
+/* Reserve the alternate text width so a second click stays on the same button. */
+#btnRefresh{display:inline-grid;place-items:center}
+#btnRefresh::before,#refreshLabel{grid-area:1/1}
+#btnRefresh::before{content:"Reload data only";visibility:hidden}

@@ -17,7 +17,7 @@ window.mountMakkah = function (mode, openLab, back) {
     '<header><div><strong id="mkClock"></strong><span id="mkDate"></span></div>' +
     '<div class="mkNext"><span id="mkKind"></span><strong id="mkEvent"></strong></div></header>' +
     '<div id="mkVideo"></div>' +
-    '<footer><div class="mkLinks"><button id="mkLabs" aria-haspopup="dialog">Experiments</button><a id="mkSource" href="https://aloula.sba.sa/en/live/quran" target="_blank" rel="noopener">Makkah · Aloula ↗</a></div>' +
+    '<footer><div class="mkLinks"><button id="mkLabs" aria-haspopup="dialog">TV display</button><a id="mkSource" href="https://aloula.sba.sa/en/live/quran" target="_blank" rel="noopener">Makkah · Aloula ↗</a></div>' +
     '<strong id="mkLeft"></strong><div class="mkTools"><button id="mkSound">Sound on</button><button id="mkFull">Full screen</button><button id="mkExit">← Back</button></div>' +
     '<div class="mkTrack"><div id="mkBar"></div></div></footer>';
   document.body.appendChild(box);

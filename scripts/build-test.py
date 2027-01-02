@@ -28,7 +28,6 @@ for file in git('ls-files','index.html','app.html','sw.js','css','js','data','as
   s=s[:s.index('      // ...and record')]+s[s.index('    })();'):]
  if file=='js/app.js':
   s=s.replace('function pingMasjid(id) {','function pingMasjid(id) { return;')
-  s=s.replace('silent:    [false','silent:    [true')
  if file=='app.html':
   s=s.replace('<span id="footUpdated">', f'<span>TEST · {version}</span><span id="footUpdated">')
  if file=='js/config.js':

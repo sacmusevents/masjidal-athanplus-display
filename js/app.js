@@ -1443,6 +1443,37 @@
   }
 
   function wireSettings() {
+    var nav = $('prefNav'), sections = Array.from($('settings').querySelectorAll('.pref-group'));
+    function chooseSection(index) {
+      sections.forEach(function (section, i) {
+        section.hidden = i !== index;
+        nav.children[i].setAttribute('aria-pressed', String(i === index));
+      });
+      window.scrollTo(0, 0);
+    }
+    sections.forEach(function (section, index) {
+      var b = el('button', 'pref-tab', section.querySelector('h3').textContent);
+      b.id = 'nav-' + section.id;
+      b.type = 'button';
+      b.setAttribute('aria-controls', section.id);
+      b.setAttribute('aria-pressed', String(!section.hidden));
+      b.onclick = function () { chooseSection(index); };
+      b.onkeydown = function (e) {
+        var cols = getComputedStyle(nav).gridTemplateColumns.split(' ').length;
+        var step = {ArrowDown:cols, ArrowUp:-cols, ArrowLeft:-1, ArrowRight:1}[e.key];
+        if (!step) return;
+        e.preventDefault();
+        if (cols === 1 && e.key === 'ArrowRight') {
+          var first = section.querySelector('select, input, button, summary');
+          if (first) first.focus();
+          return;
+        }
+        var next = (index + step + sections.length) % sections.length;
+        chooseSection(next);
+        nav.children[next].focus({preventScroll:true});
+      };
+      nav.appendChild(b);
+    });
     $('layoutPick').value = layout();
     $('palettePick').value = palette();
     $('layoutPick').onchange = function () { viewChanged('layout', this.value); };
@@ -1752,6 +1783,7 @@
     function openSheet() {
       if (!MLIST.length) { // list unavailable: fall back to the Settings masjid form
         if ($('settings').hidden) $('btnSettings').click();
+        $('nav-prefMasjid').click();
         var f = $('masjidForm'); (f.hidden ? $('curMasjid') : $('mId')).scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
@@ -1798,7 +1830,11 @@
   function panelState() {
     var open = !$('settings').hidden || !$('monthly').hidden;
     document.documentElement.classList.toggle('panel-open', open);
-    $('activity').hidden = $('settings').hidden;
+    var settingsOpen = !$('settings').hidden;
+    document.documentElement.classList.toggle('settings-open', settingsOpen);
+    var foot = document.querySelector('.foot');
+    if (settingsOpen) $('aboutStatus').appendChild(foot);
+    else if (foot.parentNode === $('aboutStatus')) $('tvScroll').after(foot);
     if (!open) window.scrollTo(0, 0);
   }
   function closePanel(btnId, panelId) {
@@ -2021,14 +2057,10 @@
     $('monthNext').addEventListener('click', function () { if (++monthM > 12) { monthM = 1; monthY++; } renderMonth(false); });
     // One tap schedules a page-only reload. A second tap switches to data only.
     var refreshButton = $('btnRefresh'), refreshLabel = $('refreshLabel');
-    var pendingReload = null, feedbackTimer = null;
+    var pendingReload = null;
     function resetRefresh() {
       clearTimeout(pendingReload);
-      clearTimeout(feedbackTimer);
-      pendingReload = feedbackTimer = null;
-      refreshButton.classList.remove('pending');
-      refreshButton.removeAttribute('aria-label');
-      refreshButton.removeAttribute('aria-busy');
+      pendingReload = null;
       refreshLabel.textContent = 'Refresh';
     }
     function cancelPending() {
@@ -2039,21 +2071,12 @@
       if (pendingReload !== null) {
         resetRefresh();
         refreshButton.setAttribute('aria-busy', 'true');
-        refreshLabel.textContent = 'Checking…';
         D.refresh('manual').then(function () {
-          var source = D.meta().source;
           refreshButton.removeAttribute('aria-busy');
-          refreshLabel.textContent = source === 'live' ? 'Updated' :
-            source === 'widget' ? 'Published' : source === 'none' ? 'No data' : 'Saved data';
-          feedbackTimer = setTimeout(resetRefresh, 2200);
         });
         return;
       }
-      resetRefresh();
-      refreshLabel.textContent = 'Stop';
-      refreshLabel.appendChild(el('small', '', 'Reload data'));
-      refreshButton.setAttribute('aria-label', 'Stop page reload and refresh data only');
-      refreshButton.classList.add('pending');
+      refreshLabel.textContent = 'Reload data only';
       pendingReload = setTimeout(function () {
         pendingReload = null;
         history.replaceState(Object.assign({}, history.state, {pageOnly:true}), '', location.href);
