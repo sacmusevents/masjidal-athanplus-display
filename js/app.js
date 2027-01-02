@@ -62,12 +62,6 @@
   var layouts = ['classic','distance','xl'], palettes = Array.from($('palettePick').options, function (o) { return o.value; });
   var viewParams = new URLSearchParams(location.search);
   var makkah = viewParams.get('makkah') === '1';
-  if (makkah) {
-    document.documentElement.classList.add('makkah');
-    var preview = document.createElement('script');
-    preview.src = 'js/makkah.js?v=100';
-    document.head.appendChild(preview);
-  }
   var SCHEMA = {
     layout: [tvDevice ? 'distance' : 'classic', oneOf(layouts)],
     palette: [tvDevice ? 'stone' : 'original', oneOf(palettes)],
@@ -134,7 +128,7 @@
     viewParams.delete(key);
     [window].concat(SHELL ? [SHELL] : []).forEach(function (w) {
       var url = new URL(w.location.href); url.searchParams.delete(key);
-      w.history.replaceState(null, '', url.href);
+      w.history.replaceState(w.history.state, '', url.href);
     });
     saveSettings(); applyTheme(); applyClockMode(); renderTopButtons(); renderClock();
   }
@@ -1038,7 +1032,7 @@
   }
   /** '' (hidden), 'manual', 'night' or 'day' */
   function dhikrMode(n, p) {
-    if (E.isPlaying() || !$('cue').hidden) return '';               // the Athan and reminders come first
+    if ($('lab').open || E.isPlaying() || !$('cue').hidden) return '';               // the Athan and reminders come first
     if (dh.manual) return 'manual';
     // not in the first minutes after the page opens or after any touch, click or key press
     // (a round already on screen keeps going, so its own links do not close it)
@@ -1401,7 +1395,7 @@
     if (!tvDevice && !/Silk\//i.test(navigator.userAgent)) return;
     var controls = $('tvScroll'), timer, edge = 0;
     function allowed() {
-      return isEditing() && !document.hidden && !$('resetDialog').open &&
+      return isEditing() && !$('lab').open && !document.hidden && !$('resetDialog').open &&
         ['masjidSheet','cue','dhikr','forbid','btnAudio'].every(function (id) { return $(id).hidden; });
     }
     function update() {
@@ -2131,7 +2125,7 @@
     // the locked-peek handler and any switch/pencil click handler on the same node)
     document.addEventListener('click', function (e) { if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     document.addEventListener('click', function (e) {
-      if (!isLocked()) return;
+      if (!isLocked() || makkah) return;
       for (var n = e.target; n && n.nodeType === 1; n = n.parentNode) {
         if (LOCK_OK.indexOf(n.id) >= 0 || (n.classList && n.classList.contains('why-keep'))) return; // (label text taps too)
       }
@@ -2142,7 +2136,7 @@
     }, true);
     // locked: no page scrolling (CSS sets overflow: hidden too); only an open, taller-than-screen peek sheet scrolls
     function lockScroll(e) {
-      if (!isLocked()) return;
+      if (!isLocked() || makkah) return;
       for (var n = e.target; n && n.nodeType === 1; n = n.parentNode) {
         if (n.classList && n.classList.contains('today') && document.documentElement.classList.contains('peek') && n.scrollHeight > n.clientHeight) return;
       }
@@ -2251,6 +2245,17 @@
     // (The "Press here to rotate" button needs on-device tilt detection and is not wired yet — see btnRotate.)
     FSDOC.addEventListener('fullscreenchange', function () { if (isLocked() && !isEditing()) lockOrientation(); });
 
+    window.initExperiments(TOPWIN, function (params) {
+      viewParams = params;
+      makkah = params.get('makkah') === '1';
+      document.documentElement.classList.toggle('makkah', makkah);
+      closePanel('btnMonthly', 'monthly');
+      closePanel('btnSettings', 'settings');
+      if (makkah && dh.shown) hideDhikr();
+      $('layoutPick').value = layout();
+      $('palettePick').value = palette();
+      applyTheme(); applyClockMode(); renderTopButtons(); renderClock();
+    });
     applyWakeLock();
     startWatchdogBackups();
     // some browsers (or sites allowed to autoplay) need no tap at all

@@ -1,7 +1,7 @@
 // Opt-in TV preview. The standard live view retains separate information bars.
-(function () {
+window.mountMakkah = function (mode, openLab, back) {
   'use strict';
-  var mode = new URLSearchParams(location.search).get('overlay');
+  var disposed = false, instance;
   var demo = mode === '1', cinema = demo || mode === 'live';
   var box = document.createElement('section');
   box.id = 'makkah';
@@ -11,20 +11,16 @@
     '<header><div><strong id="mkClock"></strong><span id="mkDate"></span></div>' +
     '<div class="mkNext"><span id="mkKind"></span><strong id="mkEvent"></strong></div></header>' +
     '<div id="mkVideo"></div>' +
-    '<footer><a id="mkSource" href="https://aloula.sba.sa/en/live/quran" target="_blank" rel="noopener">Makkah · Aloula ↗</a>' +
-    '<strong id="mkLeft"></strong><div class="mkTools"><button id="mkSound">Sound on</button><button id="mkFull">Full screen</button><button id="mkExit">Exit</button></div>' +
+    '<footer><div class="mkLinks"><button id="mkLabs" aria-haspopup="dialog">Experiments</button><a id="mkSource" href="https://aloula.sba.sa/en/live/quran" target="_blank" rel="noopener">Makkah · Aloula ↗</a></div>' +
+    '<strong id="mkLeft"></strong><div class="mkTools"><button id="mkSound">Sound on</button><button id="mkFull">Full screen</button><button id="mkExit">← Back</button></div>' +
     '<div class="mkTrack"><div id="mkBar"></div></div></footer>';
   document.body.appendChild(box);
   var id = function (key) { return document.getElementById(key); };
   var player, restore = false, interrupted = false;
   id('mkFull').onclick = function () { id('btnFullscreen').click(); };
-  id('mkExit').onclick = function () {
-    var w = window.parent.ATHAN_SHELL ? window.parent : window;
-    var url = new URL(w.location.href);
-    url.searchParams.delete('makkah');
-    url.searchParams.delete('overlay');
-    w.location.replace(url.href);
-  };
+  id('mkExit').onclick = back;
+  id('mkLabs').onclick = openLab;
+  id('mkSource').textContent = 'Aloula ↗';
   var sound = id('mkSound');
   sound.disabled = true;
   sound.onclick = function () {
@@ -47,17 +43,19 @@
     observer.observe(id(key), {attributes:true,attributeFilter:['hidden']});
   });
   window.onYouTubeIframeAPIReady = function () {
-    new YT.Player('mkVideo', {
+    if (disposed) return;
+    instance = new YT.Player('mkVideo', {
       videoId: 'IsJTAdC3-Jw',
       playerVars: { controls:0, playsinline:1, fs:0, origin:location.origin },
       events: {
-        onReady:function (e) { player = e.target; sound.disabled = false; player.mute(); checkAudio(); player.playVideo(); },
+        onReady:function (e) { if (disposed) return; player = e.target; sound.disabled = false; player.mute(); checkAudio(); player.playVideo(); },
         onStateChange:function (e) { if (e.data === YT.PlayerState.ENDED) unavailable(); },
         onError:unavailable
       }
     });
   };
   function unavailable() {
+    if (disposed) return;
     player = null; sound.disabled = true;
     id('mkVideo').replaceWith(fallback());
   }
@@ -82,15 +80,17 @@
   } else {
     if (cinema) box.classList.add('broadcast');
     if (cinema) id('mkSource').textContent = 'Aloula ↗';
-    document.head.appendChild(api);
+    if (window.YT && YT.Player) window.onYouTubeIframeAPIReady();
+    else if (!document.querySelector('script[src="' + api.src + '"]')) document.head.appendChild(api);
+    else document.querySelector('script[src="' + api.src + '"]').onerror = unavailable;
   }
+  var timer, reveal;
   if (cinema) {
-    var timer;
-    function reveal() {
+    reveal = function () {
       box.classList.remove('quiet');
       clearTimeout(timer);
       timer = setTimeout(function () { box.classList.add('quiet'); }, 4000);
-    }
+    };
     ['pointermove','pointerdown','keydown','focusin'].forEach(function (event) {
       document.addEventListener(event, reveal);
     });
@@ -104,4 +104,16 @@
     id('mkLeft').textContent = left;
     id('mkBar').style.width = percent;
   };
-})();
+  return function () {
+    disposed = true;
+    observer.disconnect();
+    clearTimeout(timer);
+    if (reveal) ['pointermove','pointerdown','keydown','focusin'].forEach(function (event) {
+      document.removeEventListener(event, reveal);
+    });
+    window.updateMakkah = null;
+    window.onYouTubeIframeAPIReady = function () {};
+    if (instance && instance.destroy) instance.destroy();
+    box.remove();
+  };
+};

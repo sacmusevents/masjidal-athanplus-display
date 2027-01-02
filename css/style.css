@@ -1015,7 +1015,7 @@ html.harbor:not(.distance) .times tr.is-next td,html.harbor.distance .times tr[d
 
 /* Makkah preview: the player owns the entire middle row. */
 html.makkah body{overflow:hidden}
-.makkah body> :not(#makkah):not(#cue):not(#forbid):not(#btnStopNow):not(#btnAudio){display:none!important}
+.makkah body> :not(#lab):not(#makkah):not(#cue):not(#forbid):not(#btnStopNow):not(#btnAudio){display:none!important}
 #makkah{position:fixed;inset:0;background:#071715;color:#f7ecd4;display:grid;grid-template-rows:9vh 1fr 8vh;font-size:min(1.45vw,2.6vh);font-variant-numeric:tabular-nums}
 #makkah header,#makkah footer{display:flex;align-items:center;justify-content:space-between;padding:0 2vw;gap:1em}
 #makkah header>div,#makkah footer>div{display:flex;align-items:center;gap:.75em}
@@ -1170,4 +1170,59 @@ html.makkah body{overflow:hidden}
  #makkah.wood #mkLeft{width:auto}
  #makkah.wood .mkTrack{bottom:3vh}
  #makkah.wood button{font-size:1em}
+}
+
+/* Test navigation */
+#btnLabs,#labBack{color:var(--blue);background:var(--blue-soft);font-weight:650}
+#lab{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25em;padding:1.15em;
+ font-size:clamp(15px,min(1.6vw,2.85vh),28px);width:min(46em,95vw);max-width:95vw;max-height:94vh;box-shadow:var(--shadow)}
+#lab::backdrop{background:#07101cd6}
+#lab button{font:inherit;font-weight:600;color:var(--text2);background:var(--pill);border:0;border-radius:.75em;padding:.7em;cursor:pointer}
+#lab button:hover,#lab button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+#lab h2{font-size:1.45em;margin:0}
+.labHead,.labFoot{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+#lab .labHead button{background:transparent}
+#labTabs,#labChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55em;margin:1em 0}
+#labTabs{border-bottom:1px solid var(--line);padding-bottom:.8em}
+#lab [aria-selected=true],#lab #labHome{background:var(--blue);color:var(--card)}
+#lab #labHome{white-space:nowrap}
+#labChoices button{text-align:left;min-height:4.3em}
+#labChoices small{display:block;font-weight:400;margin-top:.4em;line-height:1.35}
+#lab [aria-current=true]{box-shadow:inset 0 0 0 2px var(--blue)}
+#lab [aria-current=true]::before{content:"✓ "}
+#labHint{color:var(--text2);font-size:.85em}
+#labChoices[data-group=palette]{grid-template-columns:repeat(5,1fr)}
+#lab .sample{font-size:.87em;padding:.55em}
+#lab .sample::after{content:"";display:block;height:1.25em;margin-top:.45em;border-radius:.35em;background:linear-gradient(90deg,var(--sample))}
+#lab .original{--sample:#f5f4f8 40%,#0b47a8 40% 70%,#1a1b21 70%}
+#lab .stone{--sample:#cfcec5 40%,#133f78 40% 70%,#913608 70%}
+#lab .sage{--sample:#ede3d3 40%,#803b2c 40% 70%,#184d3d 70%}
+#lab .dune{--sample:#eadcc3 40%,#803b1c 40% 70%,#134c55 70%}
+#lab .minaret{--sample:#143331 40%,#f5d08d 40% 70%,#89e5cc 70%}
+#lab .courtyard{--sample:#104553 40%,#ffdf98 40% 70%,#e1dccb 70%}
+#lab .redwood-court{--sample:#184530 40%,#ffda86 40% 70%,#65391e 70%}
+#lab .beacon{--sample:#090b0c 40%,#ffdb46 40% 70%,#f7f5e9 70%}
+#lab .lantern{--sample:#201a12 40%,#f1ad50 40% 70%,#e2ca98 70%}
+#lab .harbor{--sample:#d8e7e8 40%,#10314b 40% 70%,#853608 70%}
+.lab-open body{overflow:hidden}
+.lab-open #mkVideo{visibility:hidden}
+#makkah .mkLinks{gap:.55em}
+#makkah .mkLinks a{font-size:.8em}
+#makkah.cinema .mkLinks{max-width:29%;font-size:.78em}
+#makkah.cinema .mkLinks .mkCredit{display:flex;flex-direction:column}
+#makkah.cinema .mkTools{max-width:32%;gap:.3em;font-size:.78em}
+#makkah.cinema .mkTools button{white-space:nowrap}
+@media(max-width:1150px){
+ .panel-open .actions{font-size:14px}
+ .actions .act{padding:.35em .45em}
+}
+@media(max-width:700px){
+ #lab{padding:.75em}
+ #labChoices,#labChoices[data-group=palette]{grid-template-columns:repeat(2,1fr)}
+ #lab button{padding:.55em}
+ #lab .sample{min-height:3.6em}
+}
+@media(max-aspect-ratio:1/1){
+ #makkah.cinema .mkTools,#makkah.cinema .mkLinks{max-width:100%}
+ #makkah.cinema footer{justify-content:center}
 }
