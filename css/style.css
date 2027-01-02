@@ -1039,7 +1039,7 @@ html.makkah body{overflow:hidden}
  #mkLeft{order:-1;width:100%;text-align:center}
 }
 
-/* Original appearance for the live rails. Only local footage uses overlays. */
+/* Original appearance for the live rails. Cinema mode is opt-in. */
 #makkah{background:var(--card);color:var(--ink)}
 #makkah span,#makkah a{color:var(--text2)}
 #makkah .mkNext strong,#makkah #mkLeft{color:var(--blue)}
@@ -1047,7 +1047,7 @@ html.makkah body{overflow:hidden}
 #makkah .mkTrack{background:var(--line)}
 #mkBar{background:var(--blue);transition:width .4s linear}
 #makkah.cinema{display:flex;flex-direction:column;justify-content:space-between;background:#090e18;color:white}
-.cinema video#mkVideo{position:absolute;inset:0;object-fit:cover;display:block}
+.cinema #mkVideo{position:absolute;inset:0;object-fit:cover;display:block}
 #makkah.cinema header,#makkah.cinema footer{position:relative;z-index:1;padding:3vh 3vw;align-items:flex-start;text-shadow:0 2px 8px #0009}
 #makkah.cinema header{background:linear-gradient(#060c19eb,transparent);padding-bottom:12vh}
 #makkah.cinema header>div,#makkah.cinema .mkCredit{flex-direction:column;align-items:flex-start;gap:.32em}
@@ -1070,4 +1070,9 @@ html.makkah body{overflow:hidden}
  #makkah.cinema #mkEvent{font-size:1.65em}
  #makkah.cinema #mkLeft{position:static;transform:none}
  #makkah.cinema footer{justify-content:space-between}
+}
+
+@media(min-aspect-ratio: 11/10){
+ #makkah.cinema .mkTools{font-size:.84em;gap:.4em}
+ #makkah.cinema .mkTools button{padding:.6em .75em}
 }

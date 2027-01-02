@@ -1,10 +1,11 @@
-// Opt-in TV preview. Keep all local information outside the hosted player.
+// Opt-in TV preview. The standard live view retains separate information bars.
 (function () {
   'use strict';
-  var demo = new URLSearchParams(location.search).get('overlay') === '1';
+  var mode = new URLSearchParams(location.search).get('overlay');
+  var demo = mode === '1', cinema = demo || mode === 'live';
   var box = document.createElement('section');
   box.id = 'makkah';
-  if (demo) box.className = 'cinema';
+  if (cinema) box.className = 'cinema';
   box.innerHTML =
     '<header><div><strong id="mkClock"></strong><span id="mkDate"></span></div>' +
     '<div class="mkNext"><span id="mkKind"></span><strong id="mkEvent"></strong></div></header>' +
@@ -77,6 +78,11 @@
     id('mkVideo').replaceWith(film);
     sound.remove();
     id('mkSource').outerHTML = '<div class="mkCredit"><b>Recorded preview</b><span><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Makkah_Al-Mukarramah_-Kaaba-_Ramadan_2016.webm">World of Travel · excerpt</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></span></div>';
+  } else {
+    if (cinema) id('mkSource').textContent = 'Aloula ↗';
+    document.head.appendChild(api);
+  }
+  if (cinema) {
     var timer;
     function reveal() {
       box.classList.remove('quiet');
@@ -87,7 +93,7 @@
       document.addEventListener(event, reveal);
     });
     reveal();
-  } else document.head.appendChild(api);
+  }
   window.updateMakkah = function (clock, date, kind, event, left, percent) {
     id('mkClock').textContent = clock;
     id('mkDate').textContent = date;
