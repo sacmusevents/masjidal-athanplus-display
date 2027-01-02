@@ -1210,7 +1210,7 @@
     var q = pageUrl(false).concat(keep);
     var qs = q.length ? '?' + q.join('&') : '';
     history.replaceState(null, '', location.pathname + qs + location.hash);           // kept for inner reloads
-    if (SHELL) SHELL.history.replaceState(null, '', SHELL.location.pathname + qs + SHELL.location.hash);
+    if (SHELL) SHELL.history.replaceState(SHELL.history.state, '', SHELL.location.pathname + qs + SHELL.location.hash);
     var link = TOPWIN.location.origin + TOPWIN.location.pathname + '?' + pageUrl(true).join('&');
     $('mLink').title = link; $('mLink').href = link;
   }

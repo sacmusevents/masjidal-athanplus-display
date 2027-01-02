@@ -5,8 +5,14 @@ window.mountMakkah = function (mode, openLab, back) {
   var demo = mode === '1', cinema = demo || mode === 'live';
   var box = document.createElement('section');
   box.id = 'makkah';
-  if (cinema) box.className = 'cinema';
-  if (mode === 'glass' || mode === 'wood') box.className = mode;
+  function style(value) {
+    box.classList.remove('glass','wood','cinema','broadcast','quiet');
+    cinema = value === '1' || value === 'live';
+    if (cinema) box.classList.add('cinema');
+    if (value === 'live') box.classList.add('broadcast');
+    if (value === 'glass' || value === 'wood') box.classList.add(value);
+  }
+  style(mode);
   box.innerHTML =
     '<header><div><strong id="mkClock"></strong><span id="mkDate"></span></div>' +
     '<div class="mkNext"><span id="mkKind"></span><strong id="mkEvent"></strong></div></header>' +
@@ -78,15 +84,13 @@ window.mountMakkah = function (mode, openLab, back) {
     sound.remove();
     id('mkSource').outerHTML = '<div class="mkCredit"><b>Recorded preview</b><span><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Makkah_Al-Mukarramah_-Kaaba-_Ramadan_2016.webm">World of Travel · excerpt</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></span></div>';
   } else {
-    if (cinema) box.classList.add('broadcast');
-    if (cinema) id('mkSource').textContent = 'Aloula ↗';
     if (window.YT && YT.Player) window.onYouTubeIframeAPIReady();
     else if (!document.querySelector('script[src="' + api.src + '"]')) document.head.appendChild(api);
     else document.querySelector('script[src="' + api.src + '"]').onerror = unavailable;
   }
   var timer, reveal;
-  if (cinema) {
-    reveal = function () {
+  reveal = function () {
+      if (!cinema) return;
       box.classList.remove('quiet');
       clearTimeout(timer);
       timer = setTimeout(function () { box.classList.add('quiet'); }, 4000);
@@ -94,8 +98,7 @@ window.mountMakkah = function (mode, openLab, back) {
     ['pointermove','pointerdown','keydown','focusin'].forEach(function (event) {
       document.addEventListener(event, reveal);
     });
-    reveal();
-  }
+  reveal();
   window.updateMakkah = function (clock, date, kind, event, left, percent) {
     id('mkClock').textContent = clock;
     id('mkDate').textContent = date;
@@ -104,7 +107,7 @@ window.mountMakkah = function (mode, openLab, back) {
     id('mkLeft').textContent = left;
     id('mkBar').style.width = percent;
   };
-  return function () {
+  function destroy() {
     disposed = true;
     observer.disconnect();
     clearTimeout(timer);
@@ -115,5 +118,12 @@ window.mountMakkah = function (mode, openLab, back) {
     window.onYouTubeIframeAPIReady = function () {};
     if (instance && instance.destroy) instance.destroy();
     box.remove();
+  }
+  destroy.changeFrame = function (value) {
+    clearTimeout(timer);
+    style(value);
+    checkAudio();
+    reveal();
   };
+  return destroy;
 };

@@ -30,7 +30,10 @@ window.initExperiments = function (host, apply) {
     if (host !== window) window.history.replaceState(null, '', location.pathname + url.search + url.hash);
     var mode = q.get('makkah') === '1' ? q.get('overlay') || '' : null;
     if (dialog.open) dialog.close();
-    if (dispose && mode !== previousMode) { dispose(); dispose = null; }
+    if (dispose && mode !== previousMode) {
+      if (mode !== null && mode !== '1' && previousMode !== '1') dispose.changeFrame(mode);
+      else { dispose(); dispose = null; }
+    }
     if (mode !== null && !dispose) dispose = window.mountMakkah(mode, openLab, back);
     previousMode = mode;
     id('labBack').hidden = !depth();
@@ -42,14 +45,18 @@ window.initExperiments = function (host, apply) {
     q.delete('makkah'); q.delete('overlay');
     if (key === 'overlay') q.set('makkah','1');
     if (key && value) q.set(key, value);
-    if (url.href !== host.location.href) history.pushState({labDepth:depth()+1}, '', url.href);
+    if (url.href !== host.location.href) {
+      if (!key) history.replaceState(null, '', url.href);
+      else history.pushState({labDepth:depth()+1}, '', url.href);
+    }
     render();
-    id('mkLabs') ? id('mkLabs').focus({preventScroll:true}) : id('btnLabs').focus({preventScroll:true});
+    (id('mkLabs') || id('btnLabs')).focus({preventScroll:true});
   }
   function back() { if (depth()) history.back(); else change('', ''); }
+  var goingHome = false;
   function home() {
     dialog.close();
-    if (depth()) history.go(-depth());
+    if (depth()) { goingHome = true; history.go(-depth()); }
     else if (previousMode !== null) change('', '');
     else { render(); }
   }
@@ -92,6 +99,13 @@ window.initExperiments = function (host, apply) {
     dialog.showModal();
     id('labTab-' + start).focus();
   }
+  // Do not leave a modal over the countdown or local Adhan controls.
+  var alerts = new MutationObserver(function () {
+    if (dialog.open && ['cue','forbid','btnStopNow'].some(function (key) { return !id(key).hidden; })) dialog.close();
+  });
+  ['cue','forbid','btnStopNow'].forEach(function (key) {
+    alerts.observe(id(key), {attributes:true,attributeFilter:['hidden']});
+  });
   dialog.addEventListener('close', function () { document.documentElement.classList.remove('lab-open'); });
   id('btnLabs').onclick = openLab;
   id('labBack').onclick = back;
@@ -112,7 +126,12 @@ window.initExperiments = function (host, apply) {
     else next = t === id('labHome') ? items[items.length-1] : id('labTab-' + active);
     next.focus();
   });
-  function pop() { render(); }
+  function pop() {
+    if (goingHome) {
+      goingHome = false;
+      change('', '');
+    } else render();
+  }
   host.addEventListener('popstate', pop);
   window.addEventListener('pagehide', function () { host.removeEventListener('popstate', pop); });
   if (host.location.search !== location.search || new URLSearchParams(location.search).get('makkah') === '1' || depth()) render();
