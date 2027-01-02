@@ -1227,15 +1227,14 @@ html.makkah body{overflow:hidden}
  #makkah.cinema footer{justify-content:center}
 }
 
-#refreshDialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:1.15em;
- width:min(24em,92vw);padding:1.15em;font-size:clamp(16px,1.65vw,30px);box-shadow:var(--shadow)}
-#refreshDialog::backdrop{background:#070f1cc2}
-#refreshDialog h2{font-size:1.32em;margin:0 0 .65em}
-#refreshDialog button{display:block;width:100%;border:0;border-radius:.75em;padding:.8em 1em;
- font:inherit;font-weight:650;color:var(--ink);background:var(--pill);text-align:left;cursor:pointer}
-#refreshDialog button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-#refreshDialog #refreshPage{background:var(--blue);color:var(--card);margin-bottom:.8em}
-#refreshDialog small{color:inherit;display:block;font-size:.82em;font-weight:400;margin-top:.2em}
-#refreshDialog #refreshCancel{background:transparent;text-align:center;color:var(--blue);margin-top:.55em}
-#refreshDialog button:disabled{opacity:.6}
-#refreshResult:not(:empty){font-size:.9em;margin-top:.85em}
+/* Keep the original hit target still for the second tap, even on a wrapped row. */
+#btnRefresh{position:relative}
+#btnRefresh.pending{background:var(--blue);color:var(--card);font-weight:650}
+#btnRefresh.pending::before{content:"Refresh";font-weight:500;visibility:hidden}
+#btnRefresh.pending span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ padding:.42em .75em;background:var(--blue);color:var(--card);border-radius:1.2em;
+ box-shadow:var(--shadow);overflow:hidden;z-index:2}
+#btnRefresh.pending span::after{content:"";position:absolute;bottom:0;left:0;width:100%;
+ height:.18em;background:currentColor;transform-origin:left;animation:reloadWait 2s linear forwards}
+@keyframes reloadWait{to{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){#btnRefresh.pending span::after{animation:none}}

@@ -1032,7 +1032,7 @@
   }
   /** '' (hidden), 'manual', 'night' or 'day' */
   function dhikrMode(n, p) {
-    if ($('lab').open || $('refreshDialog').open || E.isPlaying() || !$('cue').hidden) return '';               // the Athan and reminders come first
+    if ($('lab').open || E.isPlaying() || !$('cue').hidden) return '';               // the Athan and reminders come first
     if (dh.manual) return 'manual';
     // not in the first minutes after the page opens or after any touch, click or key press
     // (a round already on screen keeps going, so its own links do not close it)
@@ -1395,7 +1395,7 @@
     if (!tvDevice && !/Silk\//i.test(navigator.userAgent)) return;
     var controls = $('tvScroll'), timer, edge = 0;
     function allowed() {
-      return isEditing() && !$('lab').open && !$('refreshDialog').open && !document.hidden && !$('resetDialog').open &&
+      return isEditing() && !$('lab').open && !document.hidden && !$('resetDialog').open &&
         ['masjidSheet','cue','dhikr','forbid','btnAudio'].every(function (id) { return $(id).hidden; });
     }
     function update() {
@@ -2019,44 +2019,57 @@
     });
     $('monthPrev').addEventListener('click', function () { if (--monthM < 1) { monthM = 12; monthY--; } renderMonth(false); });
     $('monthNext').addEventListener('click', function () { if (++monthM > 12) { monthM = 1; monthY++; } renderMonth(false); });
-    var refreshBox = $('refreshDialog'), dataButton = $('refreshData'), result = $('refreshResult');
-    $('btnRefresh').onclick = function () {
-      if (!dataButton.disabled) {
-        result.textContent = '';
-        $('refreshCancel').textContent = 'Cancel';
+    // One tap schedules a page-only reload. A second tap switches to data only.
+    var refreshButton = $('btnRefresh'), refreshLabel = $('refreshLabel');
+    var pendingReload = null, feedbackTimer = null;
+    function resetRefresh() {
+      clearTimeout(pendingReload);
+      clearTimeout(feedbackTimer);
+      pendingReload = feedbackTimer = null;
+      refreshButton.classList.remove('pending');
+      refreshButton.removeAttribute('aria-busy');
+      refreshLabel.textContent = 'Refresh';
+    }
+    function cancelPending() {
+      if (pendingReload !== null) resetRefresh();
+    }
+    refreshButton.onclick = function () {
+      if (refreshButton.hasAttribute('aria-busy')) return;
+      if (pendingReload !== null) {
+        resetRefresh();
+        refreshButton.setAttribute('aria-busy', 'true');
+        refreshLabel.textContent = 'Checking…';
+        D.refresh('manual').then(function () {
+          var source = D.meta().source;
+          refreshButton.removeAttribute('aria-busy');
+          refreshLabel.textContent = source === 'live' ? 'Updated' :
+            source === 'widget' ? 'Published' : source === 'none' ? 'No data' : 'Saved data';
+          feedbackTimer = setTimeout(resetRefresh, 2200);
+        });
+        return;
       }
-      refreshBox.showModal();
-      $('refreshPage').focus();
+      resetRefresh();
+      refreshLabel.textContent = 'Stop – Reload data';
+      refreshButton.classList.add('pending');
+      pendingReload = setTimeout(function () {
+        pendingReload = null;
+        history.replaceState(Object.assign({}, history.state, {pageOnly:true}), '', location.href);
+        location.reload();
+      }, 2000);
     };
-    $('refreshCancel').onclick = function () { refreshBox.close(); };
-    $('refreshPage').onclick = function () {
-      // Mark just this navigation, leaving normal startup and the watchdog alone.
-      history.replaceState(Object.assign({}, history.state, {pageOnly:true}), '', location.href);
-      location.reload();
-    };
-    dataButton.onclick = function () {
-      dataButton.disabled = true;
-      result.textContent = 'Checking prayer times…';
-      $('refreshCancel').textContent = 'Close';
-      $('refreshCancel').focus();
-      D.refresh('manual').then(function () {
-        dataButton.disabled = false;
-        var source = D.meta().source;
-        result.textContent = source === 'live' ? 'Prayer times updated.' :
-          source === 'widget' ? 'Using the published timetable.' :
-          source === 'none' ? 'No timetable available. Try again later.' : 'Could not update. Using saved times.';
-      });
-    };
-    refreshBox.addEventListener('keydown', function (e) {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-      e.preventDefault();
-      var choices = Array.from(refreshBox.querySelectorAll('button:enabled'));
-      choices[(choices.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length].focus();
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') cancelPending();
+      if (e.target === refreshButton && e.repeat && e.key === 'Enter') e.preventDefault();
     });
-    var closeRefresh = new MutationObserver(function () {
-      if (refreshBox.open && (!$('cue').hidden || !$('forbid').hidden || !$('btnStopNow').hidden)) refreshBox.close();
+    document.addEventListener('click', function (e) {
+      if (!refreshButton.contains(e.target)) cancelPending();
+    }, true);
+    var interruptReload = new MutationObserver(function () {
+      if (!$('cue').hidden || !$('forbid').hidden || !$('btnStopNow').hidden) cancelPending();
     });
-    ['cue','forbid','btnStopNow'].forEach(function (key) { closeRefresh.observe($(key), {attributes:true,attributeFilter:['hidden']}); });
+    ['cue','forbid','btnStopNow'].forEach(function (key) {
+      interruptReload.observe($(key), {attributes:true,attributeFilter:['hidden']});
+    });
     /* Full screen survives reloads (the watchdog's or a manual one) in this tab.
        Browsers only allow entering full screen from a tap or key press, so after a reload
        the full-screen layout is applied at once, entry is attempted (some kiosk setups allow
