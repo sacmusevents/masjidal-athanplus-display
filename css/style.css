@@ -1129,15 +1129,20 @@ html.makkah body{overflow:hidden}
  #makkah.glass footer{row-gap:2.5em}
 }
 
-/* Walnut gallery. Nine slices keep the gold inner rim flush with a 16:9 player. */
+/* Six repeats on a widescreen TV. Keep each two-square star undistorted. */
 #makkah.wood{
  isolation:isolate;background:#271209;color:#fff1cf;grid-template-rows:9.7vh 1fr 9.7vh;
  grid-template-columns:9.7vw 1fr 9.7vw;font-size:min(1.5vw,2.66vh)
 }
-#makkah.wood::before{
- content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- border:solid transparent;border-width:9.7vh 9.7vw;
- border-image:url('../assets/walnut.png') 13.5% 9.7% stretch
+#makkah.wood::before,#makkah.wood::after{
+ content:"";position:absolute;top:0;bottom:0;width:9.7vw;left:0;pointer-events:none;
+ background:#11352d url('../assets/star-inlay.svg') center center/9.375vw auto repeat-y;
+ box-shadow:inset 0 0 0 .22vw #361f10,inset 0 0 0 .34vw #d7ae60,inset 0 0 1vw .27vw #150901
+}
+#makkah.wood::after{left:auto;right:0}
+#makkah.wood header,#makkah.wood footer{
+ background:linear-gradient(#210d07aa,transparent 24%,#15060044 73%,#190902aa),url('../assets/walnut-grain.svg') center/100% 100%,#502613;
+ box-shadow:inset 0 0 0 .22vh #26120b,inset 0 0 0 .42vh #d8ac67,inset 0 0 0 .68vh #482713,inset 0 0 0 .76vh #bf8547
 }
 #makkah.wood>*{grid-column:2;min-width:0}
 #makkah.wood header,#makkah.wood footer{padding:0 1.4vw;text-shadow:0 2px 4px #1d0903;gap:.5em}
@@ -1156,7 +1161,7 @@ html.makkah body{overflow:hidden}
 .wood #mkBar{background:linear-gradient(90deg,#b77b29,#ffdf83);border-radius:inherit}
 @media(max-aspect-ratio:1/1){
  #makkah.wood{font-size:3vw;grid-template-rows:21vh 1fr 21vh}
- #makkah.wood::before{border-width:21vh 9.7vw}
+
  #makkah.wood header{padding:0 2vw}
  #makkah.wood header>div{gap:.45em;min-width:0}
  #makkah.wood #mkClock{font-size:1.75em;white-space:nowrap}
