@@ -1059,7 +1059,7 @@ html.makkah body{overflow:hidden}
 #makkah.cinema footer{background:linear-gradient(transparent,#060c19f2);padding:11vh 3vw 5vh;align-items:center}
 #makkah.cinema .mkTrack{top:auto;bottom:2.6vh;left:3%;width:94%;height:.62vh;background:#ffffff55;border-radius:1em;overflow:hidden}
 .cinema #mkBar{background:#83baff}
-#makkah.cinema #mkLeft{position:absolute;left:50%;transform:translateX(-50%);font-size:1.9em;white-space:nowrap}
+#makkah.cinema #mkLeft{color:#fff;position:absolute;left:50%;transform:translateX(-50%);font-size:1.9em;white-space:nowrap}
 #makkah.cinema .mkCredit span{font-size:.68em;opacity:.88}
 #makkah.cinema button{color:white;background:#13234099;border:1px solid #ffffff65;backdrop-filter:blur(12px)}
 .mkTools{transition:opacity .35s}
