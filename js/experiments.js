@@ -17,7 +17,7 @@ window.initExperiments = function (host, apply) {
   var groups = [
     { key:'overlay', title:'Makkah', items:previews, hint:'Prayer times follow your local masjid.' },
     { key:'layout', title:'Layouts', items:options('layout'), hint:'Preview a layout with your current colors.' },
-    { key:'palette', title:'Themes', items:options('palette'), hint:'Preview a theme. Use Settings to save it.' }
+    { key:'palette', title:'Themes', items:options('palette'), hint:'Preview colors without changing saved settings.' }
   ];
   function button(label, parent, click) {
     var b = document.createElement('button');
@@ -47,7 +47,11 @@ window.initExperiments = function (host, apply) {
     if (key && value) q.set(key, value);
     if (url.href !== host.location.href) {
       if (!key) history.replaceState(null, '', url.href);
-      else history.pushState({labDepth:depth()+1}, '', url.href);
+      else {
+        var panel = !id('settings').hidden ? 'btnSettings' : !id('monthly').hidden ? 'btnMonthly' : '';
+        history.replaceState({labDepth:depth(), labPanel:panel}, '', host.location.href);
+        history.pushState({labDepth:depth()+1}, '', url.href);
+      }
     }
     render();
     (id('mkLabs') || id('btnLabs')).focus({preventScroll:true});
@@ -109,6 +113,10 @@ window.initExperiments = function (host, apply) {
   dialog.addEventListener('close', function () { document.documentElement.classList.remove('lab-open'); });
   id('btnLabs').onclick = openLab;
   id('labBack').onclick = back;
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || dialog.open || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+    if (previousMode !== null && id('cue').hidden && id('forbid').hidden) back();
+  });
   id('labClose').onclick = function () { dialog.close(); };
   id('labHome').onclick = home;
   dialog.addEventListener('keydown', function (e) {
@@ -130,7 +138,12 @@ window.initExperiments = function (host, apply) {
     if (goingHome) {
       goingHome = false;
       change('', '');
-    } else render();
+    } else {
+      render();
+      var panel = history.state && history.state.labPanel;
+      if (previousMode === null && (panel === 'btnSettings' || panel === 'btnMonthly') &&
+          document.documentElement.classList.contains('edit')) id(panel).click();
+    }
   }
   host.addEventListener('popstate', pop);
   window.addEventListener('pagehide', function () { host.removeEventListener('popstate', pop); });

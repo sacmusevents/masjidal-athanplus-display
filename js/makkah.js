@@ -90,14 +90,14 @@ window.mountMakkah = function (mode, openLab, back) {
   }
   var timer, reveal;
   reveal = function () {
-      if (!cinema) return;
-      box.classList.remove('quiet');
-      clearTimeout(timer);
-      timer = setTimeout(function () { box.classList.add('quiet'); }, 4000);
-    };
-    ['pointermove','pointerdown','keydown','focusin'].forEach(function (event) {
-      document.addEventListener(event, reveal);
-    });
+    if (!cinema) return;
+    box.classList.remove('quiet');
+    clearTimeout(timer);
+    timer = setTimeout(function () { box.classList.add('quiet'); }, 4000);
+  };
+  ['pointermove','pointerdown','keydown','focusin'].forEach(function (event) {
+    document.addEventListener(event, reveal);
+  });
   reveal();
   window.updateMakkah = function (clock, date, kind, event, left, percent) {
     id('mkClock').textContent = clock;
