@@ -841,7 +841,8 @@ html:not(.distance).clock-small .next-line .k{font-size:.45em}
 .pref-tab:focus-visible{outline:2px solid var(--blue)}
 .pref-group{min-width:0;display:grid;gap:.8em;align-content:start;grid-template-columns:minmax(0,1fr)}
 #settings h3{font-size:1em;letter-spacing:.035em;margin:0;color:var(--blue);text-transform:none}
-#settings .view-options{display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin:0}
+.saver-options{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+#settings .view-options{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:.5em;margin:0}
 #settings .view-options label,#settings .masjid-form label,#settings .title-form{min-width:0;font-size:.88em;color:var(--text2);gap:.25em}
 #settings .settings-grid,#settings .rec-grid{grid-template-columns:minmax(0,1fr);gap:.42em;margin:0}
 #settings .switch-row,#settings .range-row,#settings .rec-item{font-size:.92em;padding:.36em .58em;border-radius:.65em;margin:0;gap:.35em;min-width:0;background:var(--pill)}
@@ -886,6 +887,8 @@ html:not(.distance).clock-small .next-line .k{font-size:.45em}
  .panel-open .lock-float{font-size:clamp(14px,1.35vw,26px);padding:.45em .8em}
 }
 @media(max-width:900px){
+ #settings .view-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #settings .title-form{grid-column:1/-1}
  .prefs{grid-template-columns:10em minmax(0,1fr);gap:.8em}
  #cueSwitches{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
