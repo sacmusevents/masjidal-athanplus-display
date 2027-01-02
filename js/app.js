@@ -121,7 +121,7 @@
     }
   })();
   function layout() { var q = viewParams.get('layout'); return layouts.indexOf(q) >= 0 ? q : settings.layout; }
-  function palette() { if (makkah) return 'original'; var q = viewParams.get('palette'); if (q === 'redwood') return 'sage'; return palettes.indexOf(q) >= 0 ? q : settings.palette; }
+  function palette() { if (makkah && viewParams.get('overlay') !== 'fade') return 'original'; var q = viewParams.get('palette'); if (q === 'redwood') return 'sage'; return palettes.indexOf(q) >= 0 ? q : settings.palette; }
   function distance() { return layout() !== 'classic'; }
   function viewChanged(key, value) {
     settings[key] = value;
@@ -904,7 +904,7 @@
         [$('clockDate').textContent, $('hijriDate').textContent].filter(Boolean).join(' · '),
         nx ? (nx.ymd !== D.todayYmd() ? 'Tomorrow' : 'Next') +
           (nx.kind === 'adhan' ? ' Adhan' : nx.kind === 'iqamah' ? ' Iqamah' : '') : '',
-        nx ? name + ' · ' + C.to12h(nx.time) : 'Schedule unavailable',
+        nx ? name : 'Schedule unavailable', nx ? C.to12h(nx.time) : '',
         nx ? fmtDur(left, false) + ' remaining' : '', bar.style.width);
     }
 

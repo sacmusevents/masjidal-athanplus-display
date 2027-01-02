@@ -5,7 +5,7 @@
  * falling back to the cached copy when offline. The Masjidal API is NOT
  * intercepted; the page handles its own fallback for prayer data.
  */
-var CACHE = 'athan-shell-v104';
+var CACHE = 'athan-shell-v105';
 var SHELL = ['./', 'index.html', 'app.html', 'css/style.css', 'js/config.js', 'js/masjid.js', 'js/core.js', 'js/data.js',
   'js/audio-store.js', 'js/audio-engine.js', 'js/idle.js', 'js/app.js', 'js/experiments.js', 'js/makkah.js', 'data/schedule.json', 'data/masjids.json', 'manifest.webmanifest', 'icon.svg'];
 

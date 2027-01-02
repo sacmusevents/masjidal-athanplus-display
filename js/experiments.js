@@ -7,9 +7,8 @@ window.initExperiments = function (host, apply) {
   var previews = [
     ['', 'Standard', 'Live · Clock and countdown bars'],
     ['glass', 'Frosted glass', 'Live · Soft edges around the video'],
-    ['wood', 'Walnut frame', 'Live · Eight-pointed star inlay'],
     ['live', 'Live overlay', 'Live · Text over the broadcast'],
-    ['1', 'Recorded preview', 'Loop · Silent overlay demo']
+    ['fade', 'Soft fade', 'Live · Shaded text in your theme']
   ];
   function options(key) {
     return Array.from(id(key + 'Pick').options, function (o) { return [o.value, o.text]; });
@@ -27,11 +26,15 @@ window.initExperiments = function (host, apply) {
   function depth() { return (history.state && history.state.labDepth) || 0; }
   function render() {
     var url = new URL(host.location.href), q = url.searchParams;
+    if (q.has('overlay') && !previews.some(function (item) { return item[0] === q.get('overlay'); })) {
+      q.delete('overlay');
+      history.replaceState(history.state, '', url.href);
+    }
     if (host !== window) window.history.replaceState(null, '', location.pathname + url.search + url.hash);
     var mode = q.get('makkah') === '1' ? q.get('overlay') || '' : null;
     if (dialog.open) dialog.close();
     if (dispose && mode !== previousMode) {
-      if (mode !== null && mode !== '1' && previousMode !== '1') dispose.changeFrame(mode);
+      if (mode !== null) dispose.changeFrame(mode);
       else { dispose(); dispose = null; }
     }
     if (mode !== null && !dispose) dispose = window.mountMakkah(mode, openLab, back);
@@ -42,7 +45,9 @@ window.initExperiments = function (host, apply) {
   }
   function change(key, value) {
     var url = new URL(host.location.href), q = url.searchParams;
-    q.delete('makkah'); q.delete('overlay');
+    if (key !== 'palette' || previousMode !== 'fade') {
+      q.delete('makkah'); q.delete('overlay');
+    }
     if (key === 'overlay') q.set('makkah','1');
     if (key && value) q.set(key, value);
     if (url.href !== host.location.href) {
@@ -78,7 +83,7 @@ window.initExperiments = function (host, apply) {
     id('labHint').textContent = group.hint;
     group.items.forEach(function (item) {
       var selected = active === 'overlay' ? previousMode === item[0] :
-        previousMode === null && id(active + 'Pick').value === item[0];
+        (previousMode === null || (active === 'palette' && previousMode === 'fade')) && id(active + 'Pick').value === item[0];
       var b = button(item[1], list, function () {
         if (selected) dialog.close(); else change(group.key, item[0]);
       });
@@ -111,7 +116,7 @@ window.initExperiments = function (host, apply) {
     alerts.observe(id(key), {attributes:true,attributeFilter:['hidden']});
   });
   dialog.addEventListener('close', function () { document.documentElement.classList.remove('lab-open'); });
-  id('btnLabs').onclick = openLab;
+  id('btnLabs').onclick = function () { change('overlay', ''); };
   id('labBack').onclick = back;
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || dialog.open || e.defaultPrevented || document.querySelector('dialog[open]')) return;

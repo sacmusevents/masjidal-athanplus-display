@@ -2,22 +2,22 @@
 window.mountMakkah = function (mode, openLab, back) {
   'use strict';
   var disposed = false, instance;
-  var demo = mode === '1', cinema = demo || mode === 'live';
+  var cinema;
   var box = document.createElement('section');
   box.id = 'makkah';
   function style(value) {
-    box.classList.remove('glass','wood','cinema','broadcast','quiet');
-    cinema = value === '1' || value === 'live';
+    box.classList.remove('glass','fade','cinema','broadcast','quiet');
+    cinema = value === 'fade' || value === 'live';
     if (cinema) box.classList.add('cinema');
-    if (value === 'live') box.classList.add('broadcast');
-    if (value === 'glass' || value === 'wood') box.classList.add(value);
+    if (cinema) box.classList.add('broadcast');
+    if (value === 'glass' || value === 'fade') box.classList.add(value);
   }
   style(mode);
   box.innerHTML =
     '<header><div><strong id="mkClock"></strong><span id="mkDate"></span></div>' +
-    '<div class="mkNext"><span id="mkKind"></span><strong id="mkEvent"></strong></div></header>' +
+    '<div class="mkNext"><span id="mkKind"></span><strong id="mkEvent"><span id="mkName"></span><span id="mkTime"></span></strong></div></header>' +
     '<div id="mkVideo"></div>' +
-    '<footer><div class="mkLinks"><button id="mkLabs" aria-haspopup="dialog">TV display</button><a id="mkSource" href="https://aloula.sba.sa/en/live/quran" target="_blank" rel="noopener">Makkah · Aloula ↗</a></div>' +
+    '<footer><div class="mkLinks"><button id="mkLabs" aria-haspopup="dialog">Views</button><a id="mkSource" href="https://aloula.sba.sa/en/live/quran" target="_blank" rel="noopener">Makkah · Aloula ↗</a></div>' +
     '<strong id="mkLeft"></strong><div class="mkTools"><button id="mkSound">Sound on</button><button id="mkFull">Full screen</button><button id="mkExit">← Back</button></div>' +
     '<div class="mkTrack"><div id="mkBar"></div></div></footer>';
   document.body.appendChild(box);
@@ -74,20 +74,9 @@ window.mountMakkah = function (mode, openLab, back) {
   var api = document.createElement('script');
   api.src = 'https://www.youtube.com/iframe_api';
   api.onerror = unavailable;
-  if (demo) {
-    var film = document.createElement('video');
-    film.id = 'mkVideo';
-    film.autoplay = film.muted = film.loop = film.playsInline = true;
-    film.src = 'assets/makkah-demo.mp4';
-    film.onerror = unavailable;
-    id('mkVideo').replaceWith(film);
-    sound.remove();
-    id('mkSource').outerHTML = '<div class="mkCredit"><b>Recorded preview</b><span><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Makkah_Al-Mukarramah_-Kaaba-_Ramadan_2016.webm">World of Travel · excerpt</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></span></div>';
-  } else {
-    if (window.YT && YT.Player) window.onYouTubeIframeAPIReady();
-    else if (!document.querySelector('script[src="' + api.src + '"]')) document.head.appendChild(api);
-    else document.querySelector('script[src="' + api.src + '"]').onerror = unavailable;
-  }
+  if (window.YT && YT.Player) window.onYouTubeIframeAPIReady();
+  else if (!document.querySelector('script[src="' + api.src + '"]')) document.head.appendChild(api);
+  else document.querySelector('script[src="' + api.src + '"]').onerror = unavailable;
   var timer, reveal;
   reveal = function () {
     if (!cinema) return;
@@ -99,11 +88,12 @@ window.mountMakkah = function (mode, openLab, back) {
     document.addEventListener(event, reveal);
   });
   reveal();
-  window.updateMakkah = function (clock, date, kind, event, left, percent) {
+  window.updateMakkah = function (clock, date, kind, event, time, left, percent) {
     id('mkClock').textContent = clock;
     id('mkDate').textContent = date;
     id('mkKind').textContent = kind;
-    id('mkEvent').textContent = event;
+    id('mkName').textContent = event;
+    id('mkTime').textContent = time ? ' · ' + time : '';
     id('mkLeft').textContent = left;
     id('mkBar').style.width = percent;
   };
