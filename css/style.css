@@ -1235,7 +1235,7 @@ html.makkah body{overflow:hidden}
  font:inherit;font-weight:650;color:var(--ink);background:var(--pill);text-align:left;cursor:pointer}
 #refreshDialog button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #refreshDialog #refreshPage{background:var(--blue);color:var(--card);margin-bottom:.8em}
-#refreshDialog small{display:block;font-size:.82em;font-weight:400;margin-top:.2em}
+#refreshDialog small{color:inherit;display:block;font-size:.82em;font-weight:400;margin-top:.2em}
 #refreshDialog #refreshCancel{background:transparent;text-align:center;color:var(--blue);margin-top:.55em}
 #refreshDialog button:disabled{opacity:.6}
 #refreshResult:not(:empty){font-size:.9em;margin-top:.85em}
